@@ -19,6 +19,13 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 9 | Payer is the lender, per checked statement. Pilot to name: GSB. Fallback: CLICX. | GSB already wrote the rule: three months of sales at 10,000 baht or more. |
 | 11 | The scanner is a live camera: the slip is read the moment it comes into view, with no photo step. Green and amber save the sale by themselves. | The owner's call: a vendor has no free hand and no time. |
 | 12 | The loan note headline shows the plain yearly rate (payment rate times periods in a year), with the compounded rate beside it. | The 15% legal cap is a plain yearly rate; like is compared with like. |
+| 13 | Verify is a live viewfinder that checks a slip by itself. Every scan ends red, amber or green with the checks shown as rows (slip code intact, not used before, bank). Receiver read off the slip must match the vendor's own PromptPay name (masking allowed) or it is red. Slip older than 10 minutes is amber, older than 24 hours is red. Model-read fields are labelled "Read from slip", never shown as a check. No slip code but slip fields read is amber. | The owner tested a real slip and got a form with no verdict. |
+| 14 | The vendor shows an exact-amount PromptPay QR generated in the app (Charge), so payee and amount are fixed before the slip is checked. A gateway 'paid' callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | Locks the amount without any provider. |
+| 15 | The bank check uses EasySlip when `EASYSLIP_API_KEY` is set (Vercel env and local .env), else the labelled demo bank. Green on a real slip is only ever EasySlip's answer. | A real check needs a real bank source, and the demo bank must never stand in for it. |
+| 16 | The checkout is a tap-grid till: dish tiles build an order, the app shows the exact-amount QR, and the order is saved before payment. A transfer of that amount closes the oldest open order. Cash is one tap. Scanning a slip is the check, not the checkout. | Nobody scans a slip per sale at 1,000 sales a day. |
+| 17 | Main tabs are Till, Verify, Ledger, More. Loan notes, the statement, the passbook and the consistency flags sit under More and Close day. | The app must read as one product a stall runs on. |
+| 18 | "Explain my account": one page that groups a period's transfers by dish with the share that was bank checked, verifiable by QR. A tax position meter shows distance to the Revenue reporting line (3,000 deposits a year, or 400 deposits and 2 million baht) and the 1.8 million baht VAT line, and an estimated tax under the 60% flat deduction, labelled an estimate. | Banks already report busy personal accounts by count alone, and vendors' accounts were frozen in September 2025; the record says what the transfers were for. Tax fear is why vendors avoid records. |
+| 19 | The Bangkok pitch income cap is not shown on screen (the figure is unconfirmed). It is a prepared answer: the record stays on the phone and the vendor chooses what to share. | Unconfirmed number. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
@@ -33,9 +40,13 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Loan note reader in Debts: photo of an informal loan note to the yearly rate against the 15% legal cap.
 - Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
 
+- Live camera scanning with the verdict as the screen (decisions 11 and 13). Charge page (decision 14). EasySlip wiring, off until a key exists (decision 15).
+
 ## Building
 
-- Live camera scanning (decision 11).
+- Tap-grid till with order queue, cash and spoken verdict (decisions 16, 17).
+- Explain my account and the tax position meter (decision 18).
+- Verify: label demo-bank confirmations as such, keep the expected amount, show the amount once.
 
 ## Not built
 
@@ -44,6 +55,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 ## Known limits
 
 - The image fingerprint compares file bytes, so a genuine slip that was re-saved or forwarded also reads as edited.
+- Camera frames are not fingerprinted (two frames of one slip never match byte for byte), so "edited" applies only to chosen photo files; from the camera a reused reference reads "Already used at HH:MM".
 - Not yet tried on a real phone camera.
 - The passbook carries the latest 30 sales in the link, not the whole record.
 

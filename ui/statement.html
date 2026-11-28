@@ -11,6 +11,8 @@
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
+#flaglist .m,#flaglist .m small{white-space:normal}
+#flagbox .bar-note{margin-top:10px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
   body{background:#fff}
@@ -24,6 +26,7 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. -->
+  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a></p>
   <h1>Income statement</h1>
   <p class="sub" id="who"></p>
   <div id="empty" class="panel glass" hidden>
@@ -41,7 +44,7 @@
       <div class="group glass" id="flaglist"></div>
       <div id="flagnotes"></div>
       <p class="bar-note" id="flagwhy" hidden></p>
-      <p class="bar-note">These are consistency checks against this stall's own record. They are not fraud detection, and the app cannot see money leaving the account.</p>
+      <p class="bar-note">Checked against this stall's own record. The app cannot see money leaving the account.</p>
     </div>
     <dl class="stats">
       <div><dt>Costs</dt><dd id="costs"></dd></div>
@@ -60,7 +63,7 @@
     </div>
     <div class="panel glass">
       <div class="panel-head"><h2>Not counted</h2><span id="unconf"></span></div>
-      <p class="bar-note">Income not yet confirmed by a bank</p>
+      <p class="bar-note">Not yet confirmed by the demo bank</p>
     </div>
     <div class="panel glass">
       <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
@@ -84,6 +87,7 @@
   var hm=function(iso){return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
   var dm=function(iso){return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  var dl=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
   var asked=0;
   function flagPanel(rows){
     var f=Flags.run(rows,Sales.all(),null,{menu:Menu.get().map(function(m){return m.price})}), box=$('flagbox'), tok=++asked;
@@ -111,7 +115,7 @@
     if(!c) return;
     var fp=Statement.fingerprint(c);
     $('conf').textContent=baht(c.confirmed);
-    $('period').textContent=c.from+' to '+c.to;
+    $('period').textContent=dl(c.from)+' to '+dl(c.to);
     $('costs').textContent=baht(c.costs);
     $('net').textContent=baht(c.net); $('net').className=c.net<0?'bad':'pos';
     $('ndays').textContent=c.recordDays;
