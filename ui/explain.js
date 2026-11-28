@@ -2,8 +2,6 @@
 (function (root) {
   var NONE = "No item recorded";
 
-  function isCash(e, m) { return e.type === "income" && (e.status === "manual" || !!(m && m.cash)); }
-
   // Dishes for one entry: [{ name, qty, amount }] whose amounts add up to the entry amount.
   function dishes(e, m) {
     var list = m && m.items && m.items.length ? m.items : null;
@@ -26,8 +24,7 @@
       var t = Date.parse(e.time), m = side[e.id];
       return e.type === "income" && e.status !== "rejected" && !(m && m.removed) && t >= from && t < to;
     });
-    var cash = live.filter(function (e) { return isCash(e, side[e.id]); });
-    var tr = live.filter(function (e) { return !isCash(e, side[e.id]); });
+    var tr = live;
     var total = 0, by = {}, none = { count: 0, total: 0 }, hours = {}, checked = 0, src = {};
     tr.forEach(function (e) {
       var m = side[e.id], h = new Date(e.time).getHours();
@@ -44,7 +41,6 @@
     Object.keys(hours).forEach(function (h) { if (!busy || hours[h] > busy.n) busy = { hour: Number(h), n: hours[h] }; });
     return {
       transfers: tr, count: tr.length, total: total, dishes: list, none: none,
-      cash: { count: cash.length, total: cash.reduce(function (s, e) { return s + e.amount; }, 0) },
       checked: checked, share: tr.length ? checked / tr.length : 0, source: Object.keys(src).sort().join(" and ") || "the bank", busy: busy
     };
   }
@@ -77,7 +73,6 @@
     var b = bounds(), x = explain(rows, Sales.all(), b.from, b.to), per = days === 1 ? "Today" : "Last " + days + " days";
     if (!x.count) {
       $("none").hidden = false;
-      $("none-cash").textContent = x.cash.count ? "Cash, self-reported: " + x.cash.count + (x.cash.count === 1 ? " sale, " : " sales, ") + baht(x.cash.total) : "";
       return;
     }
     $("body").hidden = false;
@@ -87,7 +82,6 @@
     $("period").textContent = days === 1 ? dl(b.from) : dl(b.from) + " to " + dl(b.to - 864e5);
     var line = function (n, c, t) { return "<tr><td>" + esc(n) + "</td><td>" + c + "</td><td>" + baht(t) + "</td><td>" + pct(t / x.total) + "</td></tr>"; };
     $("dishes").innerHTML = x.dishes.map(function (d) { return line(d.name, d.count, d.total); }).join("") + (x.none.count ? line(NONE, x.none.count, x.none.total) : "");
-    $("cash").textContent = x.cash.count ? "Cash, self-reported, not in this table: " + x.cash.count + (x.cash.count === 1 ? " sale, " : " sales, ") + baht(x.cash.total) : "";
     $("checked").textContent = pct(x.share);
     $("checked-note").textContent = x.checked + " of " + x.count + (x.count === 1 ? " transfer" : " transfers") + " checked by " + x.source + ".";
     $("busy").textContent = x.busy ? hh(x.busy.hour) : "None";

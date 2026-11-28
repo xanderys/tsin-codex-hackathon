@@ -194,8 +194,8 @@
   $('empty').hidden=!!c; $('body').hidden=!c;
   if(!c) return;
   var fp=Statement.fingerprint(c);
-  // Same rules as Statement.compute: rejected, removed and cash entries never count as confirmed income.
-  var live=rows.filter(function(e){return e.type==='income'&&e.status!=='rejected'&&!(side[e.id]&&side[e.id].removed)&&!Statement.isCash(e,side)});
+  // Same rules as Statement.compute: rejected and removed entries never count as confirmed income.
+  var live=rows.filter(function(e){return e.type==='income'&&e.status!=='rejected'&&!(side[e.id]&&side[e.id].removed)});
   var ok=live.filter(function(e){return e.status==='confirmed'});
   var not=live.filter(function(e){return e.status!=='confirmed'});
 

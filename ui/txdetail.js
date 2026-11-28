@@ -28,10 +28,10 @@
 
   function open(e) {
     var m = load("sales.v1", {})[e.id] || {}, o = m.order ? load("orders", []).filter(function (x) { return x.id === m.order; })[0] || null : null;
-    var cost = e.type === "cost", cash = !!m.cash, sl = m.slip || {};
-    var verdict = cost ? "Cost" : cash ? "Cash" : m.removed ? "Removed" : e.status === "confirmed" ? "Bank confirmed" : e.status === "rejected" ? "Rejected" : "Not confirmed";
-    var tag = cost || cash || m.removed ? "tag later" : e.status === "confirmed" ? "tag later pos" : e.status === "rejected" ? "tag over" : "tag large";
-    $("sheet-mark").className = "mark"; $("sheet-mark").setAttribute("data-glyph", cost ? "cost" : cash ? "cash" : "qr"); $("sheet-mark").textContent = "";
+    var cost = e.type === "cost", sl = m.slip || {};
+    var verdict = cost ? "Cost" : m.removed ? "Removed" : e.status === "confirmed" ? "Bank confirmed" : e.status === "rejected" ? "Rejected" : "Not confirmed";
+    var tag = cost || m.removed ? "tag later" : e.status === "confirmed" ? "tag later pos" : e.status === "rejected" ? "tag over" : "tag large";
+    $("sheet-mark").className = "mark"; $("sheet-mark").setAttribute("data-glyph", cost ? "cost" : "qr"); $("sheet-mark").textContent = "";
     $("sheet-amt").textContent = (cost ? "-" : "") + baht(e.amount);
     $("sheet-name").innerHTML = '<span class="' + tag + '">' + verdict + "</span>";
     $("sheet-when").textContent = new Date(e.time).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -39,11 +39,6 @@
     if (cost) {
       var who = load("ledger.merchants", {})[e.id];
       if (has(who)) top.push(["Paid to", who]);
-    } else if (cash) {
-      items.forEach(function (t, i) { top.push([i ? "" : "Items", t]); });
-      top.push(["Paid by", "Cash, entered by the vendor"]);
-      if (m.tendered > 0) top.push(["Cash given", baht(m.tendered)]);
-      if (m.change > 0) top.push(["Change", baht(m.change)]);
     } else {
       var bank = sl.senderBank || (e.bank && window.Slip && Slip.BANKS[e.bank]) || null;
       var d = has(sl.date) ? new Date(sl.date) : null, when = [d && !isNaN(d) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : sl.date, sl.time].filter(has).join(", ");
@@ -56,7 +51,7 @@
       html += section("Checks", "shield", checks.length ? rows(checks) : "");
     }
     if (top.length) html = rows(top) + html;
-    var slipId = !cost && !cash ? m.imageId || (m.proof && m.proof.imageId) || (o && o.kiosk && o.kiosk.imageId) : null;
+    var slipId = !cost ? m.imageId || (m.proof && m.proof.imageId) || (o && o.kiosk && o.kiosk.imageId) : null;
     var shots = [[slipId, "Payment slip"], [m.productImageId, m.productName || "What was sold"]].filter(function (x) { return x[0]; });
     html += section("Attachments", "photo", shots.length ? '<div class="tx-shots">' + shots.map(function (x, i) {
       return '<button class="tx-shot" type="button" data-shot="' + i + '" hidden><img alt="' + esc(x[1]) + '"><span>' + esc(x[1]) + "</span></button>";

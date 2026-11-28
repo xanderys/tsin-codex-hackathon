@@ -101,7 +101,7 @@
   function trade(entries, side, payees, opts) {
     side = side || {}; payees = payees || {}; opts = opts || {};
     var live = function (e) { return e.status !== "rejected" && !(side[e.id] && side[e.id].removed); };
-    var inc = (entries || []).filter(function (e) { return e.type === "income" && e.status === "confirmed" && live(e) && !(side[e.id] && side[e.id].cash); });
+    var inc = (entries || []).filter(function (e) { return e.type === "income" && e.status === "confirmed" && live(e); });
     var costs = (entries || []).filter(function (e) { return e.type === "cost" && live(e); });
     var total = inc.reduce(function (s, e) { return s + e.amount; }, 0), flags = [], hit = {};
     function add(e, rule, detail) { flags.push({ id: e.id, rule: rule, detail: detail, amount: e.amount, time: e.time, type: e.type }); if (e.type === "income") hit[e.id] = e.amount; }
