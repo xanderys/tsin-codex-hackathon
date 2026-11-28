@@ -10,6 +10,7 @@
 <link rel="preload" href="fonts/satoshi-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fin.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="till.css">
 <style>
 [hidden]{display:none!important}
 .pill-act{min-height:44px}
@@ -33,15 +34,19 @@
 <!-- All figures and names below are fictional sample data. -->
 <main class="screen">
 
-  <!-- TILL: tap dishes into an order, then QR or cash -->
+  <!-- TILL: point of sale. Tiles build an order; the pay screen takes it. -->
   <section class="page" id="till" data-page="till">
-    <div class="cards" id="open-orders" hidden></div>
-    <p class="till-hint" id="till-hint">Tap a dish to start an order</p>
+    <div class="pos-head">
+      <div class="pos-stall"><span id="pos-stall"></span><strong id="pos-no"></strong></div>
+      <button class="pill-act" id="pos-shift-btn" type="button" data-glyph="chart">Shift</button>
+    </div>
+    <label class="pos-import" id="pos-import" for="mi-photo" hidden><span data-glyph="camera" data-glyph-size="22"></span>Import your menu from a photo</label>
+    <div class="cards pos-open" id="open-orders" hidden></div>
+    <div class="pos-chips" id="pos-cats" role="tablist" aria-label="Categories"></div>
     <div class="till-grid" id="tiles"></div>
   </section>
   <div class="till-bar glass" id="till-bar" hidden>
-    <div class="till-sum"><span id="till-count"></span><strong id="till-total">฿0</strong></div>
-    <button class="pill-act" id="till-clear" type="button" aria-label="Clear order" data-glyph="close"></button>
+    <button class="pos-sum" id="pos-sum" type="button" aria-label="Show order"><span id="till-count"></span><strong id="till-total">฿0</strong></button>
     <button class="pill-act till-act" id="till-cash" type="button" data-glyph="cash">Cash</button>
     <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">QR</button>
   </div>
@@ -160,7 +165,22 @@
     <div class="panel glass">
       <div class="panel-head"><h2 data-glyph="menu">Menu</h2></div>
       <div id="menu-rows"></div>
-      <button class="pill-act" id="menu-add" type="button" data-glyph="add">Add item</button>
+      <div class="mi-acts">
+        <button class="pill-act" id="menu-add" type="button" data-glyph="add">Add item</button>
+        <label class="pill-act" for="mi-photo" data-glyph="camera">Import from photo</label>
+        <a class="pill-act" href="demo/menu-sample.png" target="_blank" data-glyph="photo">Sample menu</a>
+      </div>
+      <input id="mi-photo" type="file" accept="image/*" hidden>
+      <div id="mi-box" hidden>
+        <p class="mi-state" id="mi-state" role="status"></p>
+        <button class="pill-act" id="mi-retry" type="button" data-glyph="reset" hidden>Try again</button>
+        <div id="mi-list"></div>
+        <p class="mi-un" id="mi-un"></p>
+        <div class="detail-acts" id="mi-acts" hidden>
+          <button class="pill-act" id="mi-cancel" type="button" data-glyph="close">Cancel</button>
+          <button class="primary" id="mi-add" type="button" data-glyph="check" style="flex:1">Add items</button>
+        </div>
+      </div>
     </div>
     <div class="panel glass">
       <div class="panel-head"><h2 data-glyph="phone">PromptPay</h2></div>
@@ -190,28 +210,86 @@
   </div>
 </div>
 
-<!-- Payment sheet: QR or cash for one order, filled by till.js -->
-<div class="sheet detail" id="pay" hidden>
-  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="pay-amt">
+<!-- Order ticket -->
+<div class="sheet detail" id="pos-ticket" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="tk-title">
     <div class="grabber"></div>
-    <div class="detail-top"><span class="pay-no" id="pay-no" data-glyph-size="18"></span><button class="icon-btn" id="pay-close" type="button" aria-label="Close" style="display:inline-flex" data-glyph="close"></button></div>
-    <p class="detail-amt till-amt" id="pay-amt"></p>
-    <p class="sub" id="pay-items" style="text-align:center;margin:0"></p>
-    <div id="pay-qr-box">
-      <canvas id="pay-qr" class="chg-qr" width="320" height="320" aria-label="PromptPay QR"></canvas>
-      <p class="sub" id="pay-payee" style="text-align:center;margin:8px 0 0"></p>
+    <div class="tk-head"><h2 id="tk-title"></h2><button class="icon-btn" id="tk-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <div class="tk-lines" id="tk-lines"></div>
+    <input id="tk-note" type="text" autocomplete="off" placeholder="Note" aria-label="Order note" maxlength="80">
+    <dl class="tk-sum"><div><dt>Subtotal</dt><dd id="tk-sub"></dd></div><div class="tk-total"><dt>Total</dt><dd id="tk-total"></dd></div></dl>
+    <div class="tk-acts">
+      <button class="pill-act" id="tk-clear" type="button" data-glyph="trash">Clear</button>
+      <button class="pill-act" id="tk-cash" type="button" data-glyph="cash">Cash</button>
+      <button class="primary" id="tk-qr" type="button" data-glyph="qr">QR</button>
     </div>
-    <div id="pay-qr-acts" class="detail-acts">
-      <button class="pill-act till-act" id="pay-check" type="button" data-glyph="verify" style="flex:1">Check slip</button>
-      <button class="primary till-act" id="pay-paid" type="button" data-glyph="paid" style="flex:1">Paid</button>
+  </div>
+</div>
+
+<!-- Custom amount -->
+<div class="sheet detail" id="pos-custom" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="cu-title">
+    <div class="grabber"></div>
+    <div class="tk-head"><h2 id="cu-title">Custom amount</h2><button class="icon-btn" id="cu-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <input id="cu-name" type="text" autocomplete="off" placeholder="Item name (optional)" aria-label="Item name" maxlength="40">
+    <p class="cu-amt" id="cu-amt">฿0</p>
+    <div class="keypad" id="cu-keys"></div>
+    <button class="primary" id="cu-add" type="button" data-glyph="add" disabled>Add to order</button>
+  </div>
+</div>
+
+<!-- Shift summary -->
+<div class="sheet detail" id="pos-shift" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="grabber"></div>
+    <div class="tk-head"><h2 id="sh-title">Shift today</h2><button class="icon-btn" id="sh-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <div id="sh-body"></div>
+  </div>
+</div>
+
+<!-- Pay screen: the customer sees this -->
+<div class="pos-full" id="pos-pay" hidden role="dialog" aria-modal="true" aria-labelledby="pf-total">
+  <div class="pf-view" data-view="qr">
+    <p class="pf-stall" id="pf-stall"></p>
+    <p class="pf-total" id="pf-total"></p>
+    <div class="pf-qr-box"><canvas id="pay-qr" class="pf-qr" aria-label="PromptPay QR"></canvas></div>
+    <p class="pf-cap">Scan with any Thai bank app</p>
+    <p class="pf-meta" id="pf-meta"></p>
+    <div class="pf-acts">
+      <button class="primary pf-wide" id="pf-check" type="button" data-glyph="verify">Check slip</button>
+      <button class="pill-act" id="pf-cash" type="button" data-glyph="cash">Cash</button>
+      <button class="pill-act" id="pf-paid" type="button" data-glyph="paid">Paid without check</button>
+      <button class="pill-act pf-wide" id="pf-back" type="button" data-glyph="back">Back to order</button>
     </div>
-    <div id="pay-cash" hidden>
-      <div class="till-tender" id="pay-tender"></div>
+  </div>
+  <div class="pf-view" data-view="cash" hidden>
+    <p class="pf-stall" id="pc-no"></p>
+    <p class="pf-total" id="pc-total" style="font-size:52px"></p>
+    <p class="pf-label">Cash given</p>
+    <p class="pf-given" id="pc-given">฿0</p>
+    <p class="pf-change" id="pc-change"></p>
+    <div class="pf-tenders" id="pc-tenders"></div>
+    <div class="keypad" id="pc-keys"></div>
+    <div class="pf-acts">
+      <button class="pill-act" id="pc-back" type="button" data-glyph="back">Back</button>
+      <button class="primary" id="pc-take" type="button" data-glyph="check" disabled>Take cash</button>
     </div>
-    <div id="pay-change" hidden>
-      <p class="hero-label" style="text-align:center" data-glyph="cash" data-glyph-size="18">Change</p>
-      <p class="headline" id="pay-change-amt" style="text-align:center;margin:4px 0 14px"></p>
-      <div class="detail-acts"><button class="primary" id="pay-next" type="button" data-glyph="till" style="flex:1">Next order</button></div>
+  </div>
+  <div class="pf-view" data-view="done" hidden>
+    <div class="pf-done-mark" data-glyph="check"></div>
+    <h1 class="pf-done-title" id="pd-title">Paid</h1>
+    <p class="pf-done-amt" id="pd-amt"></p>
+    <p class="pf-done-sub" id="pd-sub"></p>
+    <p class="pf-done-change" id="pd-change"></p>
+    <div class="pf-acts">
+      <button class="pill-act" id="pd-receipt" type="button" data-glyph="receipt">Receipt</button>
+      <button class="primary" id="pd-next" type="button" data-glyph="add">New order</button>
+    </div>
+  </div>
+  <div class="pf-view" data-view="receipt" hidden>
+    <div class="receipt" id="pr-paper"></div>
+    <div class="pf-acts">
+      <button class="primary pf-wide" id="pr-done" type="button" data-glyph="check">Done</button>
     </div>
   </div>
 </div>
