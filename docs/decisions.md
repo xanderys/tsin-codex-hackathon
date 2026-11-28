@@ -22,6 +22,10 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 13 | Verify is a live viewfinder that checks a slip by itself. Every scan ends red, amber or green with the checks shown as rows (slip code intact, not used before, bank). Receiver read off the slip must match the vendor's own PromptPay name (masking allowed) or it is red. Slip older than 10 minutes is amber, older than 24 hours is red. Model-read fields are labelled "Read from slip", never shown as a check. No slip code but slip fields read is amber. | The owner tested a real slip and got a form with no verdict. |
 | 14 | The vendor shows an exact-amount PromptPay QR generated in the app (Charge), so payee and amount are fixed before the slip is checked. A gateway 'paid' callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | Locks the amount without any provider. |
 | 15 | The bank check uses EasySlip when `EASYSLIP_API_KEY` is set (Vercel env and local .env), else the labelled demo bank. Green on a real slip is only ever EasySlip's answer. | A real check needs a real bank source, and the demo bank must never stand in for it. |
+| 16 | The checkout is a tap-grid till: dish tiles build an order, the app shows the exact-amount QR, and the order is saved before payment. A transfer of that amount closes the oldest open order. Cash is one tap. Scanning a slip is the check, not the checkout. | Nobody scans a slip per sale at 1,000 sales a day. |
+| 17 | Main tabs are Till, Verify, Ledger, More. Loan notes, the statement, the passbook and the consistency flags sit under More and Close day. | The app must read as one product a stall runs on. |
+| 18 | "Explain my account": one page that groups a period's transfers by dish with the share that was bank checked, verifiable by QR. A tax position meter shows distance to the Revenue reporting line (3,000 deposits a year, or 400 deposits and 2 million baht) and the 1.8 million baht VAT line, and an estimated tax under the 60% flat deduction, labelled an estimate. | Banks already report busy personal accounts by count alone, and vendors' accounts were frozen in September 2025; the record says what the transfers were for. Tax fear is why vendors avoid records. |
+| 19 | The Bangkok pitch income cap is not shown on screen (the figure is unconfirmed). It is a prepared answer: the record stays on the phone and the vendor chooses what to share. | Unconfirmed number. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
@@ -40,7 +44,9 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 
 ## Building
 
-- Full drive-through and fixes.
+- Tap-grid till with order queue, cash and spoken verdict (decisions 16, 17).
+- Explain my account and the tax position meter (decision 18).
+- Verify: label demo-bank confirmations as such, keep the expected amount, show the amount once.
 
 ## Not built
 
