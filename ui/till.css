@@ -154,9 +154,6 @@ body[data-page="payments"] .screen{padding:0}
 .rs-acts{display:flex;flex-direction:column;gap:8px}
 .rs-acts button{min-height:52px;width:100%;justify-content:flex-start;padding:0 16px}
 .rs-acts button span{flex:1;text-align:left}
-#rs-photo.got{box-shadow:inset 0 0 0 1.5px #17762f}
-#rs-photo.got .glyph{color:#17762f}
-#rs-photo.on{background:var(--ink);color:var(--bg)}
 @media(prefers-reduced-motion:reduce){.pane{transition:opacity .2s linear}.pane.away{transform:none}.pane-view.in{animation-duration:.2s}}
 @media(prefers-reduced-transparency:reduce){.pane{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fbfcf9}}
 /* Compact menu grid in the pane */
@@ -168,3 +165,49 @@ body[data-page="payments"] .screen{padding:0}
 .pane .tile-n{top:8px;right:8px;min-width:24px;height:24px;font-size:13px;padding:0 6px}
 .pane .tile .step{width:40px;height:40px;right:4px;bottom:4px}
 .pane .tile-custom .glyph{width:20px;height:20px}
+
+/* Pane status: one line for the whole transaction */
+.pane-head .pos-stall strong.pane-status{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+.pane-status span{overflow:hidden;text-overflow:ellipsis}
+.pane-status .glyph{flex:none}
+.pane-status.paid{color:#17762f}
+.pane-status.stopped{color:#d92d20}
+.pf-acts{display:flex;gap:8px;width:100%;max-width:360px}
+.pf-acts .pill-act{flex:1 1 0;min-width:0;min-height:48px}
+/* Waiting for payment: a slow breathing ring round the QR */
+.pane .pf-qr-box{position:relative}
+.pf-qr-box.wait::after{content:"";position:absolute;inset:-5px;border-radius:calc(var(--r) + 5px);box-shadow:0 0 0 2px #17762f;animation:pf-breathe 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes pf-breathe{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:.9;transform:scale(1.015)}}
+/* Transaction strip, pinned to the top of the camera */
+.tx-strip{position:absolute;z-index:4;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;min-height:52px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:10px;
+  border-radius:var(--rb,16px);color:#141615;background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 0 0 1px var(--lg-edge)}
+.tx-id{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.tx-id span{font-size:15px;font-weight:600;color:#565e57}
+.tx-id strong{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.tx-steps{flex:none;display:flex;gap:10px}
+.tx-steps[hidden]{display:none}
+.tx-step{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#565e57}
+.tx-ring{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px #b9bfb6;display:grid;place-items:center;color:#fff;transition:background-color .2s linear,box-shadow .2s linear}
+.tx-step[data-s="spin"] .tx-ring{box-shadow:inset 0 0 0 2px #d4d8d0;border:2px solid transparent;border-top-color:#17762f;animation:tx-spin .9s linear infinite}
+.tx-step[data-s="done"] .tx-ring{background:#17762f;box-shadow:none}
+.tx-step[data-s="warn"] .tx-ring{background:#ffc233;color:#141615;box-shadow:none}
+.tx-step[data-s="fail"] .tx-ring{background:#d92d20;box-shadow:none}
+.tx-step[data-s="done"],.tx-step[data-s="warn"],.tx-step[data-s="fail"]{color:#141615}
+@keyframes tx-spin{to{transform:rotate(360deg)}}
+/* Centre instruction over the camera */
+.cam-centre{position:absolute;z-index:2;left:24px;right:24px;top:calc((100% - var(--pane-h,420px)) / 2 + 10px);transform:translateY(-50%);text-align:center;color:#fff;pointer-events:none;
+  text-shadow:0 1px 12px rgba(0,0,0,.45);transition:opacity .2s linear}
+.cam-centre .cc-g{display:block;height:40px;margin-bottom:6px}
+.cam-centre .cc-g .glyph{width:40px;height:40px;filter:drop-shadow(0 1px 8px rgba(0,0,0,.4))}
+.cc-t{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.cc-s{margin:6px 0 0;min-height:20px;font-size:16px;font-weight:500;opacity:.9}
+.cam-centre.track .cc-t,.cam-centre.track .cc-g{opacity:.45}
+.cam-centre.gone{opacity:0}
+#cam.sc-locked .cam-centre{opacity:0}
+#cam.cam-off .cam-centre{display:none}
+/* Next payment: the strip, centre text and tray start again together */
+#cam.tx-new .tx-strip,#cam.tx-new .cam-centre,#cam.tx-new .sc-tray,#cam.tx-new .sc-thumb{animation:tx-fresh .32s linear both}
+@keyframes tx-fresh{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pf-qr-box.wait::after{animation-name:pf-breathe-rm}@keyframes pf-breathe-rm{0%,100%{opacity:.25}50%{opacity:.9}}
+  .tx-step[data-s="spin"] .tx-ring{animation:tx-pulse 1.2s linear infinite}@keyframes tx-pulse{0%,100%{opacity:1}50%{opacity:.4}}}
+@media(prefers-reduced-transparency:reduce){.tx-strip{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fbfcf9}}

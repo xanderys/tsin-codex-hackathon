@@ -1,4 +1,4 @@
-// Payments pane: tiles build an order, the pane shows its PromptPay QR, the camera checks the slip, then three options. Orders sit in localStorage (decision 16).
+// Payments pane: tiles build an order, the pane shows its PromptPay QR, the camera checks the slip, then the product; one status for the whole transaction. Orders sit in localStorage (decision 16).
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var OK = "orders", NUM = "vendor.promptpay", NAME = "vendor.name.v1", DEFAULT_NUM = "0952492302", JUST = "till.justPaid";
@@ -91,7 +91,6 @@
     var cats = Menu.cats(); if (cat !== "All" && cats.indexOf(cat) < 0) cat = "All";
     var pi = $("pos-import"); if (pi) pi.hidden = true;
     $("pos-stall").textContent = stall();
-    $("pos-no").textContent = "Order #" + (current ? current.order.n : Orders.nextN());
     $("pos-cats").hidden = cats.length < 2;
     $("pos-cats").innerHTML = ["All"].concat(cats).map(function (c) { return '<button class="pos-chip" type="button" role="tab" data-cat="' + esc(c) + '" aria-selected="' + (c === cat) + '">' + esc(c) + "</button>"; }).join("");
     var qty = {}; cart.forEach(function (l) { if (!l.custom) qty[l.key] = l.qty; });
@@ -116,6 +115,7 @@
         '<button class="step" type="button" data-cancel="' + o.id + '" aria-label="Cancel order ' + o.n + '" data-glyph="close"></button></div>';
     }).join("");
     if (!$("pos-ticket").hidden) drawTicket();
+    status();
   }
   $("po-chip").addEventListener("click", function () { draw(); openSheet($("pos-open")); });
   $("po-close").addEventListener("click", function () { closeSheet($("pos-open")); });
@@ -251,6 +251,50 @@
   })();
   window.addEventListener("resize", function () { snap(); });
 
+  // One transaction at a time. Its phase decides the strip, the centre text and the pane status; it survives a tab switch and a reload.
+  var PS = "pay.v1", checking = false, stopped = null, hint = { key: "searching", text: "" }, dishBusy = false;
+  var BASE = { searching: 1, "no-code": 1, dish: 1, locked: 1, "no-camera": 0 };
+  function phase() {
+    if (last) return "paid";
+    if (current) return stopped ? "stopped" : checking ? "checking" : "waiting";
+    return cart.length ? "choosing" : "new";
+  }
+  function status() {
+    var ph = phase(), o = current && current.order;
+    var n = last ? last.n : o ? o.n : Orders.nextN(), amt = last ? last.amount : o ? o.total : sumOf(cart);
+    var head = "Order #" + n + ", " + baht(amt);
+    var line = {
+      new: ["add", "New payment"], choosing: ["edit", head + ", choosing items"], waiting: ["qr", head + ", waiting for payment"],
+      checking: ["search", "Checking the slip"], paid: ["tick", "Paid " + baht(amt)], stopped: ["stop", "Stopped: " + (stopped || "check failed")]
+    }[ph];
+    var ps = $("pane-status"); ps.className = "pane-status " + ph; ps.innerHTML = G(line[0], 18) + "<span>" + esc(line[1]) + "</span>";
+    $("tx-order").textContent = ph === "new" ? "New payment" : "Order #" + n;
+    $("tx-amt").textContent = ph === "new" ? "" : baht(amt);
+    $("tx-steps").hidden = ph === "new" || ph === "choosing";
+    var pay = ph === "checking" ? "spin" : ph === "paid" ? (last.kind === "good" ? "done" : "warn") : ph === "stopped" ? "fail" : "empty";
+    var prod = ph !== "paid" ? "empty" : last.product ? "done" : dishBusy ? "spin" : "empty";
+    stepTo($("tx-pay"), pay); stepTo($("tx-prod"), prod);
+    var c = ph === "new" || ph === "choosing" ? ["add", "Choose items below"] : ph === "paid" ? (last.product ? ["tick", "Done"] : ["dish", "Scan the product"]) : ["qr", "Scan payment slip"];
+    $("cc-g").innerHTML = G(c[0], 40); $("cc-t").textContent = c[1];
+    $("cc-s").textContent = hint.text && !BASE[hint.key] && hint.key !== "dish" ? hint.text : "";
+    var k = scanner && scanner.state ? scanner.state() : null, held = k && k.mode && k.mode !== "live";
+    var cc = $("cam-centre"); cc.classList.toggle("gone", !!(held || checking)); cc.classList.toggle("track", !!(hint.text && !BASE[hint.key]));
+    var qb = pane.querySelector(".pf-qr-box"); if (qb) qb.classList.toggle("wait", ph === "waiting");
+    persist();
+  }
+  var RING = { empty: "", spin: "", done: "tick", warn: "pause", fail: "close" };
+  function stepTo(el, k) { if (el.dataset.s === k) return; el.dataset.s = k; el.querySelector(".tx-ring").innerHTML = RING[k] ? G(RING[k], 14) : ""; }
+  function persist() {
+    try {
+      sessionStorage.setItem(PS, JSON.stringify({ cart: cart, note: note, order: current ? current.order.id : null, fresh: current ? current.fresh : false,
+        last: last ? { id: last.entry.id, kind: last.kind, amount: last.amount, n: last.n, product: last.product || null } : null }));
+    } catch (e) {}
+  }
+  var saved = (function () { try { return JSON.parse(sessionStorage.getItem(PS)) || {}; } catch (e) { return {}; } })();
+  if (saved.cart && saved.cart.length) { cart = saved.cart; note = saved.note || ""; }
+  // A new transaction starts clean: the strip, the tray and the centre text crossfade together.
+  function fresh() { camEl.classList.remove("tx-new"); void camEl.offsetWidth; camEl.classList.add("tx-new"); }
+
   function drawQr(payload) {
     var q = qrcode(0, "M"); q.addData(payload); q.make();
     var n = q.getModuleCount(), cell = Math.max(4, Math.floor(720 / (n + 8))), size = cell * (n + 8), c = $("pay-qr"), x = c.getContext("2d");
@@ -262,7 +306,7 @@
   // Show QR: the same pane, now the exact-amount code; the camera looks for the slip against this order.
   function openQr(o, fresh) {
     if (!o) return;
-    current = { order: o, fresh: !!fresh }; last = null;
+    current = { order: o, fresh: !!fresh }; last = null; checking = false; stopped = null;
     drawQr(PromptPay.build({ mobile: payee().num, amount: o.total }));
     $("pf-total").textContent = baht(o.total);
     $("pf-meta").textContent = itemsLine(o.items) + (o.note ? ". " + o.note : "");
@@ -276,10 +320,11 @@
 
   // Change order: a new order goes back to the tiles for editing; one reopened from the open orders stays open.
   function toMenu() {
-    current = null; last = null;
+    var was = last || current; current = null; last = null; checking = false; stopped = null; dishBusy = false;
     if (core.setCtx) core.setCtx(null);
     if (scanner) { scanner.setExpected(null); scanner.reset(); scanner.stage("slip"); }
-    $("rs-photo").classList.remove("got"); pane.classList.remove("away", "checking");
+    pane.classList.remove("away", "checking");
+    if (was) fresh();
     view("menu"); snap("full"); draw();
   }
   $("pf-back").addEventListener("click", function () {
@@ -291,6 +336,11 @@
       note = o.note || ""; $("tk-note").value = note;
     }
     toMenu();
+  });
+  // Cancel order: two taps; the unpaid order is closed and the pane starts a new payment.
+  $("pf-cancel").addEventListener("click", function () {
+    if (!current || !armed(this, "Tap again to cancel")) return;
+    Orders.patch(current.order.id, { status: "cancelled" }); say("Order #" + current.order.n + " cancelled"); toMenu();
   });
 
   // The ledger entry a slip created for this order, if any.
@@ -316,42 +366,42 @@
   }
   function onSale(r) {
     var e = r.entry; if (!e) return;
-    last = { entry: e, kind: r.kind, amount: r.amount };
+    var on = r.order || (current && current.order);
+    last = { entry: e, kind: r.kind, amount: r.amount, n: on && on.n ? on.n : current ? current.order.n : Orders.nextN() - 1, product: null };
+    checking = false; stopped = null; dishBusy = false;
     current = null; if (core.setCtx) core.setCtx(null); if (scanner) scanner.setExpected(null);
     var card = $("rs-card"); card.className = "rs-card " + (r.kind === "good" ? "good" : "warn");
     $("rs-glyph").innerHTML = G(r.kind === "good" ? "tick" : "pause", 44);
     $("rs-title").textContent = "Paid " + baht(r.amount);
     $("rs-bank").textContent = bankLine(e, r.kind);
-    var ph = $("rs-photo"); ph.classList.remove("got", "on"); label(ph, "camera", "Photo of what was sold");
     pane.classList.remove("away", "checking");
     view("done"); snap("full"); draw();
   }
-  function label(btn, glyph, text) { btn.setAttribute("data-glyph", glyph); btn.innerHTML = G(glyph, 20) + "<span>" + esc(text) + "</span>"; }
   // Red, or nothing to save: the warning screen covers the camera with its own two buttons; the pane steps aside.
   function onState(st) {
     if (document.body.dataset.page !== "payments") return;
     var k = scanner && scanner.state();
     // While a slip is checked the pane drops to its peek, so the card and its checks stay in view.
-    if (st.phase === "locked" || st.phase === "checking") { pane.classList.add("checking"); pane.classList.remove("away"); setH(PEEK); }
-    else if (st.phase === "verdict") { pane.classList.remove("checking"); if (k && (k.kind === "bad" || k.amount == null)) pane.classList.add("away"); }
-    else if (st.phase === "searching") { if (pane.classList.contains("checking") || pane.classList.contains("away")) snap(); pane.classList.remove("away", "checking"); }
+    if (st.phase === "locked" || st.phase === "checking") { if (current) checking = true; pane.classList.add("checking"); pane.classList.remove("away"); setH(PEEK); }
+    else if (st.phase === "verdict") {
+      checking = false; pane.classList.remove("checking");
+      if (k && (k.kind === "bad" || k.amount == null)) { pane.classList.add("away"); if (current) stopped = k.kind === "bad" ? (k.title || "slip stopped") : "no amount read"; }
+    }
+    else if (st.phase === "searching") { checking = false; stopped = null; if (pane.classList.contains("checking") || pane.classList.contains("away")) snap(); pane.classList.remove("away", "checking"); }
+    status();
   }
   function onNext() { toMenu(); }
 
-  // Photo of what was sold: the camera looks only for the dish; a match or the shutter takes it, then back to the options.
-  $("rs-photo").addEventListener("click", function () {
-    var b = this; if (!last || !scanner) return;
-    if (b.classList.contains("on")) { scanner.stage("off"); b.classList.remove("on"); label(b, b.classList.contains("got") ? "check" : "camera", "Photo of what was sold"); snap("full"); return; }
-    if (camEl.classList.contains("cam-off")) { $("dish-photo").click(); return; }
-    b.classList.add("on"); label(b, "close", "Cancel photo");
-    scanner.stage("dish", last.entry.id); snap("peek");
-  });
-  $("dish-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && last && scanner) { scanner.stage("dish", last.entry.id); scanner.dishImage(f); } });
+  // The product: after the slip the camera looks for what was sold by itself; a match or the shutter takes it into the tray.
   function onDish(d) {
     if (!last || d.entryId !== last.entry.id) return;
-    var b = $("rs-photo"); b.classList.remove("on"); b.classList.add("got");
-    label(b, "check", d.name ? "Photo: " + d.name : "Photo of what was sold");
-    if (!d.late) snap("full");
+    if (d.frozen) { dishBusy = true; status(); return; }
+    dishBusy = false; last.product = d.name || true; status();
+  }
+  function onHint(h) {
+    hint = h || hint;
+    if (last && !last.product) { var b = hint.key === "looking"; if (b !== dishBusy) dishBusy = b; }
+    status();
   }
   // Open transaction: Transactions with this entry's detail sheet open (txdetail.js opens it from a row click).
   $("rs-open").addEventListener("click", function () {
@@ -365,8 +415,8 @@
     }, 60);
   });
   $("rs-next").addEventListener("click", toMenu);
-  $("pay-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && scanner) { if (pane.dataset.view === "done") toMenu(); scanner.checkImage(f); } });
-  if (scanner && scanner.on) scanner.on({ onSale: onSale, onState: onState, onNext: onNext, onDish: onDish });
+  $("pay-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && scanner) { if (last && !last.product) { scanner.stage("dish", last.entry.id); scanner.dishImage(f); return; } if (last) toMenu(); scanner.checkImage(f); } });
+  if (scanner && scanner.on) scanner.on({ onSale: onSale, onState: onState, onNext: onNext, onDish: onDish, onHint: onHint });
 
   $("pr-done").addEventListener("click", function () { closeSheet($("pos-receipt")); });
   function receipt(o) {
@@ -427,10 +477,11 @@
     var v = pane.dataset.view;
     if (scanner) {
       if (v === "qr" && current) { scanner.setExpected({ orderId: current.order.id, amount: current.order.total }); scanner.stage("slip"); }
-      else if (v === "done") scanner.stage($("rs-photo").classList.contains("on") && last ? "dish" : "off", last && last.entry.id);
+      else if (v === "done" && last) scanner.stage(last.product ? "off" : "dish", last.entry.id);
       else { scanner.setExpected(null); scanner.stage("slip"); }
     }
     requestAnimationFrame(function () { snap(); });
+    status();
   }
 
   // PromptPay number and name, in Settings. The name is the one Verify matches against the slip receiver.
@@ -522,7 +573,13 @@
   window.addEventListener("hashchange", function () { draw(); onPay(); });
   setInterval(function () { if (document.body.dataset.page === "payments" && Orders.open().length) draw(); }, 30000);
   // A reload keeps the order whose QR was showing (sessionStorage "verify.order").
-  var keep = core.orderCtx && core.orderCtx();
+  // A reload keeps the paid result too, until Next payment.
+  var keep = core.orderCtx && core.orderCtx(), keepO = saved.order ? Orders.get(saved.order) : null;
+  if (!keep && keepO) keep = keepO;
+  var keepE = saved.last && window.Ledger ? Ledger.all().filter(function (e) { return e.id === saved.last.id; })[0] : null;
   draw(); refreshLedger();
-  if (keep && keep.status === "open") openQr(keep, false); else { view("menu"); onPay(); }
+  if (keepE) {
+    onSale({ entry: keepE, kind: saved.last.kind, amount: saved.last.amount, order: { n: saved.last.n } });
+    last.product = saved.last.product; status(); onPay();
+  } else if (keep && keep.status === "open") openQr(keep, !!saved.fresh); else { view("menu"); onPay(); }
 })();

@@ -203,14 +203,6 @@
     ".live-verdict:not(.wait) #lv-pill{display:none}body.verdict-on::after{display:none}" +
     ".lv-offers{display:flex;flex-direction:column;gap:8px}.lv-offers:empty{display:none}.lv-offer{min-height:52px;border:1px solid currentColor;border-radius:var(--rs);background:transparent;color:inherit;font:inherit;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;padding:0 14px;text-align:left}.lv-offer span{flex:1}.lv-offer em{font-style:normal;font-size:15px}" +
     ".vf-pend{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ffc233;color:#000;font-size:12px;font-weight:700;line-height:20px;text-align:center}.vf-pend[hidden]{display:none}nav.tabs a[data-tab=payments]{position:relative}" +
-    "#sg-checks{position:absolute;top:calc(8px + env(safe-area-inset-top));left:16px;z-index:1;gap:8px;padding:0 16px}#sg-checks .vf-pend.in{position:static;margin-left:2px}" +
-    ".sg-checks{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:#0b0b0d;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 16px}.sg-checks[hidden]{display:none}" +
-    ".ck-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.ck-head h2{font-size:28px;margin:0}.ck-head p{margin:2px 0 0;font-size:15px;color:rgba(255,255,255,.7)}.ck-head .sg-btn{width:48px;padding:0}" +
-    ".ck-list{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px}" +
-    ".ck-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-radius:var(--rs);font:inherit;text-align:left;" + DARKG + "}" +
-    ".ck-mark{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}.ck-row.good .ck-mark{background:var(--good);color:#000}.ck-row.warn .ck-mark{background:#ffc233;color:#000}.ck-row.bad .ck-mark{background:var(--bad);color:#fff}" +
-    ".ck-m{flex:1;min-width:0;font-size:17px;font-weight:700}.ck-m i{font-style:normal;font-weight:500;color:rgba(255,255,255,.7)}.ck-m small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-    ".ck-row em{flex:none;font-style:normal;font-size:13px;font-weight:700;text-align:right}.ck-row em small{display:block;font-weight:500;color:rgba(255,255,255,.6)}.ck-row.good em{color:var(--good)}.ck-row.warn em{color:#ffc233}.ck-row.bad em{color:var(--bad)}" +
     ".sg-man{display:flex;gap:10px}.sg-man input{flex:1 1 0;min-width:0;min-height:48px}.sg-man-err{margin:8px 0 0;color:var(--bad);font-weight:600}.sg-man-err[hidden]{display:none}#man-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}" +
     "#l-close{display:inline-flex;align-items:center;justify-content:center;gap:8px}" +
     "#close-day .panel-head h2{display:flex;align-items:center;gap:10px;font-size:20px}#close-day .detail-rows{padding:0}#close-day .detail-rows div{min-height:48px;gap:12px}#close-day dt{display:flex;align-items:center;gap:10px;color:var(--ink)}#close-day dd{font-weight:700;font-size:17px}" +
@@ -292,7 +284,7 @@
     if (!stream) return;
     raf = requestAnimationFrame(tick);
     if (core.external) return;
-    if (busy || decoding || !ck.hidden || t - last < 83 || video.readyState < 2 || !video.videoWidth) return;
+    if (busy || decoding || t - last < 83 || video.readyState < 2 || !video.videoWidth) return;
     last = t; decoding = true;
     var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 960 / Math.max(w, h));
     canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
@@ -660,39 +652,14 @@
   window.addEventListener("online", retryAll);
   setInterval(retryAll, 30000);
 
-  // Pending count on the Payments tab, and the Checks button over the viewfinder.
+  // Pending count on the Payments tab.
   var tab = document.querySelector('nav.tabs a[data-tab="payments"]'), pend = document.createElement("b");
   pend.className = "vf-pend"; pend.hidden = true; if (tab) tab.appendChild(pend);
-  var checksBtn = document.createElement("button");
-  checksBtn.id = "sg-checks"; checksBtn.className = "sg-btn"; checksBtn.type = "button"; $("cam").appendChild(checksBtn);
   function pendBadge() {
     var n = queue().length; pend.hidden = !n; pend.textContent = n; pend.setAttribute("aria-label", n + " waiting for the bank");
-    checksBtn.innerHTML = G("list") + "<span>Checks</span>" + (n ? '<b class="vf-pend in">' + n + "</b>" : "");
   }
-
-  // Checks: every verdict, newest first, with today's count. Tapping one shows its verdict again.
-  var ck = document.createElement("div");
-  ck.className = "sg-checks"; ck.id = "checks"; ck.hidden = true; ck.setAttribute("role", "dialog"); ck.setAttribute("aria-label", "Checks"); $("cam").appendChild(ck);
-  var KIND = { good: ["tick", "Confirmed"], warn: ["pause", "Not confirmed"], bad: ["stop", "Stopped"] };
-  function renderChecks() {
-    if (ck.hidden) return;
-    var l = logAll().slice().reverse(), day = new Date().toDateString(), td = l.filter(function (e) { return new Date(e.time).toDateString() === day; });
-    var stopped = td.filter(function (e) { return e.kind === "bad"; }).length, waiting = queue().length;
-    ck.innerHTML = '<div class="ck-head"><div><h2>Checks</h2><p>' + td.length + " checked, " + stopped + " stopped" + (waiting ? ", " + waiting + " waiting for the bank" : "") + '</p></div><button class="sg-btn" id="ck-close" type="button" aria-label="Close">' + XMARK + "</button></div>" +
-      (l.length ? '<div class="ck-list">' + l.map(function (e) {
-        var k = KIND[e.kind] || ["info", e.title];
-        return '<button class="ck-row ' + e.kind + '" type="button" data-cid="' + e.id + '"><span class="ck-mark">' + G(k[0], 22) + '</span><span class="ck-m">' + (e.amount != null ? baht(e.amount) : "No amount") + (e.order ? " <i>#" + e.order + "</i>" : "") +
-          "<small>" + hhmm(e.time) + ", " + esc(e.pending ? "Waiting for bank" : e.fail || (e.kind === "good" ? e.extra : e.sub) || k[1]) + "</small></span><em>" + k[1] + (e.retried ? "<small>Checked again</small>" : "") + "</em></button>";
-      }).join("") + "</div>" : '<p class="empty">No checks yet</p>');
-  }
-  checksBtn.addEventListener("click", function () { ck.hidden = false; busy = true; renderChecks(); });
-  ck.addEventListener("click", function (e) {
-    if (e.target.closest("#ck-close")) { ck.hidden = true; busy = false; if (stream) hintOn(); return; }
-    var b = e.target.closest("[data-cid]"); if (!b) return;
-    var c = logAll().filter(function (x) { return x.id === b.getAttribute("data-cid"); })[0]; if (!c) return;
-    shown = null; paint(Object.assign({ final: true }, c), { past: c });
-    if (core.onPast) core.onPast(c);
-  });
+  // The check history lives only in Transactions (the "Rejected and unconfirmed" row); there is no log page on the camera.
+  function renderChecks() {}
 
   // Manual check: no slip code visible. The last 4 to 6 characters of the reference and the amount, against the bank.
   var man = document.createElement("div");
@@ -814,7 +781,6 @@
     recentlyDone: recentlyDone, orderCtx: orderCtx, setCtx: setCtx, orderById: orderById, fakeStream: fake ? fakeStream : null,
     offers: function (v, s) { return !s.ctx && !s.order && v.final && v.kind !== "bad" && v.amount != null && window.Orders ? Orders.all().filter(function (o) { return (o.status === "open" || (o.status === "paid" && o.method === "unchecked")) && Math.abs(o.total - v.amount) < 0.005; }) : []; },
     attachTo: function (s, oid) { var o = orderById(oid); if (!o) return; s.order = o; s.attachTo = o; if (s.entryId) { attach(o, s.entryId, s.status === "confirmed"); renderLedger(); } if (s.logId) logPatch(s.logId, { order: o.n, orderLine: "Order #" + o.n + ", " + baht(o.total) }); draw(s); },
-    openChecks: function () { ck.hidden = false; busy = true; renderChecks(); },
     renderLedger: renderLedger, baht: baht, esc: esc, G: G
   });
 

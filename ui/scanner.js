@@ -213,7 +213,7 @@
   var closeBtn = document.createElement("button"); closeBtn.className = "sc-btn sc-close"; closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "Close");
   closeBtn.innerHTML = '<svg class="glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var bar = document.createElement("div"); bar.className = "sc-bar";
-  bar.innerHTML = '<button class="sc-thumb" data-sc="sc-thumb" type="button" aria-label="Checks"></button>' +
+  bar.innerHTML = '<button class="sc-thumb" data-sc="sc-thumb" type="button" aria-label="This payment"></button>' +
     '<button class="sc-shutter" data-sc="sc-shutter" type="button" hidden><i></i><span>Capture anyway</span></button>' +
     '<button class="sc-snap" data-sc="sc-snap" type="button" aria-label="Take photo" hidden><i></i></button>' +
     '<button class="sc-skip" data-sc="sc-skip" type="button" hidden>Skip</button><span class="sc-gap"></span>';
@@ -250,6 +250,7 @@
     off.innerHTML = hintNow ? G(HG[hintKey] || "verify", 18) + "<span>" + esc(hintNow) + "</span>" : "";
     on.classList.remove("on"); off.classList.add("on");
     hintEl.classList.toggle("gone", !hintNow);
+    if (o.onHint) o.onHint({ key: hintKey, text: hintNow });
   }
 
   // ---- Geometry: video pixels to the object-fit: cover box.
@@ -328,8 +329,7 @@
   var thumb = el("sc-thumb");
   setStep(1);
   function setThumb(url) { thumb.style.backgroundImage = url ? "url(" + url + ")" : ""; thumb.classList.toggle("has", !!url); }
-  imgFind(function () { return true; }).then(function (r) { setThumb(r && r.url); });
-  thumb.addEventListener("click", function () { core.openChecks(); });
+  if (!o.pay) imgFind(function () { return true; }).then(function (r) { setThumb(r && r.url); });
   // ---- Live loop
   var det = null, detKind = null, last = 0, rafId = 0, cardImg = null;
   var noCodeSince = 0, shutter = el("sc-shutter"), snap = el("sc-snap"), skip = el("sc-skip"), seen = {};
@@ -450,7 +450,7 @@
       s = core.run(manual ? st.payload || "" : st.payload, null, bl, !manual, false, opts);
       if (!s) { reset(); return; }
       if (st.payload) done[st.payload] = now();
-      if (!compact) setThumb(opts.cardUrl);
+      if (!compact && !o.pay) setThumb(opts.cardUrl);
     }, "image/jpeg", 0.9);
   }
   // Names the step that is running while the band sweeps.
@@ -652,7 +652,7 @@
       toTray(fl, sale.slip ? 1 : 0, function () {
         fl.remove(); drawTray(); chip.hidden = true;
         if (mode === "dish") { mode = "live"; if (det) det.reset(); }
-        if (sale.slip) { clearTimeout(endTimer); endTimer = setTimeout(finishSale, 400); }
+        if (sale.slip && !o.pay) { clearTimeout(endTimer); endTimer = setTimeout(finishSale, 400); }
       });
     }, sale.dish.name ? 450 : 120);
   }
@@ -667,11 +667,24 @@
     var url = small(c), id = "p" + Date.now().toString(36), ent = dishFor, name = match && match.name || null, itemId = match && match.itemId != null ? match.itemId : null;
     var put = function (n, i) { if (window.Sales && ent) Sales.put(ent, { productImageId: id, productItemId: i, productName: n }); };
     imgPut({ id: id, entryId: ent, time: new Date().toISOString(), url: url, product: true }); put(name, itemId);
+    sale.dish = { id: id, url: url, itemId: itemId, name: name };
+    if (o.onDish) o.onDish({ id: id, name: name, entryId: ent, frozen: true });
     if (!name && window.ProductMatch && ProductMatch.fromImage) Promise.resolve().then(function () { return ProductMatch.fromImage(c, window.Menu ? Menu.get() : []); }).then(function (r) {
-      if (r && r.isProduct && r.name && window.Sales && (Sales.get(ent) || {}).productImageId === id) { put(r.name, r.itemId != null ? r.itemId : null); if (o.onDish) o.onDish({ id: id, name: r.name, entryId: ent, late: true }); }
+      if (r && r.isProduct && r.name && window.Sales && (Sales.get(ent) || {}).productImageId === id) {
+        put(r.name, r.itemId != null ? r.itemId : null);
+        if (sale.dish && sale.dish.id === id) { sale.dish.name = r.name; drawTray(); }
+        if (o.onDish) o.onDish({ id: id, name: r.name, entryId: ent, late: true });
+      }
     }, function () {});
     chip.innerHTML = G("dish", 18) + "<span>" + esc(name || "Photo saved") + "</span>"; chip.hidden = false;
-    setTimeout(function () { freeze.hidden = true; chip.hidden = true; mode = "live"; stageTo("off"); if (o.onDish) o.onDish({ id: id, name: name, entryId: ent }); }, RM.matches ? 500 : 700);
+    var fl = document.createElement("canvas"); fl.className = "sc-fly"; fl.width = freeze.width; fl.height = freeze.height;
+    fl.getContext("2d").drawImage(freeze, 0, 0); cam.appendChild(fl); freeze.hidden = true;
+    setTimeout(function () {
+      toTray(fl, sale.slip ? 1 : 0, function () {
+        fl.remove(); drawTray(); chip.hidden = true; mode = "live"; stageTo("off");
+        if (o.onDish) o.onDish({ id: id, name: sale.dish ? sale.dish.name : name, entryId: ent });
+      });
+    }, RM.matches ? 300 : 600);
   }
   function dishShot() { if (mode === "live" && video.readyState >= 2) takeDish(null, null); }
   function dishImage(file) {
@@ -716,10 +729,12 @@
   // Payments: a sale saved green or amber is handed to the pane, and the camera holds until the next step.
   function paid() {
     wantFly = false;
-    var res = Object.assign(resOf(), { entry: savedEntry, amount: v.amount, kind: v.kind, order: s && (s.order || s.ctx) || null });
-    stage.classList.add("sc-out");
-    setTimeout(function () { resume(); stage.classList.remove("sc-out"); stageTo("off"); }, RM.matches ? 0 : 220);
+    var res = Object.assign(resOf(), { entry: savedEntry, amount: v.amount, kind: v.kind, order: s && (s.order || s.ctx) || null }), id = savedEntry.id;
+    mode = "tray";
+    sale.slip = { entry: savedEntry, url: s && s.cardUrl, line: "Paid " + baht(v.amount), res: resOf() };
+    el("sc-body").style.opacity = "0"; el("sc-acts").style.opacity = "0"; el("sc-doing").textContent = "";
     if (o.onSale) o.onSale(res);
+    toTray(card, 0, function () { drawTray(); resume(); stageTo("dish", id); });
   }
 
   // A slip saved green or amber: a short result chip, the card goes to the tray, the camera resumes.
@@ -752,7 +767,7 @@
   }
   skip.addEventListener("click", finishSale);
   tray.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-k]"); if (!b) return;
+    var b = e.target.closest("[data-k]"); if (!b || o.pay) return;
     var k = b.getAttribute("data-k"), it = sale[k]; if (!it) return;
     clearTimeout(endTimer);
     viewer.dataset.k = k;
@@ -833,7 +848,7 @@
       reset: reset,
       stop: function () { alive = false; cancelAnimationFrame(rafId); clearInterval(sweepDone); if (det) det.stop(); det = null; if (own) own.getTracks().forEach(function (t) { t.stop(); }); own = null;
         if (!useCore) video.remove(); if (pm) { try { pm.stop(); } catch (e) {} } [freeze, ov, hintEl, closeBtn, bar, stage, stepEl, chip].forEach(function (x) { x.remove(); }); cam.classList.remove("sc", "sc-compact", "sc-mirror", "sc-steps", "sc-locked"); },
-      state: function () { return { mode: mode, hint: hintNow, revealed: revealed, kind: v && v.kind, amount: v ? v.amount : null, slip: !!sale.slip, dish: sale.dish ? sale.dish.name || true : null, paused: paused, dishFor: dishFor }; },
+      state: function () { return { mode: mode, hint: hintNow, revealed: revealed, kind: v && v.kind, amount: v ? v.amount : null, title: v ? v.title : null, sub: v ? v.sub || v.fail || null : null, slip: !!sale.slip, dish: sale.dish ? sale.dish.name || true : null, paused: paused, dishFor: dishFor }; },
       on: function (h) { Object.assign(o, h); }, setExpected: function (e) { o.expected = e || null; }, stage: stageTo, checkImage: checkImage, dishImage: dishImage
     };
   }

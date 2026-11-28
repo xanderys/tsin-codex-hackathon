@@ -103,14 +103,21 @@
         <p class="lv-extra" id="lv-order" hidden></p>
         <p class="lv-extra" id="lv-demo" hidden></p>
       </div>
+      <div class="tx-strip" id="tx-strip" role="status" aria-live="polite">
+        <div class="tx-id"><span id="tx-order">New payment</span><strong id="tx-amt"></strong></div>
+        <div class="tx-steps" id="tx-steps" hidden>
+          <span class="tx-step" id="tx-pay" data-s="empty"><i class="tx-ring"></i>Payment</span>
+          <span class="tx-step" id="tx-prod" data-s="empty"><i class="tx-ring"></i>Product</span>
+        </div>
+      </div>
+      <div class="cam-centre" id="cam-centre" aria-hidden="true"><span class="cc-g" id="cc-g"></span><p class="cc-t" id="cc-t"></p><p class="cc-s" id="cc-s"></p></div>
     </div>
     <input id="pay-photo" type="file" accept="image/*" hidden>
-    <input id="dish-photo" type="file" accept="image/*" hidden>
     <div class="pane" id="pane" data-view="menu">
       <div class="pane-top" id="pane-top">
         <span class="grabber" aria-hidden="true"></span>
         <div class="pane-head">
-          <div class="pos-stall"><span id="pos-stall"></span><strong id="pos-no"></strong></div>
+          <div class="pos-stall"><span id="pos-stall"></span><strong class="pane-status" id="pane-status" role="status"></strong></div>
           <button class="pane-chip" id="po-chip" type="button" data-glyph="clock" hidden></button>
           <button class="icon-btn" id="pos-shift-btn" type="button" aria-label="Shift today" title="Shift today" data-glyph="chart"></button>
           <a class="icon-btn" id="till-kiosk" href="kiosk.html" aria-label="Hand to customer" title="Hand to customer" data-glyph="kiosk"></a>
@@ -130,12 +137,14 @@
         <div class="pf-qr-box"><canvas id="pay-qr" class="pf-qr" aria-label="PromptPay QR"></canvas></div>
         <p class="pf-total" id="pf-total"></p>
         <p class="pf-meta" id="pf-meta"></p>
-        <button class="pill-act" id="pf-back" type="button" data-glyph="back">Change order</button>
+        <div class="pf-acts">
+          <button class="pill-act" id="pf-back" type="button" data-glyph="back">Change order</button>
+          <button class="pill-act" id="pf-cancel" type="button" data-glyph="close">Cancel order</button>
+        </div>
       </div>
       <div class="pane-view" data-view="done" hidden>
         <div class="rs-card" id="rs-card"><span class="rs-glyph" id="rs-glyph"></span><div><h2 id="rs-title"></h2><p id="rs-bank"></p></div></div>
         <div class="rs-acts">
-          <button class="pill-act" id="rs-photo" type="button" data-glyph="camera">Photo of what was sold</button>
           <button class="pill-act" id="rs-open" type="button" data-glyph="ledger">Open transaction</button>
           <button class="primary" id="rs-next" type="button" data-glyph="add">Next payment</button>
         </div>
