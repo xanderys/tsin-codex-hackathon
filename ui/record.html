@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Income record</title>
+<link rel="stylesheet" href="fin.css">
+<style>
+.chart{display:block;width:100%;height:90px;margin-top:14px}
+.chart rect{fill:var(--accent)}
+.panel{margin-top:14px;padding:16px;border-radius:var(--r)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--edge);font-size:15px}
+.kv:first-of-type{border-top:0}
+.kv span:last-child{font-weight:700;text-align:right}
+.kv small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.hbar{grid-template-columns:92px 1fr auto}
+.hbar-fill{background:var(--accent)}
+.hbar b{font-size:14px;white-space:nowrap}
+.fp{display:flex;gap:14px;align-items:center;margin-top:14px}
+.fp code{font-size:15px;font-weight:700;word-break:break-all}
+.acts{display:flex;gap:10px;margin-top:14px}
+.lpick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.lpick .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
+.agree{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;margin-top:14px}
+.agree input{display:block;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;accent-color:var(--accent)}
+.agree span{display:block}
+.kv .rneed{color:var(--mute);font-weight:500}
+@media print{
+  :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
+  body{background:#fff}
+  .screen{padding:0;max-width:none}
+  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .acts,#apply{display:none}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<main class="screen">
+  <!-- Fictional sample business. Every figure on this page is sample data. -->
+  <h1>Income record</h1>
+  <p class="sub" id="who"></p>
+
+  <header class="hero">
+    <p class="hero-label">Average month, bank-confirmed</p>
+    <h1 class="headline" id="avgMonth"></h1>
+    <div class="pill-row"><span class="pill glass" id="period"></span></div>
+  </header>
+
+  <dl class="stats">
+    <div><dt>Total confirmed</dt><dd id="conf"></dd></div>
+    <div><dt>Sales</dt><dd id="nsales"></dd></div>
+    <div><dt>Days with sales</dt><dd id="ndays"></dd></div>
+  </dl>
+  <dl class="stats">
+    <div><dt>Average sale</dt><dd id="avgSale"></dd></div>
+    <div><dt>Costs recorded</dt><dd id="costs"></dd></div>
+    <div><dt>Net</dt><dd id="net"></dd></div>
+  </dl>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>Month by month</h2><span class="verdict" id="minRule"></span></div>
+    <p class="bar-note">Bank-confirmed income and number of sales. A common lender minimum is ฿10,000 a month for three months in a row.</p>
+    <div id="months"></div>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>Steadiness</h2><span id="steady"></span></div>
+    <p class="bar-note">Days with income, of all days in the period. Best day <b id="best"></b>, worst day <b id="worst"></b>.</p>
+    <svg class="chart" id="chart" role="img" aria-label="Daily confirmed income"></svg>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>What sells</h2><span class="bar-note">share of income</span></div>
+    <p class="bar-note">Items come from the product in each photo, matched to the menu price.</p>
+    <div id="items"></div>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>Who paid</h2><span class="bar-note">transfers by bank</span></div>
+    <p class="bar-note">Many payers across several banks is a sign of real customers.</p>
+    <div id="banks"></div>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>Checks on this record</h2><span class="verdict" id="verdict"></span></div>
+    <div id="checks"></div>
+    <div class="fp"><div id="qr"></div><div><p class="bar-note">Record fingerprint. A lender scans this to confirm nothing was changed.</p><code id="fp"></code></div></div>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>What is shared</h2></div>
+    <div class="kv"><span>Totals, monthly and daily sums</span><span>Shared</span></div>
+    <div class="kv"><span>Customer's bank, time and reference of each transfer</span><span>Shared</span></div>
+    <div class="kv"><span>Checks and the record fingerprint</span><span>Shared</span></div>
+    <div class="kv"><span>Customer names and slip photos</span><span class="rneed">Not shared</span></div>
+    <div class="kv"><span>Product photos</span><span class="rneed">Not shared</span></div>
+  </div>
+
+  <div class="panel glass">
+    <div class="panel-head"><h2>What a lender still needs</h2></div>
+    <p class="bar-note">This record is evidence, not a decision. A lender would add these.</p>
+    <div class="kv"><span>Identity check</span><span class="rneed">From the lender</span></div>
+    <div class="kv"><span>Consent to a credit bureau check</span><span class="rneed">From the vendor</span></div>
+    <div class="kv"><span>Bank statement to match the deposits<small>Needs access to bank data. Not built in this demo.</small></span><span class="rneed">From the bank</span></div>
+  </div>
+
+  <div class="panel glass" id="apply">
+    <div class="panel-head"><h2>Apply with this record</h2></div>
+    <div id="applyForm">
+      <p class="bar-note">Choose where to send it. Both lenders are samples.</p>
+      <div class="lpick" role="group" aria-label="Lender">
+        <button class="pill-act" type="button" data-l="state" aria-pressed="true">State bank loan</button>
+        <button class="pill-act" type="button" data-l="digital" aria-pressed="false">Digital lender</button>
+      </div>
+      <div class="kv"><span>Rule used for this estimate<small id="ruleNote"></small></span><span id="ruleName"></span></div>
+      <div class="kv"><span>This record could support up to<small>An illustration from the rule above. The lender decides.</small></span><span id="limit"></span></div>
+      <label class="agree"><input type="checkbox" id="consent"><span>I agree to share this record with the lender I chose, for this application only.</span></label>
+      <div class="acts"><button class="primary" id="send" type="button" style="flex:1" disabled>Send to lender</button></div>
+    </div>
+    <div id="applyDone" hidden>
+      <p class="hero-label">Sent</p>
+      <p class="detail-amt" id="ref"></p>
+      <p class="bar-note">In this demo nothing leaves the phone. With a partner lender, this is what happens next.</p>
+      <div class="kv"><span>1. The lender scans the fingerprint</span><span class="rneed">Seconds</span></div>
+      <div class="kv"><span>2. The lender matches deposits to the bank statement</span><span class="rneed">Needs bank data</span></div>
+      <div class="kv"><span>3. The lender checks identity and credit history</span><span class="rneed">Lender's process</span></div>
+      <div class="kv"><span>4. The vendor gets an offer or a reason</span><span class="rneed">Lender decides</span></div>
+    </div>
+  </div>
+
+  <div class="acts"><button class="pill-act" id="print" type="button" style="flex:1">Print or save as PDF</button></div>
+  <p class="legend">Sample data for a fictional stall. Nothing on this page is a loan offer.</p>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="demo/seed.js"></script>
+<script src="statement.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var baht=function(n){return '฿'+Math.round(n).toLocaleString('en-GB')};
+  var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var nice=function(d){var p=d.split('-');return (+p[2])+' '+MONTHS[+p[1]-1]};
+  // Sample menu for the fictional stall: price points mapped to items.
+  var MENU={40:'Grilled corn',80:'Grilled corn',50:'Butter corn',100:'Butter corn',150:'Butter corn',60:'Cheese corn',120:'Cheese corn'};
+  function bar(label,share,right){
+    return '<div class="hbar"><span class="hbar-lab">'+label+'</span><span class="hbar-track"><span class="hbar-fill" style="width:'+Math.round(share*100)+'%"></span></span><b>'+right+'</b></div>';
+  }
+  function kv(a,b,small){return '<div class="kv"><span>'+a+(small?'<small>'+small+'</small>':'')+'</span><span>'+b+'</span></div>';}
+
+  var rows=Statement.readAll();
+  if(!rows.length) rows=LedgerSeed.build(90,new Date());
+  var c=Statement.compute(rows), v=Statement.verify(rows), fp=Statement.fingerprint(c);
+  var inc=rows.filter(function(e){return e.type==='income'});
+  var ok=inc.filter(function(e){return e.status==='confirmed'});
+  var not=inc.filter(function(e){return e.status!=='confirmed'});
+
+  var months={}, order=[];
+  ok.forEach(function(e){var k=e.time.slice(0,7);if(!months[k]){months[k]={v:0,n:0};order.push(k);}months[k].v+=e.amount;months[k].n++;});
+  order.sort();
+  var avgMonth=c.confirmed/order.length, maxM=Math.max.apply(null,order.map(function(k){return months[k].v}));
+  var meets=order.length>=3&&order.every(function(k){return months[k].v>=10000});
+
+  $('who').textContent='Nong Mali Grilled Corn. Street food stall, sample data.';
+  $('avgMonth').textContent=baht(avgMonth);
+  $('period').textContent=nice(c.from)+' to '+nice(c.to)+' '+c.to.slice(0,4)+', '+c.span+' days';
+  $('conf').textContent=baht(c.confirmed);
+  $('nsales').textContent=ok.length.toLocaleString('en-GB');
+  $('ndays').textContent=c.recordDays+' of '+c.span;
+  $('avgSale').textContent=baht(c.confirmed/ok.length);
+  $('costs').textContent=baht(c.costs);
+  $('net').textContent=baht(c.net); $('net').className=c.net<0?'bad':'pos';
+
+  $('minRule').textContent=meets?order.length+' of '+order.length+' months':'Below minimum';
+  $('months').innerHTML=order.map(function(k){return bar(MONTHS[+k.slice(5)-1],months[k].v/maxM,baht(months[k].v)+' <span class="hbar-lab">'+months[k].n+' sales</span>');}).join('');
+
+  $('steady').textContent=Math.round(c.steadiness*100)+'%';
+  $('best').textContent=baht(c.best.v); $('worst').textContent=baht(c.worst.v);
+  var max=Math.max.apply(null,c.series.map(function(s){return s.v}))||1, n=c.series.length, w=1000, h=90, bw=w/n, out='';
+  c.series.forEach(function(s,i){var bh=s.v?Math.max(2,s.v/max*h):0;out+='<rect x="'+(i*bw+bw*.12).toFixed(2)+'" y="'+(h-bh).toFixed(2)+'" width="'+(bw*.76).toFixed(2)+'" height="'+bh.toFixed(2)+'"/>';});
+  $('chart').setAttribute('viewBox','0 0 '+w+' '+h); $('chart').setAttribute('preserveAspectRatio','none'); $('chart').innerHTML=out;
+
+  var items={};
+  ok.forEach(function(e){var k=MENU[e.amount]||'Mixed orders';items[k]=(items[k]||0)+e.amount;});
+  $('items').innerHTML=Object.keys(items).sort(function(a,b){return items[b]-items[a]}).map(function(k){return bar(k,items[k]/c.confirmed,Math.round(items[k]/c.confirmed*100)+'%');}).join('');
+
+  var banks={};
+  ok.forEach(function(e){banks[e.bank]=(banks[e.bank]||0)+1;});
+  var bk=Object.keys(banks).sort(function(a,b){return banks[b]-banks[a]}), maxB=banks[bk[0]];
+  $('banks').innerHTML=bk.map(function(k){return bar(k,banks[k]/maxB,String(banks[k]));}).join('');
+
+  $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
+  $('checks').innerHTML=
+    kv('Slips read',inc.length.toLocaleString('en-GB'))+
+    kv('Confirmed by a bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/inc.length*100)+'%)')+
+    kv('Not confirmed, so not counted',not.length+' slips, '+baht(c.unconfirmed))+
+    kv('Entries in the record',v.n.toLocaleString('en-GB'),v.ok?'Each entry is chained to the one before it. The chain is unbroken.':'The chain is broken, so the record was changed.');
+  $('fp').textContent=fp.slice(0,16);
+  var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag(3,0);
+  var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
+
+  var RULES={
+    state:{name:'1.5 times an average month',note:'Capped at ฿50,000. One state bank scheme in 2026 used this rule.',f:function(m){return Math.min(50000,1.5*m)}},
+    digital:{name:'Small first loan',note:'Capped at ฿20,000, the limit for a digital personal loan.',f:function(m){return Math.min(20000,m)}}
+  };
+  function pick(k){
+    [].forEach.call(document.querySelectorAll('.lpick .pill-act'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-l')===k?'true':'false');});
+    var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(avgMonth));
+  }
+  document.querySelector('.lpick').addEventListener('click',function(e){var k=e.target.getAttribute('data-l');if(k)pick(k);});
+  pick('state');
+  $('consent').onchange=function(){$('send').disabled=!this.checked;};
+  $('send').onclick=function(){$('applyForm').hidden=true;$('applyDone').hidden=false;$('ref').textContent='Ref '+fp.slice(0,8).toUpperCase();};
+  if(/agreed|sent/.test(location.hash)){$('consent').checked=true;$('send').disabled=false;}
+  if(/sent/.test(location.hash)){$('send').onclick();}
+  $('print').onclick=function(){window.print()};
+})();
+</script>
+</body>
+</html>
