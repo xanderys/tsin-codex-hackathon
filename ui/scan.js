@@ -88,6 +88,17 @@
     return Promise.resolve(s);
   }
 
+  // Styles the shared sheet lacks: contrast on a white slip, a waiting screen, larger verdict text.
+  var css = document.createElement("style");
+  css.textContent = ".vf-frame{mix-blend-mode:difference}.vf-badge,.vf-note{background:rgba(0,0,0,.72);color:#fff}.vf-note{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:var(--rs);top:calc(42% + 190px)}" +
+    ".vf-tools .pill-act{background:#1c1c1e;color:#fff;min-height:48px}.live-verdict{overflow:auto;-webkit-overflow-scrolling:touch}.live-verdict.wait{background:#1c1c1e;color:#fff}" +
+    ".live-verdict .lv-title{font-size:48px;letter-spacing:-.02em}.live-verdict .lv-sub{font-size:20px;font-weight:600}.lv-extra{font-size:20px;font-weight:600}" +
+    ".live-verdict{justify-content:safe center}.live-verdict .lv-rows div{font-size:18px;font-weight:600;min-height:44px;align-items:baseline}.live-verdict .lv-rows dd{white-space:nowrap;flex:none}.live-verdict .lv-label{opacity:1;font-size:13px}#lv-item{min-height:48px;font-size:17px}";
+  document.head.appendChild(css);
+  $("lv-title").after($("lv-demo"));
+  var hint = 0, seenAt = 0;
+  function hintOn() { clearTimeout(hint); note("Hold the slip code in the frame"); hint = setTimeout(function () { if (stream && !busy) note(Date.now() - seenAt < 6000 ? "" : "No code found. Choose a photo."); }, 9000); }
+
   function start() {
     wanted = true;
     if (stream || document.hidden || location.hash !== "#verify") return;
@@ -98,11 +109,11 @@
     get.then(function (s) {
       if (!wanted || location.hash !== "#verify" || document.hidden) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s; video.srcObject = s; video.play().catch(function () {});
-      raf = requestAnimationFrame(tick);
-    }).catch(function () { note("No camera. Choose a photo."); });
+      raf = requestAnimationFrame(tick); hintOn();
+    }).catch(function (e) { note(e && e.name === "NotAllowedError" ? "Camera is blocked. Allow it, or choose a photo." : "No camera. Choose a photo."); });
   }
   function stop() {
-    wanted = false; cancelAnimationFrame(raf);
+    wanted = false; cancelAnimationFrame(raf); clearTimeout(hint);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null; video.srcObject = null;
   }
@@ -133,7 +144,8 @@
       var c = CROPS[turn++ % CROPS.length];
       return decode(region(c[0], c[1], c[2]), cctx);
     }).then(function (v) {
-      decoding = false;
+      decoding = false; if (v) seenAt = Date.now();
+      if (v && done[v] && Date.now() - (inView[v] || 0) < 1500) inView[v] = Date.now();
       if (!v || busy || !stream || recentlyDone(v)) return;
       found(v);
     });
@@ -141,11 +153,13 @@
 
   // Debounce: a slip whose result was dismissed less than 5 seconds ago is ignored while it stays in view.
   var done = {};
-  function recentlyDone(v) { return done[v] && Date.now() - done[v] < 5000; }
+  // A slip that stays in view after its result closed is not checked again until it has left the frame for 1.5 seconds.
+  var inView = {};
+  function recentlyDone(v) { return done[v] && (Date.now() - done[v] < 5000 || Date.now() - (inView[v] || 0) < 1500); }
 
   function found(text) {
     busy = true; window.decodedAt = performance.now();
-    if (navigator.vibrate) navigator.vibrate(40);
+    note(""); if (navigator.vibrate) navigator.vibrate(40);
     var full = document.createElement("canvas"); full.width = video.videoWidth; full.height = video.videoHeight;
     full.getContext("2d").drawImage(video, 0, 0);
     full.toBlob(function (bl) { run(text, null, bl, true); }, "image/jpeg", 0.9);
@@ -174,10 +188,10 @@
   // Decide: plain code turns what is known into checks, one colour and one line. Called again as each part arrives.
   function judge(s) {
     var r = s.r, rows = [], red = [], amber = [], read = s.read && s.read !== "failed" ? s.read.slip || {} : null;
-    var row = function (label, state, fromSlip) { rows.push({ label: label, state: state, fromSlip: !!fromSlip }); };
+    var row = function (label, state, fromSlip, text) { rows.push({ label: label, state: state, fromSlip: !!fromSlip, text: text }); };
     if (r.slip) {
       row("Slip code intact", r.ok ? "pass" : "fail");
-      if (!r.ok) red.push(r.crcPass ? r.errors.join(". ") : "Slip code broken");
+      if (!r.ok) { red.push(r.crcPass ? r.errors.join(". ") : "Slip code broken"); row("Not used before", null, false, "Not checked"); row("Bank", null, false, "Not checked"); }
     } else if (read && read.amount != null) amber.push("No slip code found. Cannot check.");
     else if (s.read) red.push("Not a slip");
     if (r.ok) {
@@ -185,32 +199,32 @@
       row(s.used ? "Used before at " + hhmm(s.used.time) : "Not used before", s.used ? "fail" : "pass");
       if (s.used) red.push("Already used at " + hhmm(s.used.time));
       var b = s.bank;
-      if (s.used || s.edited) {}
-      else if (!b) row("Bank: asking", null);
-      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: confirmed (EasySlip)" : "Bank: confirmed by demo bank", "pass");
+      if (s.used || s.edited) row("Bank", null, false, "Not checked");
+      else if (!b) row("Bank: asking", null, false, "Asking");
+      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ", expected " + baht(s.expect)); }
-      else if (b.reason === "unknown") { var src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank"; row("Bank: not found at " + src, null); amber.push("Slip reads correctly. Not found at " + src + "."); }
-      else { row("Bank: not asked", null); amber.push("Slip reads correctly. Bank not asked."); }
+      else if (b.reason === "unknown") { var src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank"; row("Bank: not found at " + src, null, false, "Not found"); amber.push("Slip reads correctly. Not found at " + src + "."); }
+      else { row("Bank: not reached", null, false, "Not checked"); amber.push("Slip reads correctly. Bank not reached."); }
     }
     var bankAmt = s.bank && s.bank.amount != null ? s.bank.amount : null, printed = read && read.amount != null ? Number(read.amount) : null;
     if (read) {
       // An edited amount is the reason shown first.
-      if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + ".");
-      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) red.push("Slip says " + baht(printed) + ". You expected " + baht(s.expect) + ".");
+      if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) { red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + "."); row("Slip " + baht(printed) + ", bank " + baht(bankAmt), "fail", true); }
+      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". You expected " + baht(s.expect) + "."); row("Slip " + baht(printed) + ", expected " + baht(s.expect), "fail", true); }
       var mine = localStorage.getItem(MEKEY) || "";
       if (read.receiverName && mine) {
         var okName = sameName(read.receiverName, mine);
         row(okName ? "Paid to you" : "Paid to " + read.receiverName + ", not to you", okName ? "pass" : "fail", true);
         if (!okName) red.push("Paid to " + read.receiverName + ", not to you.");
-      } else if (read.receiverName) row("Receiver: " + read.receiverName, null, true);
+      } else if (read.receiverName) row("Receiver: " + read.receiverName, null, true, "Your name not set");
       var when = slipTime(read.date, read.time);
       if (when) {
         var age = Date.now() - new Date(when), today = new Date(when).toDateString() === new Date().toDateString();
         var at = (today ? "" : new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " ") + hhmm(when);
         if (age > 864e5) { row("Old slip, " + at, "fail", true); red.push("Old slip"); }
-        else if (age > 10 * 60000) { row("Slip is from " + at, "fail", true); amber.push("Slip is from " + at); }
+        else if (age > 10 * 60000) { row("Slip is from " + at, "warn", true); amber.push("Slip is from " + at); }
         else row("Paid at " + at, "pass", true);
-      } else row("Time not read", null, true);
+      } else row("Time not read", null, true, "Not read");
       if (!s.slipOnly) {
         var name = s.itemName !== undefined ? s.itemName : (s.read.item && s.read.item.name) || null, price = name ? Menu.price(name) : null, amt = bankAmt != null ? bankAmt : printed;
         s.sale = { itemName: name, qty: 1, mismatch: false, menuPrice: price };
@@ -220,14 +234,15 @@
           else { s.sale.mismatch = true; amber.push("Price does not match the menu"); }
         }
       }
-    } else if (s.read === "failed" && s.file) row("Could not read the slip image", null, true);
-    else if (s.file && !s.read) row("Reading slip", null, true);
+    } else if (s.read === "failed" && s.file) row("Could not read the slip image", null, true, "Failed");
+    else if (s.file && !s.read) row("Reading slip", null, true, "Reading");
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
     // Green only once the slip has been read too, so a verdict never turns from green to red.
-    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "warn";
-    var title = kind === "bad" ? "Do not hand over goods" : kind === "warn" ? (amber[0] || "Checking") : (window.Bank && Bank.source() === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank");
-    var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.slice(1).join(". ") : "";
-    return { kind: kind, title: title, sub: sub, rows: rows, amount: total, printed: printed, final: !!s.read, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed" };
+    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
+    var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
+    var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
+    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (window.Bank && Bank.source() === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank") : "";
+    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed" };
   }
 
   // The verdict covers the viewfinder and draws again as each part arrives. Tap, or 4 seconds after the final result, closes it.
@@ -237,8 +252,8 @@
     el.className = "live-verdict " + v.kind + (el.hidden ? "" : " in");
     $("lv-amt").textContent = v.amount != null ? baht(v.amount) : "";
     $("lv-title").textContent = v.title; $("lv-sub").textContent = v.sub || "";
-    var mark = function (st) { return st === "pass" ? "Pass" : st === "fail" ? "Fail" : ""; };
-    var list = function (a) { return a.map(function (x) { return "<div><dt>" + esc(x.label) + "</dt><dd>" + mark(x.state) + "</dd></div>"; }).join(""); };
+    var mark = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : x.text || "Unknown"; };
+    var list = function (a) { return a.map(function (x) { return "<div><dt>" + esc(x.label) + "</dt><dd>" + esc(mark(x)) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
     var readRows = v.rows.filter(function (x) { return x.fromSlip; });
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
@@ -249,7 +264,7 @@
       it.innerHTML = '<option value="">Item: not on the menu</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">Item: ' + esc(n) + "</option>"; }).join("");
       it.value = s.sale.itemName || "";
     } else it.hidden = true;
-    $("lv-demo").hidden = !confirmSlip.demo || !s.bank;
+    $("lv-demo").textContent = v.extra; $("lv-demo").hidden = !v.extra;
     if (el.hidden) { el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); window.verdictAt = performance.now(); }
     window.lastVerdict = { kind: v.kind, title: v.title, sub: v.sub, final: v.final };
     if (v.final && !s.saved) save(s, v);
@@ -259,9 +274,9 @@
   function dismiss() {
     clearTimeout(closeTimer); closeTimer = 0;
     var el = $("live-verdict"); el.classList.remove("in");
-    if (shown) done[shown.text] = Date.now();
+    if (shown) { done[shown.text] = inView[shown.text] = Date.now(); }
     shown = null;
-    setTimeout(function () { el.hidden = true; busy = false; }, 150);
+    setTimeout(function () { el.hidden = true; busy = false; if (stream) hintOn(); }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
   $("lv-item").addEventListener("change", function () {
@@ -276,7 +291,7 @@
   function save(s, v) {
     s.saved = true;
     var r = s.r, read = s.read && s.read !== "failed" ? s.read.slip || {} : {};
-    if (v.amount == null) { if (v.kind !== "bad") $("lv-sub").textContent = "Not saved. Amount not read."; return; }
+    if (v.amount == null) { if (v.kind !== "bad") $("lv-sub").textContent = "Not saved. Amount not read. " + (v.sub || ""); return; }
     if (v.kind === "bad") { var key = s.text || ("img" + Date.now()); if (logged[key]) return; logged[key] = 1; }
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
     var order = null;

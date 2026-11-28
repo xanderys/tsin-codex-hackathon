@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo slips</title>
 <link rel="stylesheet" href="../fin.css">
+<style>#slips svg{display:block;width:100%;height:auto}.screen{padding-bottom:40px}</style>
 </head>
 <body>
 <!-- Fictional slip QR codes. Point the phone at one at a time. -->
@@ -24,12 +25,6 @@
   var ok = Slip.build("004", "2026112800000000001");
   var bad = Slip.build("014", "2026112800000000003");
   bad = bad.slice(0, 20) + (bad[20] === "0" ? "1" : "0") + bad.slice(21);
-  var list = [
-    ["1. Confirmed by demo bank", "500.00", ok],
-    ["2. Valid, unknown to the bank", "120.00", Slip.build("014", "2026112800000000002")],
-    ["3. One character changed", "120.00", bad],
-    ["4. Same as 1, duplicate", "500.00", ok]
-  ];
   var named = { "004": "Somchai Demo", "014": "Malee Demo", "006": "Somchai Demo" };
   function slipPng(slip, bank, ref, amount, tweak, late, nocode) {
     var W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
