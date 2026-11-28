@@ -6,11 +6,16 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MODEL = "claude-sonnet-5-5"
 
+SLIP_TELLS = ("status (\"completed\" if the screen says the transfer succeeded, \"scheduled\" for a scheduled or "
+              "future-dated transfer, \"pending\" if still processing, else \"unknown\"), layoutLooksLikeBank (true if it looks "
+              "like a genuine banking app slip, false if it looks retyped, edited or mocked up, null if unsure)")
+
 PROMPTS = {
     "slip": ("This is a bank transfer slip. Return only a JSON object with keys: "
              "amount (number), currency, date (YYYY-MM-DD), time (HH:MM), senderName, "
-             "receiverName, bankName, reference. Use null for any field you cannot read "
-             "clearly. Never guess."),
+             "receiverName, bankName (the sending bank shown), reference (exactly as printed), "
+             "%s. Use null for any field you cannot read "
+             "clearly. Never guess.") % SLIP_TELLS,
     "receipt": ("This is a purchase receipt. Return only a JSON object with keys: "
                 "merchant, date (YYYY-MM-DD), total (number), currency, "
                 "items (array of {name, qty, price}). Use null for any field you cannot read "
@@ -28,7 +33,7 @@ EXPLAIN = ("A street-food stall's payments were flagged. Write at most two plain
 
 SALE = ("This photo shows a customer's phone with a bank transfer slip, next to the product a street-food "
         "vendor sold. Return only a JSON object: {\"slip\": {amount (number), date (YYYY-MM-DD), time (HH:MM), "
-        "senderName, receiverName, bankName, reference}, \"item\": {name, confidence (0 to 1)}}. "
+        "senderName, receiverName, bankName, reference, " + SLIP_TELLS + "}, \"item\": {name, confidence (0 to 1)}}. "
         "item.name must be exactly one of these menu names, or null if none clearly matches: %s. "
         "Use null for any field you cannot read clearly. Never guess.")
 
@@ -134,6 +139,14 @@ def ask(question, facts, history=None):
     return {"answer": answer.strip()[:700], "figures": figures[:4], "followups": ups[:3]}
 
 
+def tells(src, out):
+    """Adds status and layoutLooksLikeBank to a slip read, with anything unexpected as unknown or null."""
+    st, lk = src.get("status"), src.get("layoutLooksLikeBank")
+    out["status"] = st if st in ("completed", "scheduled", "pending") else "unknown"
+    out["layoutLooksLikeBank"] = lk if isinstance(lk, bool) else None
+    return out
+
+
 def read_image(kind, image, media, menu=None):
     body = {
         "model": MODEL, "max_tokens": 1500,
@@ -159,10 +172,12 @@ def read_image(kind, image, media, menu=None):
                "periods": num(out.get("periods")), "upfrontFee": num(out.get("upfrontFee")),
                "lender": out.get("lender") if isinstance(out.get("lender"), str) else None,
                "raw": out.get("raw") if isinstance(out.get("raw"), str) else None}
+    if kind == "slip":
+        out = tells(out, out)
     if kind == "sale":
         slip, item = out.get("slip") or {}, out.get("item") or {}
         ok = item.get("name") in menu
-        out = {"slip": {k: slip.get(k) for k in ("amount", "date", "time", "senderName", "receiverName", "bankName", "reference")},
+        out = {"slip": tells(slip, {k: slip.get(k) for k in ("amount", "date", "time", "senderName", "receiverName", "bankName", "reference")}),
                "item": {"name": item["name"] if ok else None, "confidence": item.get("confidence") if ok else None}}
     return out
 

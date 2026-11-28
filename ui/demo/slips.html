@@ -30,11 +30,11 @@
   var bad = Slip.build("014", "2026112800000000003");
   bad = bad.slice(0, 20) + (bad[20] === "0" ? "1" : "0") + bad.slice(21);
   var VENDOR = "Malee Demo";
-  function slipPng(slip, bank, ref, amount, tweak, late, nocode, old, receiver) {
+  function slipPng(slip, bank, ref, amount, tweak, late, nocode, old, receiver, scheduled, printedRef) {
     var W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#000";
-    x.font = "700 34px Satoshi, sans-serif"; x.fillText("Transfer slip", 40, 70);
+    x.font = "700 34px Satoshi, sans-serif"; x.fillText(scheduled ? "Scheduled transfer" : "Transfer successful", 40, 70);
     x.font = "500 24px Satoshi, sans-serif"; x.fillText(Slip.BANKS[bank] || bank, 40, 110);
     var q = qrcode(0, "M"); q.addData(slip); q.make();
     var n = q.getModuleCount(), cell = Math.floor(400 / n), size = cell * n, ox = Math.round((W - size) / 2), oy = 150;
@@ -43,11 +43,12 @@
     x.font = "700 56px Satoshi, sans-serif"; x.fillText("฿" + amount, 40, oy + size + 80);
     x.font = "500 24px Satoshi, sans-serif";
     x.fillText("To " + (receiver || VENDOR), 40, oy + size + 125);
-    x.fillText("Ref " + ref, 40, oy + size + 160);
+    x.fillText("Ref " + (printedRef || ref), 40, oy + size + 160);
     var p2 = function (n) { return String(n).padStart(2, "0"); };
     var when = old ? new Date(Date.now() - 3 * 864e5) : new Date();
     x.fillText("From Somchai Demo", 40, oy + size + 195);
     x.fillText(when.getFullYear() + "-" + p2(when.getMonth() + 1) + "-" + p2(when.getDate()) + "  " + (late ? "03:04" : old ? "12:00" : p2(when.getHours()) + ":" + p2(when.getMinutes())), 40, oy + size + 230);
+    if (scheduled) { x.font = "700 24px Satoshi, sans-serif"; x.fillText("Status: scheduled, will be sent tomorrow 09:00", 40, oy + size + 265); }
     if (tweak) { x.fillStyle = "rgb(250,250,250)"; x.fillRect(3, 3, 1, 1); }
     return c;
   }
@@ -68,19 +69,27 @@
     ["7. Large transfer at 03:04", "10,000.00", Slip.build("004", "2026112800000000021"), "004", "2026112800000000021", false, true],
     ["8. Slip fields, no slip code", "80.00", Slip.build("004", "2026112800000000005"), "004", "2026112800000000005", false, false, true],
     ["9. Old slip, dated 3 days ago", "60.00", Slip.build("004", "2026112800000000031"), "004", "2026112800000000031", false, false, false, true],
-    ["10. Wrong receiver", "60.00", Slip.build("004", "2026112800000000041"), "004", "2026112800000000041", false, false, false, false, "Preecha Demo"]
+    ["10. Wrong receiver", "60.00", Slip.build("004", "2026112800000000041"), "004", "2026112800000000041", false, false, false, false, "Preecha Demo"],
+    ["11. Scheduled transfer screen", "155.00", Slip.build("004", "2026112800000000061"), "004", "2026112800000000061", false, false, false, false, null, true],
+    ["12. Printed reference differs from code", "75.00", Slip.build("004", "2026112800000000051"), "004", "2026112800000000051", false, false, false, false, null, false, "2026112800000000057"],
+    ["13. ฿155, for an order of ฿155", "155.00", Slip.build("006", "2026112800000000071"), "006", "2026112800000000071", false],
+    ["14. ฿200, for an order of ฿155", "200.00", Slip.build("014", "2026112800000000081"), "014", "2026112800000000081", false]
   ];
   document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
     return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2 data-glyph="slips">' + s[0] + '</h2><span>฿' + s[1] + '</span></div>' +
       '<div style="background:#fff;padding:16px;border-radius:var(--rs);width:100%;max-width:340px;box-sizing:border-box;margin:0 auto">' +
       q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' +
-      '<button class="primary" type="button" data-i="' + i + '" data-glyph="download" style="margin-top:14px">Download PNG</button></div>';
+      '<div class="detail-acts" style="margin-top:14px"><button class="primary" type="button" data-i="' + i + '" data-glyph="download" style="flex:1">Download PNG</button>' +
+      '<button class="pill-act" type="button" data-cam="' + i + '" data-glyph="verify" style="flex:1;min-height:48px">Try in Verify</button></div></div>';
   }).join("");
   document.getElementById("slips").addEventListener("click", function (e) {
+    var png = function (s) { return slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7], s[8], s[9], s[10], s[11]); };
+    var c = e.target.closest("[data-cam]");
+    // Stands in for the camera: the slip image goes to sessionStorage and Verify reads it through ?fakecam=.
+    if (c) { var j = +c.getAttribute("data-cam"); sessionStorage.setItem("slip" + (j + 1), png(list[j]).toDataURL("image/jpeg", 0.9)); location.href = "../index.html?fakecam=session:slip" + (j + 1) + "#verify"; return; }
     var b = e.target.closest("[data-i]"); if (!b) return; var i = b.getAttribute("data-i");
-    var s = list[i];
-    save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7], s[8], s[9]), "slip-" + (+i + 1) + ".png");
+    save(png(list[i]), "slip-" + (+i + 1) + ".png");
   });
 
   // Sale photos: a phone with the slip beside a labelled dish. The slip time is the moment of drawing.

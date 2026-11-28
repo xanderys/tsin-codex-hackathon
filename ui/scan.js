@@ -40,6 +40,43 @@
   }
 
   function amount() { var v = parseFloat(String($("expect").value).replace(/,/g, "")); return v > 0 ? v : null; }
+  // Order context: Check payment on a till order opens Verify with that order. Typing another amount drops it.
+  var ctxOrder = null;
+  var orderById = function (id) { return window.Orders ? Orders.all().filter(function (o) { return o.id === id; })[0] || null : null; };
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("#pay-check") || !window.Orders) return;
+    var n = parseInt(($("pay-no").textContent || "").replace(/\D/g, ""), 10), day = new Date().toDateString();
+    var o = Orders.all().filter(function (x) { return x.n === n && (x.status === "open" || x.status === "paid") && new Date(x.time).toDateString() === day; })[0];
+    ctxOrder = o ? o.id : null;
+  }, true);
+  $("expect").addEventListener("input", function () { var o = ctxOrder && orderById(ctxOrder); if (o && Math.abs(o.total - amount()) > 0.004) ctxOrder = null; });
+  function orderCtx() { var o = ctxOrder && orderById(ctxOrder); return o && (o.status === "open" || o.status === "paid") ? o : null; }
+  function attach(o, entryId, confirmed) {
+    if (o.entryId && o.entryId !== entryId && o.status === "paid") Sales.put(o.entryId, { removed: true, replacedBy: entryId });
+    Orders.patch(o.id, { status: confirmed ? "done" : "paid", entryId: entryId });
+    var one = o.items.length === 1;
+    Sales.put(entryId, { itemName: one ? o.items[0].name : o.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", "), qty: one ? o.items[0].qty : 1, items: o.items, order: o.id, orderChecked: true });
+  }
+
+  // A bank lookup or slip read that takes over 6 seconds counts as failed.
+  function within(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error("timeout")); }, ms); p.then(function (x) { clearTimeout(t); ok(x); }, function (e) { clearTimeout(t); no(e); }); }); }
+  var LIMIT = 6000;
+
+  // Every check, newest last, capped at 200.
+  var LOGKEY = "verify.log.v1", QKEY = "verify.retry.v1";
+  var load = function (k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+  function logAll() { return load(LOGKEY); }
+  function logPut(l) { localStorage.setItem(LOGKEY, JSON.stringify(l.slice(-200))); }
+  function snap(v, s) {
+    var f = v.rows.filter(function (x) { return x.state === "fail"; })[0], o = s.order || s.ctx;
+    return { kind: v.kind, title: v.title, sub: v.sub, extra: v.extra, rows: v.rows, amount: v.amount, ref: s.r && s.r.ref || null, bank: s.r && s.r.bank || null,
+      fail: f ? f.label : null, order: o ? o.n : null, orderLine: v.orderLine || null };
+  }
+  function logAdd(s, v) { var l = logAll(), e = Object.assign({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), time: new Date().toISOString() }, snap(v, s)); l.push(e); logPut(l); s.logId = e.id; renderChecks(); }
+  function logPatch(id, p) { var l = logAll(); l.forEach(function (e) { if (e.id === id) Object.assign(e, p); }); logPut(l); renderChecks(); }
+  function queue() { return load(QKEY); }
+  function queuePut(q) { localStorage.setItem(QKEY, JSON.stringify(q.slice(-30))); pendBadge(); }
+
   function note(t) { $("scan-note").innerHTML = t ? (window.Glyph ? Glyph.svg("qr", 20) : "") + "<span>" + esc(t) + "</span>" : ""; }
 
   // When the slip was paid and who sent it, kept for the consistency checks. The demo bank holds both for its own slips.
@@ -114,7 +151,7 @@
     ".sg-err[hidden]{display:none}.sg-err .glyph{width:36px;height:36px}.sg-err .sg-btn{width:100%;background:#fff;color:#000;box-shadow:none}" +
     ".sg-prog{display:block;position:relative;width:56px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}.sg-prog::after{content:'';position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:#fff;animation:sg-run 1.1s cubic-bezier(.4,0,.2,1) infinite}" +
     "@keyframes sg-run{from{left:-40%}to{left:100%}}" +
-    ".live-verdict{padding:0;justify-content:flex-start;overflow:hidden}.live-verdict.wait{background:transparent;color:#fff;align-items:center;justify-content:center;pointer-events:none}.live-verdict.wait .lv-body,.live-verdict.wait .lv-bar{display:none}" +
+    ".live-verdict{z-index:4;padding:0;justify-content:flex-start;overflow:hidden}.live-verdict.wait{background:transparent;color:#fff;align-items:center;justify-content:center;pointer-events:none}.live-verdict.wait .lv-body,.live-verdict.wait .lv-bar{display:none}" +
     ".lv-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(20px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:safe center}" +
     ".lv-glyph{display:block;height:72px;margin:0 0 8px}.lv-glyph .glyph{width:72px;height:72px;stroke-width:2.2}.lv-glyph:empty{display:none}" +
     ".lv-glyph.pop{animation:lv-pop .5s both;animation-timing-function:linear(0,.173,.441,.656,.8,.887,.938,.967,.982,.991,.995,.998,1)}" +
@@ -130,6 +167,17 @@
     ".lv-bar .lv-extra{text-align:center}.lv-btns{display:flex;align-items:center;gap:10px}.lv-saved{flex:1;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;min-height:48px}.lv-saved:empty{display:none}" +
     ".lv-done{min-width:132px;min-height:52px;border:0;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-left:auto}.live-verdict.bad .lv-done{background:#fff;color:#000}" +
     ".live-verdict:not(.wait) #lv-pill{display:none}body.verdict-on::after{display:none}" +
+    ".lv-offers{display:flex;flex-direction:column;gap:8px}.lv-offers:empty{display:none}.lv-offer{min-height:52px;border:1px solid currentColor;border-radius:var(--rs);background:transparent;color:inherit;font:inherit;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;padding:0 14px;text-align:left}.lv-offer span{flex:1}.lv-offer em{font-style:normal;font-size:15px}" +
+    ".vf-pend{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ffc233;color:#000;font-size:12px;font-weight:700;line-height:20px;text-align:center}.vf-pend[hidden]{display:none}nav.tabs a[data-tab=verify]{position:relative}" +
+    "#sg-checks{position:absolute;top:calc(8px + env(safe-area-inset-top));left:16px;z-index:1;gap:8px;padding:0 16px}#sg-checks .vf-pend.in{position:static;margin-left:2px}" +
+    ".sg-checks{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:#0b0b0d;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 16px}.sg-checks[hidden]{display:none}" +
+    ".ck-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.ck-head h2{font-size:28px;margin:0}.ck-head p{margin:2px 0 0;font-size:15px;color:rgba(255,255,255,.7)}.ck-head .sg-btn{width:48px;padding:0}" +
+    ".ck-list{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px}" +
+    ".ck-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border:0;border-radius:var(--rs);font:inherit;text-align:left;" + DARKG + "}" +
+    ".ck-mark{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}.ck-row.good .ck-mark{background:var(--good);color:#000}.ck-row.warn .ck-mark{background:#ffc233;color:#000}.ck-row.bad .ck-mark{background:var(--bad);color:#fff}" +
+    ".ck-m{flex:1;min-width:0;font-size:17px;font-weight:700}.ck-m i{font-style:normal;font-weight:500;color:rgba(255,255,255,.7)}.ck-m small{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".ck-row em{flex:none;font-style:normal;font-size:13px;font-weight:700;text-align:right}.ck-row em small{display:block;font-weight:500;color:rgba(255,255,255,.6)}.ck-row.good em{color:var(--good)}.ck-row.warn em{color:#ffc233}.ck-row.bad em{color:var(--bad)}" +
+    ".sg-man{display:flex;gap:10px}.sg-man input{flex:1 1 0;min-width:0;min-height:48px}.sg-man-err{margin:8px 0 0;color:var(--bad);font-weight:600}.sg-man-err[hidden]{display:none}#man-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}" +
     "#l-close{display:inline-flex;align-items:center;justify-content:center;gap:8px}" +
     "#close-day .panel-head h2{display:flex;align-items:center;gap:10px;font-size:20px}#close-day .detail-rows{padding:0}#close-day .detail-rows div{min-height:48px;gap:12px}#close-day dt{display:flex;align-items:center;gap:10px;color:var(--ink)}#close-day dd{font-weight:700;font-size:17px}" +
     ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small .tag{margin:0 0 0 8px}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}" +
@@ -141,7 +189,7 @@
   LV.innerHTML = '<div class="lv-body"><span class="lv-glyph" id="lv-glyph"></span><p class="lv-amt" id="lv-amt"></p><h1 class="lv-title" id="lv-title"></h1>' +
     '<p class="lv-extra" id="lv-demo" hidden></p><p class="lv-sub" id="lv-sub"></p>' +
     '<div class="lv-card" id="lv-card"><dl class="detail-rows lv-rows" id="lv-checks"></dl><div id="lv-read"></div></div></div>' +
-    '<div class="lv-bar" id="lv-bar"><select id="lv-item" aria-label="Item" hidden></select><p class="lv-extra" id="lv-order" hidden></p>' +
+    '<div class="lv-bar" id="lv-bar"><select id="lv-item" aria-label="Item" hidden></select><p class="lv-extra" id="lv-order" hidden></p><div class="lv-offers" id="lv-offers"></div>' +
     '<div class="lv-btns"><span class="lv-saved" id="lv-saved"></span><button class="lv-done" id="lv-done" type="button">' + G("tick") + 'Done</button></div></div>' +
     '<div class="vf-note" id="lv-pill" style="position:static;transform:none;top:auto"><span>Checking</span><i class="sg-prog"></i></div>';
 
@@ -209,7 +257,7 @@
   function tick(t) {
     if (!stream) return;
     raf = requestAnimationFrame(tick);
-    if (busy || decoding || t - last < 83 || video.readyState < 2 || !video.videoWidth) return;
+    if (busy || decoding || !ck.hidden || t - last < 83 || video.readyState < 2 || !video.videoWidth) return;
     last = t; decoding = true;
     var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 960 / Math.max(w, h));
     canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
@@ -262,37 +310,60 @@
 
   // Decide: plain code turns what is known into checks, one colour and one line. Called again as each part arrives.
   function judge(s) {
-    var r = s.r, rows = [], red = [], amber = [], read = s.read && s.read !== "failed" ? s.read.slip || {} : null;
+    var r = s.r, rows = [], red = [], amber = [], read = s.read && s.read !== "failed" ? s.read.slip || {} : null, o = s.ctx;
     var row = function (label, state, fromSlip, text) { rows.push({ label: label, state: state, fromSlip: !!fromSlip, text: text }); };
-    if (r.slip) {
+    var exp = function () { return o ? "Order #" + o.n + " is " + baht(o.total) : "You expected " + baht(s.expect); };
+    if (s.manual) row("Reference ending " + s.manual, r.ref ? "pass" : null, false, "Not found");
+    else if (r.slip) {
       row("Slip code intact", r.ok ? "pass" : "fail");
       if (!r.ok) { red.push(r.crcPass ? r.errors.join(". ") : "Slip code broken"); row("Not used before", null, false, "Not checked"); row("Bank", null, false, "Not checked"); }
     } else if (read && read.amount != null) amber.push("No slip code found. Cannot check.");
     else if (s.read) red.push("Not a slip");
     if (r.ok) {
       if (s.edited) { row("Same image as before", "fail"); red.push("Same payment reference, different image. This slip has been edited."); }
-      row(s.used ? "Used before at " + hhmm(s.used.time) : "Not used before", s.used ? "fail" : "pass");
+      if (r.ref) row(s.used ? "Used before at " + hhmm(s.used.time) : "Not used before", s.used ? "fail" : "pass");
       if (s.used) red.push("Already used at " + hhmm(s.used.time));
-      var b = s.bank;
+      var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
       if (s.used || s.edited) row("Bank", null, false, "Not checked");
       else if (!b) row("Bank: asking", null, false, "Asking");
       else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
-      else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ", expected " + baht(s.expect)); }
-      else if (b.reason === "unknown") { var src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank"; row("Bank: not found at " + src, null, false, "Not found"); amber.push("Slip reads correctly. Not found at " + src + "."); }
-      else { row("Bank: not reached", null, false, "Not checked"); amber.push("Slip reads correctly. Bank not reached."); }
+      else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ". " + exp() + "."); }
+      else if (b.reason === "several") { row("Bank: several matches", null, false, "Not checked"); amber.push("More than one transfer ends " + s.manual + ". Enter more characters."); }
+      else if (b.reason === "unknown" || b.reason === "not found") { row("Bank: not found at " + src, null, false, "Not found"); amber.push((s.manual ? "" : "Slip reads correctly. ") + "Not found at " + src + "."); }
+      else { row("Bank: not reached", null, false, "Not checked"); amber.push("Bank not reached. Checked again when online."); }
     }
     var bankAmt = s.bank && s.bank.amount != null ? s.bank.amount : null, printed = read && read.amount != null ? Number(read.amount) : null;
     if (read) {
+      // A scheduled or pending transfer screen is a known trick: red. Layout is a tell only: amber.
+      if (read.status === "scheduled" || read.status === "pending") { row("Not a completed transfer", "fail", true); red.unshift("Not a completed transfer. The screen shows a " + read.status + " transfer."); }
+      else if (read.status === "completed") row("Transfer completed", "pass", true);
+      if (read.layoutLooksLikeBank === false) { row("Layout unlike a bank slip", "warn", true); amber.push("Layout unlike a bank slip."); }
       // An edited amount is the reason shown first.
       if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) { red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + "."); row("Slip " + baht(printed) + ", bank " + baht(bankAmt), "fail", true); }
-      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". You expected " + baht(s.expect) + "."); row("Slip " + baht(printed) + ", expected " + baht(s.expect), "fail", true); }
+      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". " + exp() + "."); row("Slip " + baht(printed) + ", " + (o ? "order " : "expected ") + baht(s.expect), "fail", true); }
+      // What the slip code says against what is printed.
+      if (r.ok && !s.manual) {
+        // A printed reference of another length is a misread (a dropped digit), not a forgery: shown, not judged.
+        var ra = Slip.refAgrees(read.reference, r.ref), pl = String(read.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "").length;
+        if (ra === false && pl !== String(r.ref).length) row("Printed reference unclear", null, true, "Unclear");
+        else if (ra === false) { row("Printed reference differs from code", "fail", true); red.push("Printed reference does not match the slip code."); }
+        else if (ra) row("Reference matches code", "pass", true);
+        var pc = Slip.bankCode(read.bankName);
+        if (pc && r.bank && pc !== r.bank) { row("Printed bank differs from code", "fail", true); red.push("Printed bank " + read.bankName + ". Code says " + (Slip.BANKS[r.bank] || r.bank) + "."); }
+        else if (pc) row("Bank name matches code", "pass", true);
+      }
+      var bd = s.bank && s.bank.confirmed && s.bank.date ? String(s.bank.date) : null, pw = slipTime(read.date, read.time);
+      if (bd && read.time) {
+        var off = /^\d{1,2}:\d{2}$/.test(bd) ? bd.padStart(5, "0") !== String(read.time).padStart(5, "0") : !isNaN(new Date(bd)) && pw && Math.abs(new Date(bd) - new Date(pw)) > 120000;
+        if (off) { row("Printed time differs from bank", "fail", true); red.push("Printed time does not match the bank."); }
+      }
       var mine = localStorage.getItem(MEKEY) || "";
       if (read.receiverName && mine) {
         var okName = sameName(read.receiverName, mine);
         row(okName ? "Paid to you" : "Paid to " + read.receiverName + ", not to you", okName ? "pass" : "fail", true);
         if (!okName) red.push("Paid to " + read.receiverName + ", not to you.");
       } else if (read.receiverName) row("Receiver: " + read.receiverName, null, true, "Your name not set");
-      var when = slipTime(read.date, read.time);
+      var when = pw;
       if (when) {
         var age = Date.now() - new Date(when), today = new Date(when).toDateString() === new Date().toDateString();
         var at = (today ? "" : new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " ") + hhmm(when);
@@ -300,7 +371,7 @@
         else if (age > 10 * 60000) { row("Slip is from " + at, "warn", true); amber.push("Slip is from " + at); }
         else row("Paid at " + at, "pass", true);
       } else row("Time not read", null, true, "Not read");
-      if (!s.slipOnly) {
+      if (!s.slipOnly && !o) {
         var name = s.itemName !== undefined ? s.itemName : (s.read.item && s.read.item.name) || null, price = name ? Menu.price(name) : null, amt = bankAmt != null ? bankAmt : printed;
         s.sale = { itemName: name, qty: 1, mismatch: false, menuPrice: price };
         if (name && price && amt > 0) {
@@ -309,41 +380,48 @@
           else { s.sale.mismatch = true; amber.push("Price does not match the menu"); }
         }
       }
-    } else if (s.read === "failed" && s.file) row("Could not read the slip image", null, true, "Failed");
+    } else if (s.read === "failed" && s.file) { row("Could not read the slip image", null, true, "Failed"); if (!(s.bank && s.bank.reason === "unavailable")) amber.push("Slip not read. Printed details not checked."); }
     else if (s.file && !s.read) row("Reading slip", null, true, "Reading");
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
+    if (o) { var paid = bankAmt != null ? bankAmt : printed; rows.unshift({ label: "Order #" + o.n + ", " + baht(o.total), state: paid == null ? null : Math.abs(paid - o.total) < 0.005 ? "pass" : "fail", text: "Not checked" }); }
     // Green only once the slip has been read too, so a verdict never turns from green to red.
     var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
-    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (window.Bank && Bank.source() === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank") : "";
-    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed" };
+    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Confirmed by demo bank") : "";
+    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
+      orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
 
   // The verdict covers the viewfinder and draws again as each part arrives. Tap, or 4 seconds after the final result, closes it.
   var shown = null, closeTimer = 0;
-  function draw(s) {
-    var v = judge(s), el = $("live-verdict");
+  function draw(s) { var v = judge(s); paint(v, s); return v; }
+  function paint(v, s) {
+    var el = $("live-verdict"), past = !!s.past;
     el.className = "live-verdict " + v.kind + (el.hidden ? "" : " in");
     $("lv-amt").textContent = v.amount != null ? baht(v.amount) : "";
     $("lv-title").textContent = v.title; $("lv-sub").textContent = v.sub || "";
     var mark = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : x.text || "Unknown"; };
-    var rowGlyph = function (l) { return /^Slip code/.test(l) ? "shield" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
+    var rowGlyph = function (l) { return /^Order/.test(l) ? "till" : /^Slip code|reference|transfer|^Layout/i.test(l) ? "shield" : /^Printed time/.test(l) ? "clock" : /^Printed bank/.test(l) ? "bank" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
     var stateGlyph = function (x) { return x.state === "pass" ? "check" : x.state === "fail" ? "x" : x.state === "warn" ? "warning" : "info"; };
     var list = function (a) { return a.map(function (x) { return '<div><dt>' + G(rowGlyph(x.label)) + "<span>" + esc(x.label) + "</span></dt><dd>" + (stateGlyph(x) === "x" ? XMARK : G(stateGlyph(x))) + esc(mark(x)) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
     var readRows = v.rows.filter(function (x) { return x.fromSlip; });
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
       list(readRows) + "</dl>" : "";
-    var it = $("lv-item");
-    if (s.sale && !s.order && v.final && v.kind !== "bad") {
+    var it = $("lv-item"), offers = !past && !s.ctx && !s.order && v.final && v.kind !== "bad" && v.amount != null && window.Orders ?
+      Orders.open().filter(function (o) { return Math.abs(o.total - v.amount) < 0.005; }) : [];
+    $("lv-offers").innerHTML = offers.map(function (o) { return '<button class="lv-offer" type="button" data-oid="' + o.id + '">' + G("receipt") + "<span>Order #" + o.n + ", " + baht(o.total) + "</span><em>Attach</em></button>"; }).join("");
+    if (offers.length && !s.offered) { s.offered = true; clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 12000); }
+    if (s.sale && !s.order && !offers.length && !past && v.final && v.kind !== "bad") {
       it.hidden = false;
       it.innerHTML = '<option value="">Add a dish (optional)</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
       it.value = s.sale.itemName || "";
     } else it.hidden = true;
     var od = $("lv-order");
-    od.hidden = !(s.order && v.kind !== "bad");
-    if (!od.hidden) od.textContent = "Order #" + s.order.n + ": " + s.order.items.map(function (i) { return (i.qty > 1 ? i.qty + " " : "") + i.name; }).join(", ");
+    var line = s.order ? "Order #" + s.order.n + ": " + s.order.items.map(function (i) { return (i.qty > 1 ? i.qty + " " : "") + i.name; }).join(", ") :
+      v.orderLine || (past ? null : v.final && v.kind !== "bad" && !offers.length && v.amount != null ? "Unmatched transfer" : null);
+    od.hidden = !line; od.textContent = line || "";
     $("lv-demo").textContent = v.extra; $("lv-demo").hidden = !v.extra;
     document.body.classList.add("verdict-on");
     if (el.hidden) { el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); window.verdictAt = performance.now(); }
@@ -352,17 +430,29 @@
     if (el._k !== v.kind && gname) { gl.innerHTML = G(gname, 72); gl.classList.remove("pop"); void gl.offsetWidth; gl.classList.add("pop"); }
     if (!gname) gl.innerHTML = "";
     el._k = v.kind;
+    if (past) { $("lv-saved").innerHTML = G("clock") + hhmm(s.past.time) + (s.past.retried ? ", checked again" : s.past.pending ? ", waiting for bank" : ""); return v; }
+    if (v.final && !s.logId) logAdd(s, v);
     if (v.final && !s.saved) save(s, v);
     var sv = $("lv-saved");
-    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : v.kind === "bad" ? "ledger" : "check") + (v.amount == null ? "Not saved" : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
+    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : v.kind === "bad" ? "ledger" : "check") + (v.amount == null ? (v.kind === "warn" && s.bank && s.bank.reason === "unavailable" ? "Waiting for bank" : "Not saved") : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
     if (v.final && !closeTimer) closeTimer = setTimeout(dismiss, 4000);
     return v;
   }
+  // Attach this transfer to an open order of the same total.
+  $("lv-offers").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-oid]"); e.stopPropagation(); if (!b || !shown) return;
+    var s = shown, o = orderById(b.getAttribute("data-oid")); if (!o) return;
+    clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 4000);
+    s.order = o; s.attachTo = o;
+    if (s.entryId) { attach(o, s.entryId, s.status === "confirmed"); renderLedger(); }
+    if (s.logId) logPatch(s.logId, { order: o.n, orderLine: "Order #" + o.n + ", " + baht(o.total) });
+    draw(s);
+  });
   function dismiss() {
     clearTimeout(closeTimer); closeTimer = 0;
     var el = $("live-verdict"); el.classList.remove("in");
     if (shown) { done[shown.text] = inView[shown.text] = Date.now(); }
-    shown = null;
+    shown = null; $("lv-offers").innerHTML = "";
     setTimeout(function () { el.hidden = true; el._k = null; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
@@ -379,20 +469,23 @@
   function save(s, v) {
     s.saved = true;
     var r = s.r, read = s.read && s.read !== "failed" ? s.read.slip || {} : {};
-    if (v.amount == null) { if (v.kind !== "bad") $("lv-sub").textContent = "Not saved. Amount not read. " + (v.sub || ""); return; }
+    if (v.amount == null) { if (v.kind !== "bad") { $("lv-sub").textContent = "Amount not read. " + (v.sub || ""); enqueue(s, v, null); } return; }
     if (v.kind === "bad") { var key = s.text || ("img" + Date.now()); if (logged[key]) return; logged[key] = 1; }
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
-    var order = null;
-    if (v.kind !== "bad" && window.Orders && typeof Orders.matchPaid === "function") { try { order = Orders.matchPaid(v.amount) || null; } catch (e) { order = null; } }
-    if (order && order.items) { s.order = order; $("lv-item").hidden = true; draw(s); }
+    s.status = v.status;
+    if (s.ctx && v.kind === "good") { s.order = s.ctx; ctxOrder = null; $("expect").value = ""; }
     var when = slipTime(read.date, read.time) || (s.facts && s.facts.time ? recent(s.facts.time) : undefined);
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
       var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo" };
-      if (s.order) meta.items = s.order.items;
-      else if (s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
+      if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
+      var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
+      if (o && v.kind !== "bad") attach(o, entry.id, v.kind === "good");
+      if (s.logId) logPatch(s.logId, { entryId: entry.id });
+      enqueue(s, v, entry.id, when);
+      if (s.order && shown === s) draw(s);
       if (pendingRefs[r.ref] === s) delete pendingRefs[r.ref];
       renderLedger();
     });
@@ -401,7 +494,8 @@
   // QR checks and the bank lookup first (fast), then the model reads the same frame. pendingRefs covers the gap before saving.
   var pendingRefs = {};
   function run(text, fp, file, live, slipOnly) {
-    var r = Slip.parse(text), s = { text: text, r: r, fp: fp, file: file, expect: amount(), slipOnly: !!slipOnly };
+    var r = Slip.parse(text), s = { text: text, r: r, fp: fp, file: file, expect: amount(), slipOnly: !!slipOnly, ctx: orderCtx() };
+    if (s.ctx) s.expect = s.ctx.total;
     if (!r.slip && live) { busy = false; return; }
     shown = s;
     if (r.ok) {
@@ -413,17 +507,123 @@
     }
     var bad = r.slip && (!r.ok || s.used || s.edited);
     if (r.slip) draw(s);
-    var bank = r.ok && !bad ? confirmSlip({ bank: r.bank, ref: r.ref, amount: s.expect, payload: text }).then(function (b) {
+    var off = navigator.onLine === false;
+    var bank = r.ok && !bad ? (off ? Promise.reject(new Error("offline")) : within(confirmSlip({ bank: r.bank, ref: r.ref, amount: s.expect, payload: text }), LIMIT)).then(function (b) {
       s.bank = b; if (b.confirmed) return demoFacts(r).then(function (f) { s.facts = f; });
     }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }) : Promise.resolve();
     bank.then(function () { if (shown === s && !bad) draw(s); });
-    var look = file && !bad ? Vision.read("sale", file, { menu: Menu.names() }).catch(function () { return "failed"; }) : Promise.resolve("failed");
+    var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
     Promise.all([bank, look]).then(function (a) {
-      s.read = a[1] || "failed";
+      s.read = a[1] || "failed"; window.lastRead = s.read;
       if (bad) s.file = null;
       if (shown === s) draw(s); else if (!s.saved) save(s, judge(s));
     });
   }
+
+  // Retry queue: an amber result whose bank lookup or slip read failed is checked again when online.
+  function enqueue(s, v, entryId, when) {
+    var needBank = !!(s.bank && s.bank.reason === "unavailable"), needRead = s.read === "failed" && !!s.file;
+    if (v.kind !== "warn" || !(needBank || needRead) || s.retryOf) return;
+    var it = { id: s.logId, logId: s.logId, entryId: entryId, text: s.text, manual: s.manual || null, bank: s.r.bank || null, ref: s.r.ref || null, expect: s.expect, slipOnly: s.slipOnly,
+      orderId: (s.order || s.attachTo || s.ctx || {}).id || null, read: s.read !== "failed" ? s.read : null, time: when || new Date().toISOString(), img: null };
+    var put = function () { var q = queue().filter(function (x) { return x.id !== it.id; }); q.push(it); queuePut(q); if (s.logId) logPatch(s.logId, { pending: true }); };
+    if (!needRead) return put();
+    var c = document.createElement("canvas"), img = new Image(), url = URL.createObjectURL(s.file);
+    img.onload = function () { var k = Math.min(1, 1000 / Math.max(img.width, img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); it.img = c.toDataURL("image/jpeg", 0.7); put(); };
+    img.onerror = function () { URL.revokeObjectURL(url); put(); };
+    img.src = url;
+  }
+  function usedExcept(ref, own) { return ref ? Ledger.all().filter(function (e) { return e.ref === ref && e.status !== "rejected" && e.id !== own && !(Sales.get(e.id) || {}).replacedBy; })[0] || null : null; }
+  var retrying = false;
+  function retryAll() {
+    if (retrying || navigator.onLine === false) return;
+    var q = queue(); if (!q.length) return;
+    retrying = true;
+    var step = function (i) { if (i >= q.length) { retrying = false; pendBadge(); return; } retryOne(q[i]).then(function () { step(i + 1); }, function () { step(i + 1); }); };
+    step(0);
+  }
+  function retryOne(it) {
+    var r = it.manual ? { ok: true, slip: true, bank: it.bank, ref: it.ref } : Slip.parse(it.text);
+    var s = { text: it.text, r: r, expect: it.expect, slipOnly: it.slipOnly, ctx: it.orderId ? orderById(it.orderId) : null, read: it.read || "failed", file: it.img ? true : null, manual: it.manual, retryOf: it };
+    if (s.ctx && s.ctx.status === "done" && s.ctx.entryId !== it.entryId) s.ctx = null;
+    s.used = usedExcept(r.ref, it.entryId);
+    var ask = it.manual && !it.ref ? confirmSlip.byTail(it.manual, it.expect) : confirmSlip({ bank: r.bank, ref: r.ref, amount: it.expect, payload: it.manual ? null : it.text });
+    var bank = s.used ? Promise.resolve() : within(ask, LIMIT).then(function (b) { s.bank = b; }, function () { s.bank = { confirmed: false, reason: "unavailable" }; });
+    var look = !it.read && it.img ? within(fetch(it.img).then(function (x) { return x.blob(); }).then(function (bl) { return Vision.read("sale", bl, { menu: Menu.names() }); }), LIMIT).then(function (x) { s.read = x; it.read = x; }, function () {}) : Promise.resolve();
+    return Promise.all([bank, look]).then(function () {
+      if ((s.bank && s.bank.reason === "unavailable") || (s.read === "failed" && it.img)) { var q = queue(); q.forEach(function (x) { if (x.id === it.id) x.read = it.read; }); queuePut(q); return; }
+      if (s.read === "failed") s.file = null;
+      var v = judge(s);
+      queuePut(queue().filter(function (x) { return x.id !== it.id; }));
+      if (it.logId) logPatch(it.logId, Object.assign(snap(v, s), { pending: false, retried: true }));
+      if (v.status === "unconfirmed" || v.amount == null) return;
+      return Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: it.time }).then(function (entry) {
+        if (it.entryId) { var m = Object.assign({}, Sales.get(it.entryId) || {}); Sales.put(it.entryId, { removed: true, replacedBy: entry.id }); delete m.removed; Sales.put(entry.id, m); }
+        if (s.ctx && v.status === "confirmed") attach(s.ctx, entry.id, true);
+        if (it.logId) logPatch(it.logId, { entryId: entry.id });
+        renderLedger();
+      });
+    });
+  }
+  window.addEventListener("online", retryAll);
+  setInterval(retryAll, 30000);
+
+  // Pending count on the Verify tab, and the Checks button over the viewfinder.
+  var tab = document.querySelector('nav.tabs a[data-tab="verify"]'), pend = document.createElement("b");
+  pend.className = "vf-pend"; pend.hidden = true; if (tab) tab.appendChild(pend);
+  var checksBtn = document.createElement("button");
+  checksBtn.id = "sg-checks"; checksBtn.className = "sg-btn"; checksBtn.type = "button"; $("cam").appendChild(checksBtn);
+  function pendBadge() {
+    var n = queue().length; pend.hidden = !n; pend.textContent = n; pend.setAttribute("aria-label", n + " waiting for the bank");
+    checksBtn.innerHTML = G("list") + "<span>Checks</span>" + (n ? '<b class="vf-pend in">' + n + "</b>" : "");
+  }
+
+  // Checks: every verdict, newest first, with today's count. Tapping one shows its verdict again.
+  var ck = document.createElement("div");
+  ck.className = "sg-checks"; ck.id = "checks"; ck.hidden = true; ck.setAttribute("role", "dialog"); ck.setAttribute("aria-label", "Checks"); $("cam").appendChild(ck);
+  var KIND = { good: ["tick", "Confirmed"], warn: ["pause", "Not confirmed"], bad: ["stop", "Stopped"] };
+  function renderChecks() {
+    if (ck.hidden) return;
+    var l = logAll().slice().reverse(), day = new Date().toDateString(), td = l.filter(function (e) { return new Date(e.time).toDateString() === day; });
+    var stopped = td.filter(function (e) { return e.kind === "bad"; }).length, waiting = queue().length;
+    ck.innerHTML = '<div class="ck-head"><div><h2>Checks</h2><p>' + td.length + " checked, " + stopped + " stopped" + (waiting ? ", " + waiting + " waiting for the bank" : "") + '</p></div><button class="sg-btn" id="ck-close" type="button" aria-label="Close">' + XMARK + "</button></div>" +
+      (l.length ? '<div class="ck-list">' + l.map(function (e) {
+        var k = KIND[e.kind] || ["info", e.title];
+        return '<button class="ck-row ' + e.kind + '" type="button" data-cid="' + e.id + '"><span class="ck-mark">' + G(k[0], 22) + '</span><span class="ck-m">' + (e.amount != null ? baht(e.amount) : "No amount") + (e.order ? " <i>#" + e.order + "</i>" : "") +
+          "<small>" + hhmm(e.time) + ", " + esc(e.pending ? "Waiting for bank" : e.fail || (e.kind === "good" ? e.extra : e.sub) || k[1]) + "</small></span><em>" + k[1] + (e.retried ? "<small>Checked again</small>" : "") + "</em></button>";
+      }).join("") + "</div>" : '<p class="empty">No checks yet</p>');
+  }
+  checksBtn.addEventListener("click", function () { ck.hidden = false; busy = true; renderChecks(); });
+  ck.addEventListener("click", function (e) {
+    if (e.target.closest("#ck-close")) { ck.hidden = true; busy = false; if (stream) hintOn(); return; }
+    var b = e.target.closest("[data-cid]"); if (!b) return;
+    var c = logAll().filter(function (x) { return x.id === b.getAttribute("data-cid"); })[0]; if (!c) return;
+    shown = null; paint(Object.assign({ final: true }, c), { past: c });
+  });
+
+  // Manual check: no slip code visible. The last 4 to 6 characters of the reference and the amount, against the bank.
+  var man = document.createElement("div");
+  man.innerHTML = '<div class="panel-head" style="margin-top:14px"><h2>' + G("search") + 'No slip code</h2></div>' +
+    '<div class="sg-man"><input id="man-ref" type="text" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Last 4 to 6 of ref" aria-label="Last 4 to 6 characters of the reference">' +
+    '<input id="man-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="฿ amount" aria-label="Amount"></div>' +
+    '<button class="pill-act" id="man-go" type="button" style="width:100%;margin-top:10px">' + G("bank") + 'Check with bank</button><p class="sg-man-err" id="man-err" hidden></p>';
+  $("slip-only").appendChild(man);
+  $("man-go").addEventListener("click", function () {
+    var tail = $("man-ref").value.toUpperCase().replace(/[^0-9A-Z]/g, ""), amt = parseFloat(String($("man-amt").value).replace(/[,฿\s]/g, "")), err = $("man-err");
+    if (tail.length < 4 || tail.length > 6 || !(amt > 0)) { err.hidden = false; err.textContent = tail.length < 4 || tail.length > 6 ? "Enter 4 to 6 characters of the reference" : "Enter the amount"; return; }
+    err.hidden = true; busy = true;
+    var s = { text: "", manual: tail, r: { ok: true, slip: true, bank: null, ref: null }, expect: amt, slipOnly: true, read: null, file: null, ctx: orderCtx() };
+    if (s.ctx && Math.abs(s.ctx.total - amt) > 0.004) s.ctx = null;
+    shown = s; draw(s);
+    var ask = navigator.onLine === false ? Promise.reject(new Error("offline")) : within(confirmSlip.byTail(tail, amt), LIMIT);
+    ask.then(function (b) {
+      s.bank = b;
+      if (b.ref) { s.r = { ok: true, slip: true, bank: b.bank, ref: b.ref }; s.used = Ledger.hasRef(b.ref); if (s.used) s.bank = null; }
+    }, function () { s.bank = { confirmed: false, reason: "unavailable" }; }).then(function () {
+      s.read = "failed"; if (shown === s) draw(s); else if (!s.saved) save(s, judge(s));
+      $("man-ref").value = ""; $("man-amt").value = "";
+    });
+  });
 
   // Ledger
   var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
@@ -512,5 +712,5 @@
   });
 
   window.addEventListener("hashchange", onRoute); onRoute();
-  renderLedger();
+  renderLedger(); pendBadge(); retryAll();
 })();
