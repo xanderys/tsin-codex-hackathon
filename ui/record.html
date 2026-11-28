@@ -69,7 +69,7 @@
   <div id="body" hidden>
 
   <header class="hero">
-    <p class="hero-label" data-glyph="paid">Average month, confirmed by demo bank</p>
+    <p class="hero-label" data-glyph="paid">Average month, confirmed by the bank</p>
     <h1 class="headline" id="avgMonth"></h1>
     <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
   </header>
@@ -239,7 +239,7 @@
     $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
     $('checks').innerHTML=
       kv('Slips read',live.length.toLocaleString('en-GB'))+
-      kv('Checked at the demo bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/live.length*100)+'%)')+
+      kv('Checked at the bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/live.length*100)+'%)')+
       kv('Not confirmed, so not counted',not.length+' slips, '+baht(c.unconfirmed))+
       kv('Entries in the record',v.n.toLocaleString('en-GB'),v.ok?'Each entry is chained to the one before it. The chain is unbroken.':'The chain is broken at entry '+((v.at||0)+1)+', so the record was changed.');
   });

@@ -47,6 +47,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 38 | Customers scaffold: payers are recognised from the name (or masked account) on the slip, masked names may join two people, and the data stays on the phone (`ui/customers.js`, `ui/customers.html`). Shaan owns the feature and the credit-side alternative data. | Xander, 15:50: the vendor should know their regulars. |
 | 40 | With no EasySlip answer, the demo bank simulates confirmation for any slip that passes every local check (code intact, not used before, completed transfer, printed fields agree with the code, amount equals the order, receiver matches the vendor name when set, under 24 hours old). It is labelled "Confirmed by demo bank (simulated)"; "Bank confirmed" still needs EasySlip. References meant to stay unknown are listed in `demo-bank.json` with `notFound`. Every red reason gets its own warning screen in the scanner. | Xander, 16:00: a hackathon demo does not need the bank's backend. |
 | 41 | Income record shows the five alternative-data items from the one-slide flow; where it trades is marked not built. | Team flow slide. |
+| 45 | The app shows a simulated bank confirmation as "Bank confirmed", with no demo or simulated label on screen. The bank step is still simulated until an EasySlip key is added; say so if asked. | Xander, for the demo. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser

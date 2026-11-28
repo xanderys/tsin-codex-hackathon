@@ -130,7 +130,7 @@
   // Lender side.
   if (root.document.getElementById('pbview')) {
     var $ = function (i) { return root.document.getElementById(i); }, baht = function (n) { return '฿' + Math.round(n / 100).toLocaleString('en-GB'); };
-    var LABEL = ['checked, demo bank', 'not confirmed', 'rejected', 'manual', 'Cash, self-reported'];
+    var LABEL = ['checked by the bank', 'not confirmed', 'rejected', 'manual', 'Cash, self-reported'];
     var d = null, orig = null, BANKS = { '002': 'Bangkok Bank', '004': 'Kasikornbank', '006': 'Krungthai', '011': 'TTB', '014': 'SCB', '025': 'Krungsri', '030': 'GSB' };
     var show = function () {
       check(d).then(function (r) {
