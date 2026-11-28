@@ -222,7 +222,7 @@
   window.addEventListener("offline", function () { if (location.hash === "#verify" && errBox.hidden) showErr("link", "Offline. Bank check unavailable.", "ok"); });
   window.addEventListener("online", function () { if (errBox.querySelector("#sg-err-ok")) hideErr(); });
   var hint = 0, seenAt = 0;
-  function hintOn() { clearTimeout(hint); if (core.external) return; if (errBox.hidden) note("Hold the slip code in the frame"); hint = setTimeout(function () { if (stream && !busy) { if (Date.now() - seenAt < 6000) note(""); else showErr("search", "No code found", "photo"); } }, 9000); }
+  function hintOn() { clearTimeout(hint); if (core.external) return; if (errBox.hidden) note("Hold the slip code in the frame"); hint = setTimeout(function () { if (core.external) return; if (stream && !busy) { if (Date.now() - seenAt < 6000) note(""); else showErr("search", "No code found", "photo"); } }, 9000); }
 
   function start() {
     wanted = true;
