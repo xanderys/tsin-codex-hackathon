@@ -330,7 +330,7 @@
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ". " + exp() + "."); }
       else if (b.reason === "several") { row("Bank: several matches", null, false, "Not checked"); amber.push("More than one transfer ends " + s.manual + ". Enter more characters."); }
       else if (b.reason === "unknown" || b.reason === "not found") { row("Bank: not found at " + src, null, false, "Not found"); amber.push((s.manual ? "" : "Slip reads correctly. ") + "Not found at " + src + "."); }
-      else { row("Bank: not reached", null, false, "Not checked"); amber.push("Bank not reached. Saved as not confirmed, checked again when online."); }
+      else { row("Bank: not reached", null, false, "Not checked"); amber.push("Bank not reached. Checked again when online."); }
     }
     var bankAmt = s.bank && s.bank.amount != null ? s.bank.amount : null, printed = read && read.amount != null ? Number(read.amount) : null;
     if (read) {
@@ -343,8 +343,10 @@
       else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". " + exp() + "."); row("Slip " + baht(printed) + ", " + (o ? "order " : "expected ") + baht(s.expect), "fail", true); }
       // What the slip code says against what is printed.
       if (r.ok && !s.manual) {
-        var ra = Slip.refAgrees(read.reference, r.ref);
-        if (ra === false) { row("Printed reference differs from code", "fail", true); red.push("Printed reference does not match the slip code."); }
+        // A printed reference of another length is a misread (a dropped digit), not a forgery: shown, not judged.
+        var ra = Slip.refAgrees(read.reference, r.ref), pl = String(read.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "").length;
+        if (ra === false && pl !== String(r.ref).length) row("Printed reference unclear", null, true, "Unclear");
+        else if (ra === false) { row("Printed reference differs from code", "fail", true); red.push("Printed reference does not match the slip code."); }
         else if (ra) row("Reference matches code", "pass", true);
         var pc = Slip.bankCode(read.bankName);
         if (pc && r.bank && pc !== r.bank) { row("Printed bank differs from code", "fail", true); red.push("Printed bank " + read.bankName + ". Code says " + (Slip.BANKS[r.bank] || r.bank) + "."); }
@@ -378,7 +380,7 @@
           else { s.sale.mismatch = true; amber.push("Price does not match the menu"); }
         }
       }
-    } else if (s.read === "failed" && s.file) { row("Could not read the slip image", null, true, "Failed"); amber.push("Slip not read. Printed details not checked."); }
+    } else if (s.read === "failed" && s.file) { row("Could not read the slip image", null, true, "Failed"); if (!(s.bank && s.bank.reason === "unavailable")) amber.push("Slip not read. Printed details not checked."); }
     else if (s.file && !s.read) row("Reading slip", null, true, "Reading");
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
     if (o) { var paid = bankAmt != null ? bankAmt : printed; rows.unshift({ label: "Order #" + o.n + ", " + baht(o.total), state: paid == null ? null : Math.abs(paid - o.total) < 0.005 ? "pass" : "fail", text: "Not checked" }); }
@@ -400,7 +402,7 @@
     $("lv-amt").textContent = v.amount != null ? baht(v.amount) : "";
     $("lv-title").textContent = v.title; $("lv-sub").textContent = v.sub || "";
     var mark = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : x.text || "Unknown"; };
-    var rowGlyph = function (l) { return /^Slip code/.test(l) ? "shield" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
+    var rowGlyph = function (l) { return /^Order/.test(l) ? "till" : /^Slip code|reference|transfer|^Layout/i.test(l) ? "shield" : /^Printed time/.test(l) ? "clock" : /^Printed bank/.test(l) ? "bank" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
     var stateGlyph = function (x) { return x.state === "pass" ? "check" : x.state === "fail" ? "x" : x.state === "warn" ? "warning" : "info"; };
     var list = function (a) { return a.map(function (x) { return '<div><dt>' + G(rowGlyph(x.label)) + "<span>" + esc(x.label) + "</span></dt><dd>" + (stateGlyph(x) === "x" ? XMARK : G(stateGlyph(x))) + esc(mark(x)) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
@@ -432,7 +434,7 @@
     if (v.final && !s.logId) logAdd(s, v);
     if (v.final && !s.saved) save(s, v);
     var sv = $("lv-saved");
-    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : v.kind === "bad" ? "ledger" : "check") + (v.amount == null ? "Not saved" : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
+    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : v.kind === "bad" ? "ledger" : "check") + (v.amount == null ? (v.kind === "warn" && s.bank && s.bank.reason === "unavailable" ? "Waiting for bank" : "Not saved") : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
     if (v.final && !closeTimer) closeTimer = setTimeout(dismiss, 4000);
     return v;
   }
@@ -467,7 +469,7 @@
   function save(s, v) {
     s.saved = true;
     var r = s.r, read = s.read && s.read !== "failed" ? s.read.slip || {} : {};
-    if (v.amount == null) { if (v.kind !== "bad") { $("lv-sub").textContent = "Not saved. Amount not read. " + (v.sub || ""); enqueue(s, v, null); } return; }
+    if (v.amount == null) { if (v.kind !== "bad") { $("lv-sub").textContent = "Amount not read. " + (v.sub || ""); enqueue(s, v, null); } return; }
     if (v.kind === "bad") { var key = s.text || ("img" + Date.now()); if (logged[key]) return; logged[key] = 1; }
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
     s.status = v.status;
@@ -483,6 +485,7 @@
       if (o && v.kind !== "bad") attach(o, entry.id, v.kind === "good");
       if (s.logId) logPatch(s.logId, { entryId: entry.id });
       enqueue(s, v, entry.id, when);
+      if (s.order && shown === s) draw(s);
       if (pendingRefs[r.ref] === s) delete pendingRefs[r.ref];
       renderLedger();
     });
@@ -511,7 +514,7 @@
     bank.then(function () { if (shown === s && !bad) draw(s); });
     var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
     Promise.all([bank, look]).then(function (a) {
-      s.read = a[1] || "failed";
+      s.read = a[1] || "failed"; window.lastRead = s.read;
       if (bad) s.file = null;
       if (shown === s) draw(s); else if (!s.saved) save(s, judge(s));
     });
