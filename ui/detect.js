@@ -30,7 +30,22 @@
       var b = a[0], p = b.cornerPoints;
       return p && p.length === 4 ? { text: b.rawValue, corners: p.map(function (q) { return { x: q.x, y: q.y }; }) } : null;
     }).catch(function () { return jsqr(c, cx); });
-    return Promise.resolve(jsqr(c, cx));
+    return worker ? viaWorker(c, cx) : Promise.resolve(jsqr(c, cx));
+  }
+
+  // jsQR in a worker so the main thread only copies pixels. Falls back to the main thread when a worker cannot start.
+  var worker = null, wq = [], base = typeof document !== "undefined" && document.currentScript && document.currentScript.src;
+  if (!native && base && root.Worker && root.Blob) try {
+    var code = "importScripts(" + JSON.stringify(new URL("vendor/jsQR.js", base).href) + ");onmessage=function(e){var d=e.data,q=null;" +
+      "try{q=jsQR(new Uint8ClampedArray(d.b),d.w,d.h,{inversionAttempts:'dontInvert'});}catch(x){}var L=q&&q.location;" +
+      "postMessage(q&&q.data?{text:q.data,corners:[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner]}:null);};";
+    worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+    worker.onmessage = function (e) { var f = wq.shift(); if (f) f(e.data); };
+    worker.onerror = function () { worker = null; while (wq.length) wq.shift()(null); };
+  } catch (e) { worker = null; }
+  function viaWorker(c, cx) {
+    var d = cx.getImageData(0, 0, c.width, c.height);
+    return new Promise(function (res) { wq.push(res); worker.postMessage({ b: d.data.buffer, w: c.width, h: c.height }, [d.data.buffer]); });
   }
   function jsqr(c, cx) {
     if (!root.jsQR) return null;
@@ -69,7 +84,7 @@
     var sq = qr.map(function (p) { return { x: p.x * G.k, y: p.y * G.k }; });
     var H = homography(sq), qw = qrWidth(sq);
     if (qw < 8) return null;
-    var step = 1.2 / qw, eps = 2, N = 24;
+    var step = 1.6 / qw, eps = 2, N = 16;
     function px(x, y) { x = x | 0; y = y | 0; if (x < 0 || y < 0 || x >= G.w || y >= G.h) return -1; return G.g[y * G.w + x]; }
     var cur = { l: FALLBACK.l, t: FALLBACK.t, r: FALLBACK.r, b: FALLBACK.b }, found = { l: false, t: false, r: false, b: false }, hit = {}, edge = {}, outside = {};
     function scan(side, a0, a1) {
@@ -207,7 +222,7 @@
         var b = track.qr, xs = b.map(function (p) { return p.x; }), ys = b.map(function (p) { return p.y; });
         var cx0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, cy0 = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
         var s = qrWidth(b) * 2.6, x0 = Math.max(0, cx0 - s / 2), y0 = Math.max(0, cy0 - s / 2), w = Math.min(z.w - x0, s), h = Math.min(z.h - y0, s);
-        var k = Math.min(1, 640 / Math.max(w, h));
+        var k = Math.min(1, (native ? 640 : 400) / Math.max(w, h));
         rc.width = Math.max(1, Math.round(w * k)); rc.height = Math.max(1, Math.round(h * k));
         rcx.drawImage(video, x0, y0, w, h, 0, 0, rc.width, rc.height);
         return decode(rc, rcx).then(function (r) {
@@ -218,7 +233,7 @@
       return whole(z);
     }
     function whole(z) {
-      var k = Math.min(1, DECODE_MAX / Math.max(z.w, z.h));
+      var k = Math.min(1, (native ? DECODE_MAX : 720) / Math.max(z.w, z.h));
       dc.width = Math.round(z.w * k); dc.height = Math.round(z.h * k);
       dcx.drawImage(video, 0, 0, dc.width, dc.height);
       return decode(dc, dcx).then(function (r) {
@@ -234,10 +249,11 @@
       if (busy || t - lastDecode < DECODE_MS || video.readyState < 2 || !video.videoWidth || locked) return;
       lastDecode = t; busy = true;
       var z = srcSize(video);
-      read(z).then(function (r) {
+      var p = read(z), sync = performance.now() - t;
+      p.then(function (r) {
         busy = false;
         if (!running || locked) return;
-        var t1 = performance.now(); step(r, z, t1); if (root.__perf) root.__perf.push({ read: t1 - t, step: performance.now() - t1 });
+        var t1 = performance.now(); step(r, z, t1); if (root.__perf) root.__perf.push({ read: sync, step: performance.now() - t1 });
       }, function () { busy = false; });
     }
 
@@ -293,5 +309,5 @@
     };
   }
 
-  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : "jsQR", _classify: classify, _findSides: findSides };
+  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : worker ? "jsQR worker" : "jsQR", _classify: classify, _findSides: findSides };
 })(this);
