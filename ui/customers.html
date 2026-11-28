@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Customers</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
+<style>
+.acts{display:flex;gap:10px}
+.per{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.per .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
+.find{width:100%;height:44px;padding:0 14px;border:0;border-radius:var(--rs);background:var(--card);color:var(--ink);font:inherit;font-size:16px;box-shadow:inset 0 0 0 1px var(--hair)}
+.cu{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:56px}
+.freq{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.freq i{width:3px;border-radius:1px;background:var(--accent)}
+.wk{display:flex;align-items:flex-end;gap:4px;height:56px;margin:8px 0 4px}
+.wk i{flex:1;min-height:2px;border-radius:2px;background:var(--accent)}
+.fine{font-size:12.5px;color:var(--mute);margin:14px 4px 0}
+.field{display:flex;flex-direction:column;gap:6px;margin:12px 0 0;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main class="screen">
+  <!-- Fictional sample business. -->
+  <p class="acts" style="margin:0 0 6px"><a class="pill-act" href="./#more" data-glyph="back">Back</a></p>
+  <h1 data-glyph="person">Customers</h1>
+  <div id="empty" class="panel glass" hidden><p class="bar-note">No transfers with a payer name yet.</p></div>
+  <div id="main" hidden>
+    <div class="hero"><p class="hero-label">Customers seen</p><p class="headline" id="h-seen"></p><span class="pill" id="h-ret"></span> <span class="pill" id="h-reg"></span></div>
+    <div class="per" id="sort">
+      <button class="pill-act" type="button" data-s="total" aria-pressed="true">Most spent</button>
+      <button class="pill-act" type="button" data-s="visits" aria-pressed="false">Most visits</button>
+      <button class="pill-act" type="button" data-s="last" aria-pressed="false">Recent</button>
+      <button class="pill-act" type="button" data-s="lapsed" aria-pressed="false">Lapsed</button>
+    </div>
+    <input class="find" id="find" type="search" placeholder="Search by name" aria-label="Search by name">
+    <div class="group glass" id="list" style="margin-top:12px"></div>
+    <p class="fine">Recognised from the name and bank on each slip. Masked names can join two people.</p>
+  </div>
+</main>
+<div class="sheet detail" id="sheet"><div class="sheet-body glass" id="sheet-body"></div></div>
+<script src="glyphs.js"></script>
+<script src="ledger.js"></script>
+<script src="demo/seed.js"></script>
+<script src="demo/autoseed.js"></script>
+<script src="menu.js"></script>
+<script src="customers.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, sort = "total", open = null;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var baht = function (n) { return "฿" + Math.round(n).toLocaleString("en-GB"); };
+  var G = function (n, s) { return window.Glyph ? Glyph.svg(n, s || 18) : ""; };
+  function ago(t) { var d = Math.floor((Date.now() - Date.parse(t)) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d + " days ago"; }
+  function freq(c) { return '<span class="freq" aria-hidden="true">' + c.weeks.slice(-4).map(function (n) { return '<i style="height:' + (3 + Math.min(n, 4) * 3) + 'px"></i>'; }).join("") + "</span>"; }
+  function tag(t) { return '<span class="tag ' + (t === "Regular" ? "later pos" : t === "Lapsed" ? "over" : t === "New" ? "large" : "later") + '">' + t + "</span>"; }
+
+  function render() {
+    var cs = Customers.all(), s = Customers.signals();
+    $("empty").hidden = !!cs.length; $("main").hidden = !cs.length; if (!cs.length) return;
+    $("h-seen").textContent = s.seen;
+    $("h-ret").textContent = s.returningSharePct + "% of income from returning customers";
+    $("h-reg").textContent = s.regularsThisWeek + " regulars this week";
+    var q = Customers.norm($("find").value);
+    if (q) cs = cs.filter(function (c) { return Customers.norm(c.name + " " + c.nickname).indexOf(q) >= 0; });
+    if (sort === "lapsed") cs = cs.filter(function (c) { return c.tag === "Lapsed"; });
+    cs.sort(function (a, b) { return sort === "visits" ? b.visits - a.visits : sort === "total" ? b.total - a.total : Date.parse(b.last) - Date.parse(a.last); });
+    $("list").innerHTML = cs.length ? cs.map(function (c) {
+      return '<div class="item"><button class="row cu" type="button" data-k="' + esc(c.key) + '"><span class="mark">' + (c.star ? G("tick", 16) : esc((c.nickname || c.name).charAt(0))) + '</span><div class="m">' + esc(c.nickname || c.name) + freq(c) +
+        "<small>" + esc(c.bank || "") + ", " + c.visits + (c.visits === 1 ? " visit" : " visits") + ", " + ago(c.last) + tag(c.tag) + '</small></div><div class="a">' + baht(c.total) + "</div></button></div>";
+    }).join("") : '<p class="empty">None</p>';
+  }
+
+  function detail(k) {
+    var c = Customers.get(k); if (!c) return; open = k;
+    var mx = Math.max.apply(null, c.weeks.concat(1));
+    var rows = [["Visits", c.visits], ["Total", baht(c.total)], ["Average spend", baht(c.avg)], ["Usual day", c.day || ""], ["Usual hour", c.hour || ""], ["Favourites", c.dishes.map(function (d) { return d.name; }).join(", ") || "None"]];
+    $("sheet-body").innerHTML = '<div class="acts" style="justify-content:space-between"><button class="pill-act" type="button" id="x" data-glyph="close">Close</button><button class="pill-act" type="button" id="star" aria-pressed="' + c.star + '" data-glyph="tick">' + (c.star ? "Starred" : "Star") + "</button></div>" +
+      '<h2 style="margin:14px 0 2px">' + esc(c.nickname || c.name) + '</h2><p class="sub">' + esc(c.name) + (c.bank ? ", " + esc(c.bank) : "") + " " + tag(c.tag) + "</p>" +
+      '<div class="wk" aria-label="Visits per week, last 12 weeks">' + c.weeks.map(function (n) { return '<i style="height:' + Math.max(2, Math.round(n / mx * 56)) + 'px"></i>'; }).join("") + '</div><p class="fine" style="margin:0 0 10px">Visits per week, last 12 weeks</p>' +
+      '<dl class="detail-rows" style="padding:0">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>" +
+      '<label class="field">Nickname<input class="find" id="nick" value="' + esc(c.nickname) + '"></label><label class="field">Note<input class="find" id="note" value="' + esc(c.note) + '"></label>' +
+      '<div class="group glass" style="margin-top:14px">' + c.entries.slice(0, 30).map(function (e) {
+        return '<div class="item"><div class="row"><span class="mark">' + G(e.status === "confirmed" ? "check" : "pause", 16) + '</span><div class="m">' + new Date(e.time).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + new Date(e.time).toTimeString().slice(0, 5) +
+          "<small>" + (e.status === "confirmed" ? "Confirmed" : "Not confirmed") + '</small></div><div class="a">' + baht(e.amount) + "</div></div></div>";
+      }).join("") + "</div>";
+    if (window.Glyph && Glyph.fill) Glyph.fill($("sheet-body"));
+    $("sheet").classList.add("in");
+  }
+
+  $("list").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) detail(b.getAttribute("data-k")); });
+  $("sheet").addEventListener("click", function (e) {
+    if (e.target.id === "x" || e.target === $("sheet") || e.target.closest("#x")) { $("sheet").classList.remove("in"); open = null; render(); return; }
+    if (e.target.closest("#star")) { var c = Customers.get(open); Customers.set(open, { star: !c.star }); detail(open); }
+  });
+  $("sheet").addEventListener("change", function (e) { if (e.target.id === "nick") Customers.set(open, { nickname: e.target.value.trim() }); if (e.target.id === "note") Customers.set(open, { note: e.target.value.trim() }); });
+  $("sort").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-s]"); if (!b) return; sort = b.getAttribute("data-s");
+    $("sort").querySelectorAll("[data-s]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); render();
+  });
+  $("find").addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>
