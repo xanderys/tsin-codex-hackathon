@@ -33,6 +33,9 @@
 .agree input{display:block;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;accent-color:var(--accent)}
 .agree span{display:block}.agree .glyph{vertical-align:-5px;margin-right:6px}
 .kv .rneed{color:var(--mute);font-weight:500}
+.tc>span:first-child,.tc-after>span:first-child{display:block}.tc .glyph,.tc-after .glyph{vertical-align:-5px;margin-right:8px}
+.tc .verdict{margin:0;font-size:15px}.tc-list{margin-top:10px}.tc-list .m,.tc-list .m small{white-space:normal}
+#trade .legend{margin-top:12px}#trade>.bar-note .glyph{vertical-align:-5px;margin-right:6px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
   html,body{background:#fff}
@@ -79,6 +82,8 @@
     <div><dt data-glyph="cost">Costs recorded</dt><dd id="costs"></dd></div>
     <div><dt data-glyph="chart">Net</dt><dd id="net"></dd></div>
   </dl>
+
+  <div class="panel glass" id="trade"></div>
 
   <div class="panel glass">
     <div class="panel-head"><h2 data-glyph="calendar">Month by month</h2><span class="verdict" id="minRule"></span></div>
@@ -134,7 +139,7 @@
         <button class="pill-act" type="button" data-l="digital" aria-pressed="false" data-glyph="phone">Digital lender</button>
       </div>
       <div class="kv"><span>Rule used for this estimate<small id="ruleNote"></small></span><span id="ruleName"></span></div>
-      <div class="kv"><span>This record could support up to<small>An illustration from the rule above. The lender decides.</small></span><span id="limit"></span></div>
+      <div class="kv"><span>This record could support up to<small>From income after checks, <span id="afterM"></span> a month. An illustration from the rule above. The lender decides.</small></span><span id="limit"></span></div>
       <label class="agree"><input type="checkbox" id="consent"><span data-glyph="lock">I agree to share this record with the lender I chose, for this application only.</span></label>
       <div class="acts"><button class="primary" id="send" type="button" style="flex:1" disabled data-glyph="send">Send to lender</button></div>
     </div>
@@ -159,6 +164,7 @@
 <script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
 <script src="menu.js"></script>
+<script src="flags.js"></script>
 <script src="statement.js"></script>
 <script>
 (function(){
@@ -173,7 +179,7 @@
   function kv(a,b,small){return '<div class="kv"><span>'+a+(small?'<small>'+small+'</small>':'')+'</span><span>'+b+'</span></div>';}
 
   $('sample').onclick=function(){LedgerSeed.load(90);location.reload()};
-  var rows=Statement.readAll(), side=Sales.all();
+  var src=Statement.source(), rows=src.rows, side=src.side;
   var c=rows.length&&Statement.compute(rows,side);
   $('empty').hidden=!!c; $('body').hidden=!c;
   if(!c) return;
@@ -188,6 +194,8 @@
   order.sort();
   var avgMonth=c.confirmed/order.length, maxM=Math.max.apply(null,order.map(function(k){return months[k].v}));
   var meets=order.length>=3&&order.every(function(k){return months[k].v>=10000});
+  var tc=Flags.trade(rows,side,src.payees,{menu:Menu.get().map(function(m){return m.price})}), afterMonth=tc.after/order.length;
+  $('trade').innerHTML=Flags.tradePanel(tc,src.ring);
 
   $('who').textContent='Nong Mali Kitchen';
   $('avgMonth').textContent=baht(avgMonth);
@@ -236,7 +244,7 @@
   var cur='state';
   function pick(k){
     [].forEach.call(document.querySelectorAll('.lpick .pill-act'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-l')===k?'true':'false');});
-    cur=k; var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(avgMonth));
+    cur=k; var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(afterMonth)); $('afterM').textContent=baht(afterMonth);
   }
   document.querySelector('.lpick').addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(b)pick(b.getAttribute('data-l'));});
   pick('state');
