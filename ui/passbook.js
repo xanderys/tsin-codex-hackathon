@@ -115,11 +115,11 @@
       var q = root.qrcode(0, 'M'); q.addData(r.link); q.make();
       var p = root.document.getElementById('sharepanel');
       if (!p) { p = root.document.createElement('div'); p.id = 'sharepanel'; p.className = 'panel glass'; root.document.getElementById('body').appendChild(p); }
-      p.innerHTML = '<div class="panel-head"><h2>Share with a lender</h2><span>' + r.included + ' of ' + r.total + ' sales</span></div><div id="shareqr"></div><p class="bar-note" style="margin-top:12px">Signed with ' + r.alg + '</p><div class="acts"><button class="pill-act" id="copy" type="button">Copy link</button><a class="pill-act" id="openpb">Open</a></div>';
+      p.innerHTML = '<div class="panel-head"><h2 data-glyph="lender">Share with a lender</h2><span>' + r.included + ' of ' + r.total + ' sales</span></div><div id="shareqr"></div><p class="bar-note" style="margin-top:12px">Signed with ' + r.alg + '</p><div class="acts"><button class="pill-act" id="copy" type="button" data-glyph="link"><span id="copylab">Copy link</span></button><a class="pill-act" id="openpb" data-glyph="share">Open</a></div>';
       root.document.getElementById('openpb').href = r.link;
       var box = root.document.getElementById('shareqr'); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
       var sv = box.querySelector('svg'); if (sv) { sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.cssText = 'width:min(100%,336px);height:auto;aspect-ratio:1;background:#fff;border-radius:14px;padding:12px;display:block;margin:0 auto;box-sizing:content-box'; sv.style.width = 'min(calc(100% - 24px),336px)'; }
-      root.document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(r.link).then(function () { root.document.getElementById('copy').textContent = 'Copied'; }); };
+      root.document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(r.link).then(function () { root.document.getElementById('copylab').textContent = 'Copied'; }); };
       root.passbookLast = { link: r.link, length: r.link.length, version: (q.getModuleCount() - 17) / 4, alg: r.alg, included: r.included };
       p.scrollIntoView();
     }).catch(function (e) { root.passbookLast = { error: String(e) }; alert('Could not build the link: ' + e.message); }).then(function () { share.disabled = false; });
@@ -150,7 +150,7 @@
           if (i === r.bad) row.querySelector('.a span').className = 'bad';
           $('list').appendChild(row);
         });
-        $('tamper').textContent = d === orig ? 'Change one sale' : 'Undo change';
+        $('tamperlab').textContent = d === orig ? 'Change one sale' : 'Undo change';
       });
     };
     try {

@@ -6,18 +6,20 @@
 <title>Demo slips</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../fin.css">
+<link rel="stylesheet" href="../glass.css">
 <style>#slips svg{display:block;width:100%;height:auto}.screen{padding-bottom:40px}</style>
 </head>
 <body>
 <!-- Fictional slip QR codes. Point the phone at one at a time. -->
 <main class="screen">
-  <h1>Demo slips</h1>
+  <h1 data-glyph="slips">Demo slips</h1>
   <p class="sub">Fictional. Scan each in the Verify tab.</p>
   <div id="slips"></div>
-  <h1 style="margin-top:28px">Sale photos</h1>
+  <h1 style="margin-top:28px" data-glyph="photo">Sale photos</h1>
   <p class="sub">Phone slip beside a dish. Use Snap a sale.</p>
   <div id="sales"></div>
 </main>
+<script src="../glyphs.js"></script>
 <script src="../qr.js"></script>
 <script src="../slip.js"></script>
 <script src="../vendor/qrcode.js"></script>
@@ -69,13 +71,13 @@
   ];
   document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
-    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2>' + s[0] + '</h2><span>฿' + s[1] + '</span></div>' +
+    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2 data-glyph="slips">' + s[0] + '</h2><span>฿' + s[1] + '</span></div>' +
       '<div style="background:#fff;padding:16px;border-radius:var(--rs);width:100%;max-width:340px;box-sizing:border-box;margin:0 auto">' +
       q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' +
-      '<button class="primary" type="button" data-i="' + i + '" style="margin-top:14px">Download PNG</button></div>';
+      '<button class="primary" type="button" data-i="' + i + '" data-glyph="download" style="margin-top:14px">Download PNG</button></div>';
   }).join("");
   document.getElementById("slips").addEventListener("click", function (e) {
-    var i = e.target.getAttribute("data-i"); if (i === null) return;
+    var b = e.target.closest("[data-i]"); if (!b) return; var i = b.getAttribute("data-i");
     var s = list[i];
     save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7], s[8], s[9]), "slip-" + (+i + 1) + ".png");
   });
@@ -112,11 +114,11 @@
     ["Amount does not match", "40.00", "2026112800000000012", "sale-mismatch.png"]
   ];
   document.getElementById("sales").innerHTML = sales.map(function (s, i) {
-    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2>' + s[0] + '</h2></div><img alt="" style="width:100%;border-radius:var(--rs)" src="' + salePhoto(s[1], s[2], 60).toDataURL("image/png") + '">' +
-      '<button class="primary" type="button" data-sale="' + i + '" style="margin-top:14px">Download PNG</button></div>';
+    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2 data-glyph="photo">' + s[0] + '</h2></div><img alt="" style="width:100%;border-radius:var(--rs)" src="' + salePhoto(s[1], s[2], 60).toDataURL("image/png") + '">' +
+      '<button class="primary" type="button" data-sale="' + i + '" data-glyph="download" style="margin-top:14px">Download PNG</button></div>';
   }).join("");
   document.getElementById("sales").addEventListener("click", function (e) {
-    var i = e.target.getAttribute("data-sale"); if (i === null) return;
+    var b = e.target.closest("[data-sale]"); if (!b) return; var i = b.getAttribute("data-sale");
     var s = sales[i]; save(salePhoto(s[1], s[2], 60), s[3]);
   });
 })();

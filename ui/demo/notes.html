@@ -6,15 +6,17 @@
 <title>Demo loan notes</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../fin.css">
+<link rel="stylesheet" href="../glass.css">
 </head>
 <body>
 <!-- Fictional loan notes drawn on a canvas. Download one, then use Read a loan note under More. -->
 <main class="screen">
-  <p style="margin:0 0 6px"><a class="pill-act" href="../">Back</a></p>
-  <h1>Demo loan notes</h1>
+  <p style="margin:0 0 6px"><a class="pill-act" href="../" data-glyph="back">Back</a></p>
+  <h1 data-glyph="notes">Demo loan notes</h1>
   <p class="sub">Fictional. Download a note, then use Read a loan note under More.</p>
   <div id="notes"></div>
 </main>
+<script src="../glyphs.js"></script>
 <script>
 (function () {
   var THAI = "Sathu, Thonburi, Krungthep, 'Noto Sans Thai', sans-serif", EN = "'Bradley Hand', 'Noteworthy', cursive";
@@ -45,9 +47,9 @@
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
     notes.forEach(function (n) {
       var c = draw(n), box = document.createElement("div"), b = document.createElement("button"), h = document.createElement("div");
-      h.className = "panel-head"; h.innerHTML = "<h2>" + n.title + "</h2>";
+      h.className = "panel-head"; h.innerHTML = "<h2 data-glyph=\"loan\">" + n.title + "</h2>";
       box.className = "panel glass"; c.style.cssText = "width:100%;border-radius:var(--rs);display:block;margin-bottom:12px";
-      b.className = "pill-act"; b.type = "button"; b.textContent = "Download"; b.style.minHeight = "44px"; b.addEventListener("click", function () { save(c, n.name); });
+      b.className = "pill-act"; b.type = "button"; b.setAttribute("data-glyph", "download"); b.textContent = "Download"; b.style.minHeight = "44px"; b.addEventListener("click", function () { save(c, n.name); });
       box.appendChild(h); box.appendChild(c); box.appendChild(b); host.appendChild(box);
     });
   });

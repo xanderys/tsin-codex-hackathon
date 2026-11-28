@@ -6,7 +6,11 @@
 <title>Explain my account</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
 <style>
+.hero-label{display:inline-flex;align-items:center;gap:7px}
+.stats dt{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.panel-head{align-items:center}
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
@@ -23,9 +27,14 @@
 .dish th:first-child,.dish td:first-child{text-align:left}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
-  body{background:#fff}
+  html,body{background:#fff}
   .screen{padding:0;max-width:none}
-  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .glass,.panel,.pill,.verdict,.stats div{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ccc;color:#000}
+  .panel,.stats div{break-inside:avoid}
+  .bar-note,.sub,.hero-label,.stats dt,.dish th{color:#444!important}
+  .hero,.headline,.hero-label{color:#000}
+  .verdict.pass,.verdict.fail{color:#000;font-weight:700}
+  svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .acts,.per{display:none}
   @page{size:A4;margin:14mm}
 }
@@ -34,17 +43,17 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. -->
-  <p class="acts" style="margin:0 0 6px"><a class="pill-act" href="./#more">Back</a></p>
-  <h1>Explain my account</h1>
+  <p class="acts" style="margin:0 0 6px"><a class="pill-act" href="./#more" data-glyph="back">Back</a></p>
+  <h1 data-glyph="explain">Explain my account</h1>
   <p class="sub" id="who" style="margin-bottom:14px"></p>
   <div class="per" id="per">
-    <button class="pill-act" type="button" data-p="1" aria-pressed="true">Today</button>
-    <button class="pill-act" type="button" data-p="7" aria-pressed="false">7 days</button>
-    <button class="pill-act" type="button" data-p="90" aria-pressed="false">90 days</button>
+    <button class="pill-act" type="button" data-p="1" aria-pressed="true" data-glyph="clock">Today</button>
+    <button class="pill-act" type="button" data-p="7" aria-pressed="false" data-glyph="calendar">7 days</button>
+    <button class="pill-act" type="button" data-p="90" aria-pressed="false" data-glyph="chart">90 days</button>
   </div>
   <div id="empty" class="panel glass" hidden>
     <p class="bar-note">No records yet.</p>
-    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1" data-glyph="download">Load sample 90 days</button></div>
   </div>
   <div id="none" class="panel glass" hidden>
     <p class="bar-note">No transfers in this period.</p>
@@ -54,28 +63,29 @@
     <header class="hero">
       <p class="hero-label" id="total-label"></p>
       <h1 class="headline" id="count"></h1>
-      <div class="pill-row"><span class="pill glass" id="total"></span><span class="pill glass" id="period"></span></div>
+      <div class="pill-row"><span class="pill glass" data-glyph="cash"><span id="total"></span></span><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
     </header>
     <div class="panel glass">
-      <div class="panel-head"><h2>By dish</h2></div>
+      <div class="panel-head"><h2 data-glyph="dish">By dish</h2></div>
       <table class="dish"><thead><tr><th>Dish</th><th>Count</th><th>Total</th><th>Share</th></tr></thead><tbody id="dishes"></tbody></table>
       <p class="bar-note" id="cash"></p>
     </div>
     <dl class="stats">
-      <div><dt>Bank checked</dt><dd id="checked"></dd></div>
-      <div><dt>Busiest hour</dt><dd id="busy"></dd></div>
+      <div><dt data-glyph="verify">Bank checked</dt><dd id="checked"></dd></div>
+      <div><dt data-glyph="clock">Busiest hour</dt><dd id="busy"></dd></div>
     </dl>
     <p class="bar-note note" id="checked-note"></p>
     <div class="panel glass">
-      <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
+      <div class="panel-head"><h2 data-glyph="shield">Record</h2><span class="verdict" id="verdict"></span></div>
       <p class="bar-note" id="intact" style="margin-bottom:4px"></p>
       <div class="fp"><div id="qr"></div><div><p class="bar-note">Fingerprint</p><code id="fp"></code></div></div>
     </div>
     <p class="bar-note note">Each line is a sale recorded on this phone when the transfer arrived. This page is produced by the vendor and is not a bank or tax document.</p>
-    <div class="acts"><button class="primary" id="print" type="button" style="flex:1">Print</button></div>
+    <div class="acts"><button class="primary" id="print" type="button" style="flex:1" data-glyph="print">Print</button></div>
   </div>
 </main>
 <script src="vendor/qrcode.js"></script>
+<script src="glyphs.js"></script>
 <script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
 <script src="menu.js"></script>

@@ -6,7 +6,11 @@
 <title>Income record</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
 <style>
+.hero-label{display:inline-flex;align-items:center;gap:7px}
+.stats dt{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.panel-head{align-items:center}
 .chart{display:block;width:100%;height:90px;margin-top:14px}
 .chart rect{fill:var(--accent)}
 .panel{margin-top:14px;padding:16px;border-radius:var(--r)}
@@ -21,17 +25,17 @@
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
 .acts .pill-act{height:44px}
-.lpick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
-.lpick .pill-act{height:44px}
+.lpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.lpick .pill-act{height:44px;min-width:0;padding:0 8px}
 .primary:disabled{opacity:.4}
 .lpick .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
 .agree{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;margin-top:14px}
 .agree input{display:block;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;accent-color:var(--accent)}
-.agree span{display:block}
+.agree span{display:block}.agree .glyph{vertical-align:-5px;margin-right:6px}
 .kv .rneed{color:var(--mute);font-weight:500}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
-  body{background:#fff}
+  html,body{background:#fff}
   .screen{padding:0;max-width:none}
   .glass,.panel,.group,.item,.pill,.verdict,.stats div{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ccc;color:#000}
   .panel,.stats div,.kv,.item{break-inside:avoid}
@@ -50,62 +54,62 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. Every figure on this page is sample data. -->
-  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a></p>
-  <h1>Income record</h1>
+  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger" data-glyph="back">Back</a></p>
+  <h1 data-glyph="statement">Income record</h1>
   <p class="sub" id="who"></p>
   <div id="empty" class="panel glass" hidden>
     <p class="bar-note">No records yet.</p>
-    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1" data-glyph="download">Load sample 90 days</button></div>
   </div>
   <div id="body" hidden>
 
   <header class="hero">
-    <p class="hero-label">Average month, confirmed by demo bank</p>
+    <p class="hero-label" data-glyph="paid">Average month, confirmed by demo bank</p>
     <h1 class="headline" id="avgMonth"></h1>
-    <div class="pill-row"><span class="pill glass" id="period"></span></div>
+    <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
   </header>
 
   <dl class="stats">
-    <div><dt>Total confirmed</dt><dd id="conf"></dd></div>
-    <div><dt>Sales</dt><dd id="nsales"></dd></div>
-    <div><dt>Days with sales</dt><dd id="ndays"></dd></div>
+    <div><dt data-glyph="paid">Total confirmed</dt><dd id="conf"></dd></div>
+    <div><dt data-glyph="receipt">Sales</dt><dd id="nsales"></dd></div>
+    <div><dt data-glyph="calendar">Days with sales</dt><dd id="ndays"></dd></div>
   </dl>
   <dl class="stats">
-    <div><dt>Average sale</dt><dd id="avgSale"></dd></div>
-    <div><dt>Costs recorded</dt><dd id="costs"></dd></div>
-    <div><dt>Net</dt><dd id="net"></dd></div>
+    <div><dt data-glyph="tag">Average sale</dt><dd id="avgSale"></dd></div>
+    <div><dt data-glyph="cost">Costs recorded</dt><dd id="costs"></dd></div>
+    <div><dt data-glyph="chart">Net</dt><dd id="net"></dd></div>
   </dl>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>Month by month</h2><span class="verdict" id="minRule"></span></div>
+    <div class="panel-head"><h2 data-glyph="calendar">Month by month</h2><span class="verdict" id="minRule"></span></div>
     <p class="bar-note">A common lender minimum is ฿10,000 a month for three months in a row.</p>
     <div id="months"></div>
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>Steadiness</h2><span id="steady"></span></div>
+    <div class="panel-head"><h2 data-glyph="chart">Steadiness</h2><span id="steady"></span></div>
     <p class="bar-note">Days with income, of all days in the period. Best day <b id="best"></b>, worst day <b id="worst"></b>.</p>
     <svg class="chart" id="chart" role="img" aria-label="Daily confirmed income"></svg>
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>What sells</h2><span class="bar-note">share of income</span></div>
+    <div class="panel-head"><h2 data-glyph="dish">What sells</h2><span class="bar-note">share of income</span></div>
     <div id="items"></div>
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>Who paid</h2><span class="bar-note">transfers by bank</span></div>
+    <div class="panel-head"><h2 data-glyph="bank">Who paid</h2><span class="bar-note">transfers by bank</span></div>
     <div id="banks"></div>
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>Checks on this record</h2><span class="verdict" id="verdict"></span></div>
+    <div class="panel-head"><h2 data-glyph="shield">Checks on this record</h2><span class="verdict" id="verdict"></span></div>
     <div id="checks"></div>
     <div class="fp"><div id="qr"></div><div><p class="bar-note">Record fingerprint. A lender scans this to confirm nothing was changed.</p><code id="fp"></code></div></div>
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>What is shared</h2></div>
+    <div class="panel-head"><h2 data-glyph="share">What is shared</h2></div>
     <div class="kv"><span>Totals, monthly and daily sums</span><span>Shared</span></div>
     <div class="kv"><span>Customer's bank, time and reference of each transfer</span><span>Shared</span></div>
     <div class="kv"><span>Checks and the record fingerprint</span><span>Shared</span></div>
@@ -114,7 +118,7 @@
   </div>
 
   <div class="panel glass">
-    <div class="panel-head"><h2>What a lender still needs</h2></div>
+    <div class="panel-head"><h2 data-glyph="lender">What a lender still needs</h2></div>
     <p class="bar-note">This record is evidence, not a decision. A lender would add these.</p>
     <div class="kv"><span>Identity check</span><span class="rneed">From the lender</span></div>
     <div class="kv"><span>Consent to a credit bureau check</span><span class="rneed">From the vendor</span></div>
@@ -122,20 +126,20 @@
   </div>
 
   <div class="panel glass" id="apply">
-    <div class="panel-head"><h2>Apply with this record</h2></div>
+    <div class="panel-head"><h2 data-glyph="send">Apply with this record</h2></div>
     <div id="applyForm">
       <p class="bar-note">Choose where to send it. Both lenders are samples.</p>
       <div class="lpick" role="group" aria-label="Lender">
-        <button class="pill-act" type="button" data-l="state" aria-pressed="true">State bank loan</button>
-        <button class="pill-act" type="button" data-l="digital" aria-pressed="false">Digital lender</button>
+        <button class="pill-act" type="button" data-l="state" aria-pressed="true" data-glyph="bank">State bank loan</button>
+        <button class="pill-act" type="button" data-l="digital" aria-pressed="false" data-glyph="phone">Digital lender</button>
       </div>
       <div class="kv"><span>Rule used for this estimate<small id="ruleNote"></small></span><span id="ruleName"></span></div>
       <div class="kv"><span>This record could support up to<small>An illustration from the rule above. The lender decides.</small></span><span id="limit"></span></div>
-      <label class="agree"><input type="checkbox" id="consent"><span>I agree to share this record with the lender I chose, for this application only.</span></label>
-      <div class="acts"><button class="primary" id="send" type="button" style="flex:1" disabled>Send to lender</button></div>
+      <label class="agree"><input type="checkbox" id="consent"><span data-glyph="lock">I agree to share this record with the lender I chose, for this application only.</span></label>
+      <div class="acts"><button class="primary" id="send" type="button" style="flex:1" disabled data-glyph="send">Send to lender</button></div>
     </div>
     <div id="applyDone" hidden>
-      <p class="hero-label">Sent (sample, nothing left this phone)</p>
+      <p class="hero-label" data-glyph="tick">Sent (sample, nothing left this phone)</p>
       <p class="detail-amt" id="ref"></p>
       <p class="bar-note" id="to"></p>
       <p class="bar-note">With a partner lender, this happens next.</p>
@@ -146,11 +150,12 @@
     </div>
   </div>
 
-  <div class="acts"><a class="pill-act" href="statement.html#share" style="flex:1">Share by QR</a><a class="pill-act" href="statement.html#print" style="flex:1">Print statement</a></div>
+  <div class="acts"><a class="pill-act" href="statement.html#share" style="flex:1" data-glyph="qr">Share by QR</a><a class="pill-act" href="statement.html#print" style="flex:1" data-glyph="print">Print statement</a></div>
   <p class="legend">Sample data for a fictional stall. Nothing on this page is a loan offer.</p>
   </div>
 </main>
 <script src="vendor/qrcode.js"></script>
+<script src="glyphs.js"></script>
 <script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
 <script src="menu.js"></script>
@@ -233,7 +238,7 @@
     [].forEach.call(document.querySelectorAll('.lpick .pill-act'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-l')===k?'true':'false');});
     cur=k; var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(avgMonth));
   }
-  document.querySelector('.lpick').addEventListener('click',function(e){var k=e.target.getAttribute('data-l');if(k)pick(k);});
+  document.querySelector('.lpick').addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(b)pick(b.getAttribute('data-l'));});
   pick('state');
   $('consent').onchange=function(){$('send').disabled=!this.checked;};
   $('send').onclick=function(){$('applyForm').hidden=true;$('applyDone').hidden=false;$('ref').textContent='Ref '+fp.slice(0,8).toUpperCase();$('to').textContent='To: '+(cur==='state'?'State bank loan':'Digital lender')+' (sample), up to '+$('limit').textContent;};
