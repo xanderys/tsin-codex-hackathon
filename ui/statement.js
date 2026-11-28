@@ -47,9 +47,18 @@
     };
   }
 
+  // Saved record, with the ring demo laid over it in memory when the page is opened with ?ring=1.
+  function source() {
+    var rows = readAll(), side = sideMap(), payees = {};
+    try { payees = JSON.parse(root.localStorage.getItem('ledger.merchants')) || {}; } catch (e) {}
+    var ring = !!(root.location && /[?&]ring=1\b/.test(root.location.search)) && rows.length > 0;
+    if (ring) { var r = S.ring(rows, side, payees); rows = r.rows; side = r.side; payees = r.payees; }
+    return { rows: rows, side: side, payees: payees, ring: ring };
+  }
+
   function fingerprint(c) { return S.sha256(c.last + c.from + '/' + c.to); }
 
-  var api = { readAll: readAll, verify: verify, compute: compute, fingerprint: fingerprint, isCash: isCash };
+  var api = { readAll: readAll, source: source, verify: verify, compute: compute, fingerprint: fingerprint, isCash: isCash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Statement = api;
 })(typeof window !== 'undefined' ? window : globalThis);

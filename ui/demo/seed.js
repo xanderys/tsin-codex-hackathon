@@ -51,8 +51,8 @@
 
   // A stall mid-trade: `days` days ending today, times in the phone's own zone, today running up to a few minutes ago.
   function build(days, end) {
-    var now = end.getTime(), seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {}, merchants = {}, ev = [], orders = [];
-    var payW = NAMES.map(function (x, i) { return 1 / (i + 3); });
+    var real = end.getTime(), at730 = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 7, 30).getTime(), pre = real < at730, now = pre ? new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1, 19, 30).getTime() : Math.min(real, new Date(end.getFullYear(), end.getMonth(), end.getDate(), 19, 30).getTime()), seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {}, merchants = {}, ev = [], orders = [];
+    var payW = NAMES.map(function (x, i) { return 1 / (i + 12); });
     function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
     function at(day, h, m) { return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, Math.floor(rnd() * 60)).getTime(); }
     function items(list) { return list.map(function (x) { return { name: DISHES[x[0]][0], price: DISHES[x[0]][1], qty: x[1] }; }); }
@@ -112,14 +112,29 @@
         if (x.cash) { var tend = x.amount < 100 ? Math.ceil((x.amount + 1) / 20) * 20 : Math.ceil(x.amount / 100) * 100; x.side.tendered = tend; x.side.change = tend - x.amount; }
       }
     });
-    orders.push({ id: 'o' + (now - 3e5).toString(36), n: ++on, time: new Date(now - 3e5).toISOString(), items: items([[0, 2], [5, 1]]), total: 155, status: 'open' });
-    orders.push({ id: 'o' + (now - 4e4).toString(36), n: ++on, time: new Date(now - 4e4).toISOString(), items: items([[2, 1], [4, 4]]), total: 105, status: 'open' });
+    if (!pre) orders.push({ id: 'o' + (now - 3e5).toString(36), n: ++on, time: new Date(now - 3e5).toISOString(), items: items([[0, 2], [5, 1]]), total: 155, status: 'open' });
+    if (!pre) orders.push({ id: 'o' + (now - 4e4).toString(36), n: ++on, time: new Date(now - 4e4).toISOString(), items: items([[2, 1], [4, 4]]), total: 105, status: 'open' });
     out.side = side; out.merchants = merchants; out.orders = orders;
     out.debts = [
       { id: 'notenoi', name: 'Auntie Noi (daily loan)', short: 'IN', hue: 28, kind: 'Informal', loan: 9500, pay: 260, n: 45, ppy: 365, left: 17, next: 'Tomorrow', day: 1 },
       { id: 'notelek', name: 'Khun Lek (neighbour)', short: 'IN', hue: 28, kind: 'Informal', loan: 1500, pay: 400, n: 4, ppy: 52, left: 2, next: 'In 3 days', day: 3 }
     ];
     return out;
+  }
+
+  // Ring demo (decision 26): two transfers from one name and a cost paid back to it two days later. In memory only.
+  function ring(rows, side, payees) {
+    if (!rows.length) return { rows: rows, side: side, payees: payees };
+    var last = rows[rows.length - 1], day = Date.parse(last.time.slice(0, 10)) - 6 * 864e5, s = Object.assign({}, side), p = Object.assign({}, payees);
+    var add = [
+      { id: 'ring1', time: new Date(day + 4.2 * 36e5).toISOString(), type: 'income', amount: 10000, bank: '014', ref: 'PPRING1', status: 'confirmed', hash: '' },
+      { id: 'ring2', time: new Date(day + 8.7 * 36e5).toISOString(), type: 'income', amount: 10000, bank: '014', ref: 'PPRING2', status: 'confirmed', hash: '' },
+      { id: 'ring3', time: new Date(day + 2 * 864e5 + 2 * 36e5).toISOString(), type: 'cost', amount: 10000, bank: null, ref: null, status: 'manual', hash: '' }
+    ];
+    s.ring1 = { senderName: 'Preecha Demo', source: 'demo' }; s.ring2 = { senderName: 'Preecha Demo', source: 'demo' };
+    p.ring3 = 'Preecha Demo';
+    // Before the last entry, so the record head and fingerprint stay those of the saved chain.
+    return { rows: rows.slice(0, -1).concat(add, [last]), side: s, payees: p };
   }
 
   function load(days) {
@@ -135,7 +150,7 @@
     return rows.length;
   }
 
-  var api = { sha256: sha256, link: link, build: build, load: load };
+  var api = { sha256: sha256, link: link, build: build, load: load, ring: ring };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LedgerSeed = api;
 })(typeof window !== 'undefined' ? window : globalThis);
