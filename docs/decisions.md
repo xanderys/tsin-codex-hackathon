@@ -19,27 +19,10 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 9 | Payer is the lender, per checked statement. Pilot to name: GSB. Fallback: CLICX. | GSB already wrote the rule: three months of sales at 10,000 baht or more. |
 | 11 | The scanner is a live camera: the slip is read the moment it comes into view, with no photo step. Green and amber save the sale by themselves. | The owner's call: a vendor has no free hand and no time. |
 | 12 | The loan note headline shows the plain yearly rate (payment rate times periods in a year), with the compounded rate beside it. | The 15% legal cap is a plain yearly rate; like is compared with like. |
+| 13 | Verify is a live viewfinder that checks a slip by itself. Every scan ends red, amber or green with the checks shown as rows (slip code intact, not used before, bank). Receiver read off the slip must match the vendor's own PromptPay name (masking allowed) or it is red. Slip older than 10 minutes is amber, older than 24 hours is red. Model-read fields are labelled "Read from slip", never shown as a check. No slip code but slip fields read is amber. | The owner tested a real slip and got a form with no verdict. |
+| 14 | The vendor shows an exact-amount PromptPay QR generated in the app (Charge), so payee and amount are fixed before the slip is checked. A gateway 'paid' callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | Locks the amount without any provider. |
+| 15 | The bank check uses EasySlip when `EASYSLIP_API_KEY` is set (Vercel env and local .env), else the labelled demo bank. Green on a real slip is only ever EasySlip's answer. | A real check needs a real bank source, and the demo bank must never stand in for it. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
-| 14 | The vendor shows an exact-amount PromptPay QR generated in the app, so payee and amount are fixed before the slip is checked. A gateway "paid" callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | A stall cannot register as a merchant; the slip check stays the proof of payment. |
-
-## Submission (from the Drive event guide)
-
-- Deck and repo by 17:30 GMT, Saturday 28 November 2026. Code freeze at 17:30. Feature freeze at 16:00.
-- The deck must cover: problem, users, solution, working prototype, how Codex helped, impact and reach.
-- Disclose any existing startup idea and any reused work (the UI kit in `ui/fin.css` comes from an earlier project).
-- Only people who scanned in at the venue are eligible. Top 5 per track pitch: 3 minutes plus 2 of questions.
-
-## Mentors (from the Drive dossiers and kickoff transcript)
-
-- Sean (CEO, Banpu NEXT; slot 13:30 to 14:30, open mentoring to 15:30) is likely to ask: who pays and the cost per checked transaction, where the ledger is gamed, fraud and slip-reading accuracy, "is this just a wrapper", why merchants keep using it. Use the title "CEO of Banpu NEXT"; other titles in the Drive are unsourced.
-- Ohm (ARISE): go beyond a chatbot, show guardrails and evaluation, log cost per transaction; it must run.
-- Answers we have: lender pays per checked statement (decision 9); gaming is decision 8 and its limit; the model only reads (decision 4).
-- Answers we lack: a measured cost per sale and a measured reading accuracy.
-
-## Codex evidence (Playbook plan, not yet done)
-
-- One PR per Codex task with the prompt in the body, `codex exec --json` logs in `/evidence`, a `CODEX_LOG`, and a slide with before and after accuracy.
-- The Playbook's cost model (about 3.5 baht per customer a month) assumes an OpenAI model. The app runs on Claude today (decision 5). These disagree until the team picks.
 
 ## Built and checked in a browser
 
@@ -53,9 +36,11 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Loan note reader in Debts: photo of an informal loan note to the yearly rate against the 15% legal cap.
 - Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
 
+- Live camera scanning with the verdict as the screen (decisions 11 and 13). Charge page (decision 14). EasySlip wiring, off until a key exists (decision 15).
+
 ## Building
 
-- Live camera scanning (decision 11).
+- Full drive-through and fixes.
 
 ## Not built
 
@@ -64,11 +49,12 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 ## Known limits
 
 - The image fingerprint compares file bytes, so a genuine slip that was re-saved or forwarded also reads as edited.
+- Camera frames are not fingerprinted (two frames of one slip never match byte for byte), so "edited" applies only to chosen photo files; from the camera a reused reference reads "Already used at HH:MM".
 - Not yet tried on a real phone camera.
 - The passbook carries the latest 30 sales in the link, not the whole record.
 
 ## Open, for the team
 
 - Move vision to an OpenAI model and commit a Codex log? Use of Codex is 20% of the score and is the weakest criterion today.
-- Stats to confirm before slides: quarters of shrinking SME credit: the Nation (18 September 2026) says 16, the Drive tracker settled on 17; cite the source used. Informal workers: the summary says 20.9M, the team brief says 21.1M; pick one. Do not say "4%", "biggest gap" or "16% of SMEs have a loan" (Drive do-not-say list). The GSB scheme's registration closed on 31 October 2026, so say "ran". The rows marked "Check" in the stats table. "About 2 million own a stall or shop" has no source.
+- Stats to confirm before slides: SME credit has shrunk for 16 quarters according to the Nation (18 September 2026), the summary says 17. The GSB scheme's registration closed on 31 October 2026, so say "ran". The rows marked "Check" in the stats table. "About 2 million own a stall or shop" has no source.
 - "No tool checks slips for a stall on a personal account" should read: slip-check services exist for developers and online sellers (EasySlip, SlipOK); none is packaged for a stall owner with an income record.

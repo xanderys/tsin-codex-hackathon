@@ -99,6 +99,97 @@ def read_image(kind, image, media, menu=None):
     return out
 
 
+# EasySlip v2 (https://document.easyslip.com/en/v2/verify/bank/payload), fields relied on:
+# request  POST {base}/verify/bank, Authorization: Bearer <key>, JSON {payload, matchAmount?, checkDuplicate}
+# success  {success:true, data:{isDuplicate, amountInSlip?, isAmountMatched?,
+#           rawSlip:{transRef, date, amount:{amount}, sender:{bank:{name,short}, account:{name:{th,en}}},
+#           receiver:{bank:{name,short}, account:{name:{th,en}, bank:{account}}}}}}
+# error    {success:false, error:{code, message}}; codes VALIDATION_ERROR (400), SLIP_NOT_FOUND (404),
+#          SLIP_PENDING (404, Bangkok Bank, about 5 minutes). Quota and auth codes are undocumented,
+#          so 401, 402, 403 and 429 are treated as quota or key trouble.
+# amountInSlip, isAmountMatched and receiver name.en appear in the types only, so each has a fallback.
+def env_value(name):
+    v = os.environ.get(name)
+    if v:
+        return v.strip()
+    try:
+        for line in open(os.path.join(ROOT, ".env")):
+            m = re.match(r"\s*(?:export\s+)?%s\s*=\s*(.*)" % name, line)
+            if m:
+                return m.group(1).strip().strip("'\"") or None
+    except OSError:
+        pass
+    return None
+
+
+def _name(acc):
+    n = (acc or {}).get("name") or {}
+    return n.get("en") or n.get("th")
+
+
+def _bank(b):
+    b = b or {}
+    return b.get("short") or b.get("name")
+
+
+def confirm(d):
+    """Returns (status, body). 501 {source: none} when EASYSLIP_API_KEY is unset."""
+    key = env_value("EASYSLIP_API_KEY")
+    if not key:
+        return 501, {"source": "none"}
+    payload = d.get("payload")
+    if not isinstance(payload, str) or not 1 <= len(payload) <= 128:
+        return 400, {"source": "easyslip", "found": False, "reason": "invalid payload"}
+    amount = d.get("amount")
+    amount = amount if isinstance(amount, (int, float)) and not isinstance(amount, bool) else None
+    body = {"payload": payload, "checkDuplicate": True}
+    if amount is not None:
+        body["matchAmount"] = amount
+    base = (env_value("EASYSLIP_BASE") or "https://api.easyslip.com/v2").rstrip("/")
+    req = urllib.request.Request(base + "/verify/bank", json.dumps(body).encode(), {
+        "Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    blank = {"source": "easyslip", "found": False, "amount": None, "amountMatches": None, "duplicate": False,
+             "date": None, "senderName": None, "senderBank": None, "receiverName": None,
+             "receiverAccountMasked": None, "receiverBank": None, "ref": None, "pending": False}
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            res = json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            code = (json.load(e).get("error") or {}).get("code")
+        except Exception:
+            code = None
+        out = dict(blank)
+        if code == "SLIP_PENDING":
+            out.update(pending=True, reason="pending")
+        elif code == "SLIP_NOT_FOUND":
+            out["reason"] = "not found"
+        elif code == "VALIDATION_ERROR" or e.code == 400:
+            out["reason"] = "invalid payload"
+        elif e.code in (401, 402, 403, 429):
+            out["reason"] = "quota"
+        else:
+            out["reason"] = "unavailable"
+        return 200, out
+    except Exception:
+        return 200, dict(blank, reason="unavailable")
+    data = res.get("data") or {}
+    raw = data.get("rawSlip") or {}
+    paid = data.get("amountInSlip")
+    if paid is None:
+        paid = (raw.get("amount") or {}).get("amount")
+    matches = data.get("isAmountMatched")
+    if matches is None and amount is not None and isinstance(paid, (int, float)):
+        matches = abs(paid - amount) <= 0.004
+    snd, rcv = raw.get("sender") or {}, raw.get("receiver") or {}
+    return 200, dict(blank, found=bool(res.get("success")), amount=paid, amountMatches=matches,
+                     duplicate=bool(data.get("isDuplicate")), date=raw.get("date"),
+                     senderName=_name(snd.get("account")), senderBank=_bank(snd.get("bank")),
+                     receiverName=_name(rcv.get("account")),
+                     receiverAccountMasked=((rcv.get("account") or {}).get("bank") or {}).get("account"),
+                     receiverBank=_bank(rcv.get("bank")), ref=raw.get("transRef"))
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=os.path.join(ROOT, "ui"), **k)
@@ -112,6 +203,12 @@ class H(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        if self.path == "/api/confirm":
+            try:
+                d = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))))
+                return self.send_json(*confirm(d if isinstance(d, dict) else {}))
+            except Exception as e:
+                return self.send_json(400, {"error": str(e)})
         if self.path != "/api/read":
             return self.send_json(404, {"error": "Not found"})
         if not api_key():

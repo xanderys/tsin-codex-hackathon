@@ -1,17 +1,54 @@
-// Bank lookup. Demo implementation: confirms references listed in demo-bank.json.
-// Replace with a real lookup of the same signature. Resolves { confirmed, reason?, amount? }.
+// Bank lookup. Resolves { confirmed, reason?, amount?, source, ... }.
+// With a slip payload it asks /api/confirm (EasySlip, live when EASYSLIP_API_KEY is set on the server).
+// On 501, a network failure or no server it falls back to the demo bank (demo-bank.json).
+// Green on a real slip is only ever EasySlip's answer. Once EasySlip is reached, its failures never fall back.
 (function (root) {
-  function confirmSlip(q) {
+  var source = "demo";
+
+  function demo(q) {
     return fetch("demo-bank.json", { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("Bank lookup unavailable");
       return r.json();
     }).then(function (list) {
+      source = "demo";
       var hit = list.filter(function (x) { return x.bank === q.bank && x.ref === q.ref; })[0];
-      if (!hit) return { confirmed: false, reason: "unknown" };
-      if (q.amount != null && Math.abs(hit.amount - q.amount) > 0.004) return { confirmed: false, reason: "amount", amount: hit.amount };
-      return { confirmed: true, amount: hit.amount };
+      if (!hit) return { source: "demo", confirmed: false, reason: "unknown" };
+      if (q.amount != null && Math.abs(hit.amount - q.amount) > 0.004) return { source: "demo", confirmed: false, reason: "amount", amount: hit.amount };
+      return { source: "demo", confirmed: true, amount: hit.amount, senderName: hit.sender || null, date: hit.time || null, duplicate: false, pending: false };
     });
   }
+
+  function live(q, b) {
+    source = "easyslip";
+    var out = {
+      source: "easyslip", amount: b.amount, receiverName: b.receiverName || null, senderName: b.senderName || null,
+      date: b.date || null, duplicate: !!b.duplicate, pending: !!b.pending
+    };
+    if (!b.found) { out.confirmed = false; out.reason = b.pending ? "pending" : (b.reason || "unknown"); return out; }
+    if (b.duplicate) { out.confirmed = false; out.reason = "duplicate"; return out; }
+    if (b.amountMatches === false || (q.amount != null && b.amount != null && Math.abs(b.amount - q.amount) > 0.004)) {
+      out.confirmed = false; out.reason = "amount"; return out;
+    }
+    out.confirmed = true;
+    return out;
+  }
+
+  function confirmSlip(q) {
+    if (!q.payload || typeof fetch !== "function") return demo(q);
+    return fetch("/api/confirm", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ payload: q.payload, amount: q.amount })
+    }).then(function (r) {
+      if (r.status === 501 || r.status === 404 || r.status === 405) return demo(q);
+      return r.json().then(function (b) {
+        if (!b || b.source !== "easyslip") return demo(q);
+        if (r.status === 400) return { source: "easyslip", confirmed: false, reason: "invalid payload" };
+        return live(q, b);
+      });
+    }, function () { return demo(q); });
+  }
+
   confirmSlip.demo = true;
   root.confirmSlip = confirmSlip;
+  root.Bank = { source: function () { return source; } };
 })(this);

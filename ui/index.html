@@ -23,7 +23,7 @@
     <div class="cards" id="cards"></div>
     <div id="upcoming" class="list"></div>
     <div class="panel glass">
-      <div class="panel-head"><h2>Menu</h2><a class="pill-act" href="charge.html">Charge</a></div>
+      <div class="panel-head"><h2>Menu</h2></div>
       <div id="menu-rows"></div>
     </div>
   </section>
@@ -61,33 +61,38 @@
     </div>
   </section>
 
-  <!-- VERIFY: scan a transfer slip -->
+  <!-- VERIFY: live viewfinder; a slip in view is checked by itself -->
   <section class="page" id="verify" data-page="verify" hidden>
-    <h1>Verify <span class="tag later" id="demo-badge" hidden>demo bank</span></h1>
-    <div class="detail-acts">
-      <button class="primary" id="sale-start" type="button" style="flex:1">Snap a sale</button>
-      <input id="sale-photo" type="file" accept="image/*" capture="environment" hidden>
+    <div class="vf" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="vf-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <span class="tag later vf-badge" id="demo-badge" hidden>demo bank</span>
+      <p class="vf-note" id="scan-note"></p>
+      <div class="vf-tools">
+        <div class="panel glass" id="slip-only" hidden>
+          <div class="panel-head"><h2>Check a slip only</h2></div>
+          <label class="qa-amt"><span>฿</span><input id="expect" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Expected amount" style="font-size:44px;min-height:76px"></label>
+          <div class="detail-acts" style="margin-top:10px"><label class="pill-act" for="scan-photo" style="flex:1;text-align:center">Choose a photo</label></div>
+          <div class="panel-head" style="margin-top:14px"><h2>Your PromptPay name</h2></div>
+          <input id="me-name" type="text" autocomplete="off" placeholder="As shown on slips" aria-label="Your PromptPay name" style="width:100%">
+        </div>
+        <div class="detail-acts">
+          <button class="pill-act" id="slip-only-toggle" type="button" style="flex:1">Check a slip only</button>
+          <label class="pill-act" for="sale-photo" style="flex:1;text-align:center">Choose a photo</label>
+        </div>
+        <input id="sale-photo" type="file" accept="image/*" hidden>
+        <input id="scan-photo" type="file" accept="image/*" hidden>
+      </div>
+      <div class="live-verdict" id="live-verdict" hidden role="alertdialog" aria-live="assertive">
+        <p class="lv-amt" id="lv-amt"></p>
+        <h1 class="lv-title" id="lv-title"></h1>
+        <p class="lv-sub" id="lv-sub"></p>
+        <dl class="detail-rows lv-rows" id="lv-checks"></dl>
+        <div id="lv-read"></div>
+        <select id="lv-item" aria-label="Item" hidden></select>
+        <p class="lv-extra" id="lv-demo" hidden>demo bank</p>
+      </div>
     </div>
-    <p class="bar-note bad" id="sale-note"></p>
-    <div class="panel glass" id="sale-review" hidden>
-      <div class="panel-head"><h2>Sale</h2></div>
-      <select id="sale-item" aria-label="Item" style="width:100%"></select>
-      <dl class="detail-rows" id="sale-rows" style="margin:12px 0"></dl>
-      <div class="detail-acts"><button class="primary" id="sale-save" type="button" style="flex:1">Save</button><button class="pill-act" id="sale-cancel" type="button">Cancel</button></div>
-    </div>
-    <div class="panel glass">
-      <div class="panel-head"><h2>Check a slip only</h2></div>
-      <label class="qa-amt"><span>฿</span><input id="expect" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Expected amount" style="font-size:44px;min-height:76px"></label>
-    </div>
-    <div class="panel glass" id="cam" hidden>
-      <video id="video" playsinline muted style="width:100%;border-radius:var(--rs);display:block"></video>
-    </div>
-    <div class="detail-acts" style="margin-top:10px">
-      <button class="pill-act" id="scan-start" type="button" style="flex:1">Scan slip</button>
-      <label class="pill-act" for="scan-photo">Choose a photo</label>
-      <input id="scan-photo" type="file" accept="image/*" hidden>
-    </div>
-    <p class="bar-note bad" id="scan-note"></p>
   </section>
 
   <!-- LEDGER: standing record of every checked payment -->
