@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Income record</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="fin.css">
 <style>
 .chart{display:block;width:100%;height:90px;margin-top:14px}
@@ -194,7 +195,7 @@
   $('net').textContent=baht(c.net); $('net').className=c.net<0?'bad':'pos';
 
   $('minRule').textContent=meets?order.length+' of '+order.length+' months':'Below minimum';
-  $('months').innerHTML=order.map(function(k){return bar(MONTHS[+k.slice(5)-1],months[k].v/maxM,baht(months[k].v)+' <span class="hbar-lab">'+months[k].n+' sales</span>');}).join('');
+  $('months').innerHTML=order.map(function(k){return bar(MONTHS[+k.slice(5)-1],months[k].v/maxM,baht(months[k].v)+' <span class="hbar-lab">'+months[k].n+(months[k].n===1?' sale':' sales')+'</span>');}).join('');
 
   $('steady').textContent=Math.round(c.steadiness*100)+'%';
   $('best').textContent=baht(c.best.v); $('worst').textContent=baht(c.worst.v);
@@ -224,7 +225,7 @@
   var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
 
   var RULES={
-    state:{name:'1.5 times an average month',note:'Capped at ฿50,000. One state bank scheme in 2026 used this rule.',f:function(m){return Math.min(50000,1.5*m)}},
+    state:{name:'1.5 x a month',note:'Capped at ฿50,000. One state bank scheme in 2026 used this rule.',f:function(m){return Math.min(50000,1.5*m)}},
     digital:{name:'Small first loan',note:'Capped at ฿20,000, the limit for a digital personal loan.',f:function(m){return Math.min(20000,m)}}
   };
   var cur='state';

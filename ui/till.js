@@ -122,7 +122,7 @@
   }
   function itemsLine(items) { return items.map(function (i) { return (i.qty > 1 ? i.qty + " " : "") + i.name; }).join(", "); }
   function mode(m) { $("pay-qr-box").hidden = $("pay-qr-acts").hidden = m !== "qr"; $("pay-cash").hidden = m !== "cash"; $("pay-change").hidden = m !== "change"; }
-  function openSheet() { sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add("in"); }); }
+  function openSheet() { if (toast) toast.classList.remove("in"); sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add("in"); }); }
   function closeSheet() { sheet.classList.remove("in"); setTimeout(function () { sheet.hidden = true; }, 250); current = null; }
 
   function openQr(id) {
@@ -256,6 +256,14 @@
   listObs.observe($("l-list"), { childList: true });
   closeObs.observe($("close-day"), { childList: true });
 
+  // A renamed dish keeps its place in the order being built and in unpaid orders.
+  window.addEventListener("menu-rename", function (e) {
+    var a = e.detail.from, b = e.detail.to;
+    if (cart[a]) { cart[b] = (cart[b] || 0) + cart[a]; delete cart[a]; }
+    var l = Orders.all();
+    l.forEach(function (o) { if (o.status === "open") o.items.forEach(function (i) { if (i.name === a) i.name = b; }); });
+    Orders.set(l); draw();
+  });
   window.addEventListener("hashchange", function () { draw(); });
   setInterval(function () { if (document.body.dataset.page === "till" && Orders.open().length) draw(); }, 30000);
   draw(); refreshLedger();

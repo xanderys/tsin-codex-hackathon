@@ -26,8 +26,9 @@
   var box = document.getElementById("menu-rows");
   if (!box) return;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var draft = null;
   function draw() {
-    var m = Menu.get();
+    var m = Menu.get().concat(draft ? [draft] : []);
     box.innerHTML = m.map(function (x, i) {
       return '<div class="detail-acts" style="flex-wrap:nowrap;margin-bottom:8px"><input data-i="' + i + '" data-f="name" type="text" value="' + esc(x.name) + '" placeholder="Item" aria-label="Item name" style="flex:1;min-width:0" autocomplete="off">' +
         '<label class="px">฿<input data-i="' + i + '" data-f="price" type="text" inputmode="decimal" value="' + esc(x.price || "") + '" placeholder="0" aria-label="Price" autocomplete="off"></label>' +
@@ -36,18 +37,26 @@
   }
   box.addEventListener("click", function (e) {
     var b = e.target.closest("[data-del]"); if (!b) return;
-    var m = Menu.get(); m.splice(Number(b.getAttribute("data-del")), 1); Menu.set(m); draw();
+    var di = Number(b.getAttribute("data-del")), m = Menu.get();
+    if (di >= m.length) draft = null; else { m.splice(di, 1); Menu.set(m); }
+    draw();
   });
   var add = document.getElementById("menu-add");
   if (add) add.addEventListener("click", function () {
-    var m = Menu.get(); m.push({ name: "", price: 0 }); Menu.set(m); draw();
-    box.querySelector('[data-i="' + (m.length - 1) + '"][data-f="name"]').focus();
+    draft = draft || { name: "", price: 0 }; draw();
+    box.querySelector('[data-i="' + Menu.get().length + '"][data-f="name"]').focus();
   });
   box.addEventListener("change", function (e) {
     var i = e.target.getAttribute("data-i"); if (i === null) return;
     var m = Menu.get(), f = e.target.getAttribute("data-f");
+    if (draft && Number(i) >= m.length) {
+      if (f === "price") { var dp = parseFloat(e.target.value.replace(/,/g, "")); if (dp > 0) draft.price = dp; else e.target.value = ""; }
+      else draft.name = e.target.value.trim();
+      if (draft.name && draft.price > 0) { m.push(draft); Menu.set(m); draft = null; draw(); }
+      return;
+    }
     if (f === "price") { var p = parseFloat(e.target.value.replace(/,/g, "")); if (!(p > 0)) { e.target.value = m[i].price || ""; return; } m[i].price = p; }
-    else { var n = e.target.value.trim(); if (!n) { e.target.value = m[i].name; return; } m[i].name = n; }
+    else { var n = e.target.value.trim(); if (!n) { e.target.value = m[i].name; return; } var was = m[i].name; m[i].name = n; if (was !== n) window.dispatchEvent(new CustomEvent("menu-rename", { detail: { from: was, to: n } })); }
     Menu.set(m);
   });
   draw();

@@ -93,7 +93,7 @@
   css.textContent = ".vf-frame{mix-blend-mode:difference}.vf-badge,.vf-note{background:rgba(0,0,0,.72);color:#fff}.vf-note{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:var(--rs);top:calc(42% + 190px)}" +
     ".vf-tools .pill-act{background:#1c1c1e;color:#fff;min-height:48px}.live-verdict{overflow:auto;-webkit-overflow-scrolling:touch}.live-verdict.wait{background:#1c1c1e;color:#fff}" +
     ".live-verdict .lv-title{font-size:48px;letter-spacing:-.02em}.live-verdict .lv-sub{font-size:20px;font-weight:600}.lv-extra{font-size:20px;font-weight:600}" +
-    ".live-verdict{justify-content:safe center}.live-verdict .lv-rows div{font-size:18px;font-weight:600;min-height:44px;align-items:baseline}.live-verdict .lv-rows dd{white-space:nowrap;flex:none}.live-verdict .lv-label{opacity:1;font-size:13px}#lv-item{min-height:48px;font-size:17px}";
+    "body.verdict-on::after{display:none}.live-verdict{justify-content:safe center}.live-verdict .lv-rows div{font-size:18px;font-weight:600;min-height:44px;align-items:baseline}.live-verdict .lv-rows dd{white-space:nowrap;flex:none}.live-verdict .lv-label{opacity:1;font-size:13px}#lv-item{min-height:48px;font-size:17px}";
   document.head.appendChild(css);
   $("lv-title").after($("lv-demo"));
   var hint = 0, seenAt = 0;
@@ -265,6 +265,7 @@
       it.value = s.sale.itemName || "";
     } else it.hidden = true;
     $("lv-demo").textContent = v.extra; $("lv-demo").hidden = !v.extra;
+    document.body.classList.add("verdict-on");
     if (el.hidden) { el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); window.verdictAt = performance.now(); }
     window.lastVerdict = { kind: v.kind, title: v.title, sub: v.sub, final: v.final };
     if (v.final && !s.saved) save(s, v);
@@ -276,7 +277,7 @@
     var el = $("live-verdict"); el.classList.remove("in");
     if (shown) { done[shown.text] = inView[shown.text] = Date.now(); }
     shown = null;
-    setTimeout(function () { el.hidden = true; busy = false; if (stream) hintOn(); }, 150);
+    setTimeout(function () { el.hidden = true; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
   $("lv-item").addEventListener("change", function () {
@@ -390,7 +391,8 @@
       return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
     });
     var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["Sales", String(sales.length)], ["Checked by demo bank", baht(inc)], ["Income not confirmed", baht(unc)], ["Costs", baht(out)], ["Net", baht(inc - out)], ["Top items", top.length ? top.map(function (n) { return esc(n) + " " + tally[n]; }).join(", ") : "None"]];
+    var rows = [["Sales", String(sales.length)], ["Checked by demo bank", baht(inc)], ["Income not confirmed", baht(unc)], ["Costs", baht(out)], ["Net", baht(inc - out)]];
+    if (top.length) { rows.push(["Top items", ""]); top.forEach(function (n) { rows.push([esc(n), "x" + tally[n]]); }); } else rows.push(["Top items", "None"]);
     box.innerHTML = '<div class="panel-head"><h2>Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>" +
       '<div class="panel-head" style="margin-top:16px"><h2>Exceptions</h2><span>' + ex.length + "</span></div>" +
       (ex.length ? '<div class="group glass">' + ex.map(function (e) {
@@ -399,7 +401,7 @@
           '<div class="a"><button class="pill-act" data-keep="' + e.id + '" type="button">Keep</button> <button class="pill-act" data-drop="' + e.id + '" type="button">Remove</button></div></div></div>';
       }).join("") + "</div>" : '<p class="empty">None</p>');
   }
-  $("l-close").addEventListener("click", function () { var b = $("close-day"); b.hidden = !b.hidden; if (!b.hidden) renderClose(); });
+  $("l-close").addEventListener("click", function () { var b = $("close-day"); b.hidden = !b.hidden; if (!b.hidden) { renderClose(); b.scrollIntoView({ block: "start" }); } });
   $("close-day").addEventListener("click", function (e) {
     var k = e.target.getAttribute("data-keep"), d = e.target.getAttribute("data-drop");
     if (k) Sales.put(k, { reviewed: true }); else if (d) Sales.put(d, { removed: true }); else return;
