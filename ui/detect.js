@@ -1,7 +1,8 @@
-// Slip recogniser for the camera: finds the slip code, classifies it, finds the slip outline and locks once it is steady and sharp.
+// Slip recogniser for the camera: finds the slip code, classifies it, finds the slip outline and locks after 3 matching reads.
 // window.SlipDetect.create({ video, onUpdate }) and SlipDetect.fromImage(img). Needs slip.js and qr.js; jsQR when BarcodeDetector is missing.
 (function (root) {
-  var DECODE_MS = 75, EDGE_MS = 125, LOCK_S = 0.4, HOLD_MS = 350, MIN_QR = 90, DECODE_MAX = 960, EDGE_MAX = 480;
+  var DECODE_MS = 75, EDGE_MS = 125, HOLD_MS = 350, MIN_QR = 40, EDGE_MAX = 480;
+  var LOCK_HITS = 3, LOCK_WINDOW_MS = 1500, SLIPLIKE_MS = 1200;
   var BLUR_MIN = 0.012, STEP_T = 18, SIDE_MIN = 0.6;
   // Slip sides in code widths from the code's top-left corner, used when an edge is not found (K PLUS proportions, widened).
   var FALLBACK = { l: -2.9, t: -3.4, r: 1.3, b: 1.35 };
@@ -24,35 +25,60 @@
   }
 
   // Decodes one QR from a canvas. Resolves { text, corners:[TL,TR,BR,BL] in canvas px } or null.
-  function decode(c, cx) {
+  // opt.inv: also try inverted. jsQR retries each canvas blurred (kills screen moire) and contrast-stretched.
+  function decode(c, cx, opt) {
+    opt = opt || {};
     if (native) return native.detect(c).then(function (a) {
       if (!a.length) return null;
       var b = a[0], p = b.cornerPoints;
       return p && p.length === 4 ? { text: b.rawValue, corners: p.map(function (q) { return { x: q.x, y: q.y }; }) } : null;
-    }).catch(function () { return jsqr(c, cx); });
-    return worker ? viaWorker(c, cx) : Promise.resolve(jsqr(c, cx));
+    }).catch(function () { return jsqrPass(cx.getImageData(0, 0, c.width, c.height), opt.inv); });
+    return worker ? viaWorker(c, cx, opt.inv) : Promise.resolve(jsqrPass(cx.getImageData(0, 0, c.width, c.height), opt.inv));
+  }
+
+  // Runs in the worker and, as a fallback, on the main thread.
+  function jsqrPass(img, inv) {
+    var w = img.width, h = img.height, px = img.data, n = w * h, out = null;
+    function attempt(a, both) {
+      try {
+        var q = jsQR(a, w, h, { inversionAttempts: both ? "attemptBoth" : "dontInvert" });
+        if (q && q.data) { var L = q.location; out = { text: q.data, corners: [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner].map(function (p) { return { x: p.x, y: p.y }; }) }; }
+      } catch (e) { out = null; }
+      return out;
+    }
+    if (typeof jsQR === "undefined") return null;
+    if (attempt(px, false)) return out;
+    var g = new Uint8Array(n), b = new Uint8Array(n), i, x, y;
+    for (i = 0; i < n; i++) g[i] = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8;
+    // One 3x3 box blur.
+    for (var pass = 0; pass < 1; pass++) {
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var x0 = x > 0 ? x - 1 : x, x1 = x < w - 1 ? x + 1 : x, y0 = y > 0 ? y - 1 : y, y1 = y < h - 1 ? y + 1 : y, r0 = y0 * w, r1 = y * w, r2 = y1 * w;
+        b[r1 + x] = (g[r0 + x0] + g[r0 + x] + g[r0 + x1] + g[r1 + x0] + g[r1 + x] + g[r1 + x1] + g[r2 + x0] + g[r2 + x] + g[r2 + x1]) / 9;
+      }
+      var t = g; g = b; b = t;
+    }
+    var hist = new Uint32Array(256), lo = 0, hi = 255, acc = 0;
+    for (i = 0; i < n; i++) hist[g[i]]++;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.02) { lo = i; break; } }
+    for (acc = 0, i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= n * 0.02) { hi = i; break; } }
+    var k = 255 / Math.max(16, hi - lo), o = new Uint8ClampedArray(n * 4);
+    for (i = 0; i < n; i++) { var v = (g[i] - lo) * k; o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v; o[i * 4 + 3] = 255; }
+    return attempt(o, inv);
   }
 
   // jsQR in a worker so the main thread only copies pixels. Falls back to the main thread when a worker cannot start.
   var worker = null, wq = [], base = typeof document !== "undefined" && document.currentScript && document.currentScript.src;
   if (!native && base && root.Worker && root.Blob) try {
-    var code = "importScripts(" + JSON.stringify(new URL("vendor/jsQR.js", base).href) + ");onmessage=function(e){var d=e.data,q=null;" +
-      "try{q=jsQR(new Uint8ClampedArray(d.b),d.w,d.h,{inversionAttempts:'dontInvert'});}catch(x){}var L=q&&q.location;" +
-      "postMessage(q&&q.data?{text:q.data,corners:[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner]}:null);};";
+    var code = "importScripts(" + JSON.stringify(new URL("vendor/jsQR.js", base).href) + ");var jsqrPass=" + jsqrPass.toString() +
+      ";onmessage=function(e){var d=e.data;postMessage(jsqrPass({width:d.w,height:d.h,data:new Uint8ClampedArray(d.b)},d.inv));};";
     worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
     worker.onmessage = function (e) { var f = wq.shift(); if (f) f(e.data); };
     worker.onerror = function () { worker = null; while (wq.length) wq.shift()(null); };
   } catch (e) { worker = null; }
-  function viaWorker(c, cx) {
+  function viaWorker(c, cx, inv) {
     var d = cx.getImageData(0, 0, c.width, c.height);
-    return new Promise(function (res) { wq.push(res); worker.postMessage({ b: d.data.buffer, w: c.width, h: c.height }, [d.data.buffer]); });
-  }
-  function jsqr(c, cx) {
-    if (!root.jsQR) return null;
-    var q = root.jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
-    if (!q || !q.data) return null;
-    var L = q.location;
-    return { text: q.data, corners: [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner].map(function (p) { return { x: p.x, y: p.y }; }) };
+    return new Promise(function (res) { wq.push(res); worker.postMessage({ b: d.data.buffer, w: c.width, h: c.height, inv: !!inv }, [d.data.buffer]); });
   }
 
   // Unit square to quad homography (Heckbert). Returns f(u,v) -> {x,y}.
@@ -162,13 +188,15 @@
 
   function inside(q, w, h) { for (var i = 0; i < 4; i++) if (q[i].x < 1 || q[i].y < 1 || q[i].x > w - 1 || q[i].y > h - 1) return false; return true; }
 
+  // Reason shown while tracking. Only a code too small to trust or touching the frame edge blocks the lock.
   function gates(z, qr, quad, cut, src) {
-    if (qrWidth(qr) < MIN_QR) return "too-far";
-    if (cut || !inside(quad, z.w, z.h)) return "cut-off";
+    if (qrWidth(qr) < MIN_QR) return { reason: "too-far", block: true };
+    if (!inside(qr, z.w, z.h) || qr.some(function (p) { return p.x < 3 || p.y < 3 || p.x > z.w - 3 || p.y > z.h - 3; })) return { reason: "cut-off", block: true };
+    if (cut || !inside(quad, z.w, z.h)) return { reason: "cut-off", block: false };
     var q = quality(src, qr);
-    if (q.glare) return "glare";
-    if (q.sharp < BLUR_MIN) return "too-blurred";
-    return null;
+    if (q.glare) return { reason: "glare", block: false };
+    if (q.sharp < BLUR_MIN) return { reason: "too-blurred", block: false };
+    return { reason: null, block: false };
   }
 
   function state(phase, o) {
@@ -190,25 +218,114 @@
     return { sides: s, quad: quad, cut: f ? f.cut : false, found: f ? f.found : null };
   }
 
+  // Largest bright, roughly rectangular, portrait-ish region (a slip or a phone screen). Quad in source px or null.
+  function brightRect(G) {
+    var s = Math.max(1, Math.ceil(G.w / 120)), w = Math.floor(G.w / s), h = Math.floor(G.h / s), n = w * h, a = new Uint8Array(n), hist = new Uint32Array(256), i, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var sum = 0; for (var yy = 0; yy < s; yy++) for (var xx = 0; xx < s; xx++) sum += G.g[(y * s + yy) * G.w + x * s + xx];
+      a[y * w + x] = sum / (s * s); hist[a[y * w + x]]++;
+    }
+    // Otsu threshold.
+    var tot = 0, sumB = 0, wB = 0, best = 0, thr = 128;
+    for (i = 0; i < 256; i++) tot += i * hist[i];
+    for (i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue; var wF = n - wB; if (!wF) break;
+      sumB += i * hist[i]; var mB = sumB / wB, mF = (tot - sumB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > best) { best = v; thr = i; }
+    }
+    if (thr < 60) return null;
+    var lab = new Int32Array(n), q = new Int32Array(n), top = null, topA = 0, id = 0;
+    for (i = 0; i < n; i++) {
+      if (lab[i] || a[i] <= thr) continue;
+      id++; var head = 0, tail = 0, area = 0, e = { s: 1e9, d: -1e9, p: 1e9, m: -1e9 }; q[tail++] = i; lab[i] = id;
+      while (head < tail) {
+        var k = q[head++], kx = k % w, ky = (k / w) | 0; area++;
+        if (kx + ky < e.s) { e.s = kx + ky; e.S = k; } if (kx + ky > e.d) { e.d = kx + ky; e.D = k; }
+        if (kx - ky < e.p) { e.p = kx - ky; e.P = k; } if (kx - ky > e.m) { e.m = kx - ky; e.M = k; }
+        if (kx > 0 && !lab[k - 1] && a[k - 1] > thr) { lab[k - 1] = id; q[tail++] = k - 1; }
+        if (kx < w - 1 && !lab[k + 1] && a[k + 1] > thr) { lab[k + 1] = id; q[tail++] = k + 1; }
+        if (ky > 0 && !lab[k - w] && a[k - w] > thr) { lab[k - w] = id; q[tail++] = k - w; }
+        if (ky < h - 1 && !lab[k + w] && a[k + w] > thr) { lab[k + w] = id; q[tail++] = k + w; }
+      }
+      if (area > topA) { topA = area; top = e; }
+    }
+    if (!top || topA < n * 0.05 || topA > n * 0.92) return null;
+    var pt = function (k) { return { x: (k % w + 0.5) * s / G.k, y: (((k / w) | 0) + 0.5) * s / G.k }; };
+    var quad = [pt(top.S), pt(top.M), pt(top.D), pt(top.P)];
+    var qa = Math.abs((quad[0].x * quad[1].y - quad[1].x * quad[0].y) + (quad[1].x * quad[2].y - quad[2].x * quad[1].y) + (quad[2].x * quad[3].y - quad[3].x * quad[2].y) + (quad[3].x * quad[0].y - quad[0].x * quad[3].y)) / 2;
+    var areaPx = topA * (s / G.k) * (s / G.k), qw = (dist(quad[0], quad[1]) + dist(quad[3], quad[2])) / 2, qh = (dist(quad[0], quad[3]) + dist(quad[1], quad[2])) / 2;
+    if (!qa || areaPx / qa < 0.72 || qh / qw < 0.85 || qh / qw > 2.6) return null;
+    return quad;
+  }
+
+  function bbox(q) {
+    var xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; });
+    return { x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), w: Math.max.apply(null, xs) - Math.min.apply(null, xs), h: Math.max.apply(null, ys) - Math.min.apply(null, ys) };
+  }
+
+  // Region of the source drawn at a scale into a canvas, decoded, corners mapped back to source px.
+  function region(src, z, c, cx, x0, y0, w, h, k, opt) {
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); w = Math.min(z.w - x0, Math.ceil(w)); h = Math.min(z.h - y0, Math.ceil(h));
+    if (w < 16 || h < 16) return Promise.resolve(null);
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+    if (native && opt && opt.soft && "filter" in cx) cx.filter = "blur(1px) contrast(1.5)";
+    cx.drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height);
+    if ("filter" in cx) cx.filter = "none";
+    return decode(c, cx, opt).then(function (r) {
+      if (r) r.corners = r.corners.map(function (p) { return { x: x0 + p.x / k, y: y0 + p.y / k }; });
+      return r;
+    });
+  }
+
+  // Native-resolution tiles: half the frame each, on a 3x3 grid.
+  // Tiles a third of the frame each on a 3x3 grid, centre first, enlarged up to 2x.
+  var TILES = [[1 / 3, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 1 / 3], [0, 1 / 3], [1 / 3, 0], [2 / 3, 2 / 3], [0, 2 / 3], [2 / 3, 0], [0, 0]];
+  // Windows of the bright region (left, top as fractions; 0.6 by 0.45 of it), lower right first, where K PLUS puts the code.
+  var RECT_WIN = [[0.4, 0.55], [0, 0.55], [0.4, 0.3], [0, 0.3], [0.2, 0.55], [0.2, 0]];
+  function tile(src, z, c, cx, i, opt) {
+    var t = TILES[i % TILES.length], w = z.w * 0.4, h = z.h * 0.4, k = Math.max(1, Math.min(2, 1280 / w));
+    return region(src, z, c, cx, z.w * t[0] * 0.9, z.h * t[1] * 0.9, w, h, k, opt);
+  }
+
   function fromImage(img) {
-    var z = srcSize(img), k = Math.min(1, 1600 / Math.max(z.w, z.h)), c = canvas(Math.round(z.w * k), Math.round(z.h * k)), cx = ctx2(c);
-    cx.drawImage(img, 0, 0, c.width, c.height);
-    return decode(c, cx).then(function (r) {
+    var z = srcSize(img), k = Math.min(1, 1600 / Math.max(z.w, z.h)), c = canvas(), cx = ctx2(c), i = 0;
+    function next(r) {
+      if (r || i >= TILES.length) return r;
+      return tile(img, z, c, cx, i++, { inv: true, soft: true }).then(next);
+    }
+    return region(img, z, c, cx, 0, 0, z.w, z.h, k).then(next).then(function (r) {
       if (!r) return state("searching", { reason: "no-code" });
-      var qr = r.corners.map(function (p) { return { x: p.x / k, y: p.y / k }; }), cl = classify(r.text);
+      var qr = r.corners, cl = classify(r.text);
       if (cl.kind !== "slip") return state("searching", { qr: qr, reason: cl.kind });
       var gc = canvas(), G = grey(img, gc, ctx2(gc)), o = outline(img, z, qr, G);
-      var why = gates(z, qr, o.quad, o.cut, img);
+      var g = gates(z, qr, o.quad, o.cut, img);
       var full = canvas(z.w, z.h); full.getContext("2d").drawImage(img, 0, 0);
-      return state(why ? "tracking" : "locked", { quad: o.quad, qr: qr, stable: why ? 0 : 1, reason: why, payload: r.text, slip: cl.slip, frame: why ? null : full });
+      return state(g.block ? "tracking" : "locked", { quad: o.quad, qr: qr, stable: g.block ? 0 : 1, reason: g.reason, payload: r.text, slip: cl.slip, frame: g.block ? null : full });
     });
+  }
+
+  // Asks the camera for its highest resolution and continuous focus. Failures are ignored.
+  function raiseCamera(video) {
+    try {
+      var s = video.srcObject, t = s && s.getVideoTracks && s.getVideoTracks()[0];
+      if (!t || !t.getCapabilities) return;
+      var cap = t.getCapabilities(), c = {}, sizes = [[3840, 2160], [2560, 1440], [1920, 1080]];
+      if (cap.width && cap.height) for (var i = 0; i < sizes.length; i++) {
+        var a = sizes[i], fits = (cap.width.max >= a[0] && cap.height.max >= a[1]) || (cap.width.max >= a[1] && cap.height.max >= a[0]);
+        if (fits) { var land = cap.width.max >= cap.height.max; c.width = { ideal: land ? a[0] : a[1] }; c.height = { ideal: land ? a[1] : a[0] }; break; }
+      }
+      if (cap.focusMode && cap.focusMode.indexOf("continuous") >= 0) c.advanced = [{ focusMode: "continuous" }];
+      if (c.width || c.advanced) t.applyConstraints(c).catch(function () {});
+    } catch (e) { /* ignored */ }
   }
 
   function create(opts) {
     var video = opts.video, onUpdate = opts.onUpdate || function () {};
-    var dc = canvas(), dcx = ctx2(dc), rc = canvas(), rcx = ctx2(rc), gc = canvas(), gcx = ctx2(gc);
+    var rc = canvas(), rcx = ctx2(rc), gc = canvas(), gcx = ctx2(gc);
     var running = false, busy = false, lastDecode = 0, lastEdge = 0, handle = null, useVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-    var track = null, smooth = null, stable = 0, lastT = 0, locked = null, sides = null, cls = null, lastCut = false, found = null, rawPrev = null;
+    var track = null, smooth = null, locked = null, sides = null, cls = null, lastCut = false, found = null, raised = null;
+    var hits = [], pass = 0, tileI = 0, rectI = 0, rect = null, rectSince = 0, slipFrame = null;
 
     function schedule() {
       if (!running) return;
@@ -216,30 +333,22 @@
     }
     function emit(s) { try { onUpdate(s); } catch (e) { if (root.console) console.error(e); } }
 
-    // Code read: around the last code first (cheaper and sharper), else the whole frame at most DECODE_MAX.
+    // One decode per pass. With a recent code: its neighbourhood enlarged so a module is 3 px or more. Otherwise a cycle of
+    // the whole frame, windows of the bright region enlarged 2x, and enlarged tiles. Small screen codes only read enlarged.
     function read(z) {
-      if (track && performance.now() - track.at < 1000) {
-        var b = track.qr, xs = b.map(function (p) { return p.x; }), ys = b.map(function (p) { return p.y; });
-        var cx0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, cy0 = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
-        var s = qrWidth(b) * 2.6, x0 = Math.max(0, cx0 - s / 2), y0 = Math.max(0, cy0 - s / 2), w = Math.min(z.w - x0, s), h = Math.min(z.h - y0, s);
-        var k = Math.min(1, (native ? 640 : 400) / Math.max(w, h));
-        rc.width = Math.max(1, Math.round(w * k)); rc.height = Math.max(1, Math.round(h * k));
-        rcx.drawImage(video, x0, y0, w, h, 0, 0, rc.width, rc.height);
-        return decode(rc, rcx).then(function (r) {
-          if (r) { r.corners = r.corners.map(function (p) { return { x: x0 + p.x / k, y: y0 + p.y / k }; }); return r; }
-          return whole(z);
-        });
+      var p = pass++, inv = p % 3 === 2;
+      if (track && performance.now() - track.at < 1200) {
+        // Enlarged, native, then reduced: a soft image reads better smaller.
+        var b = bbox(track.qr), qw = qrWidth(track.qr), side = Math.max(qw * 2.2, 120), k = [Math.max(1, Math.min(3, 200 / qw, 1000 / side)), 1, Math.max(0.4, Math.min(1, 90 / qw))][p % 3];
+        return region(video, z, rc, rcx, b.x + b.w / 2 - side / 2, b.y + b.h / 2 - side / 2, side, side, k, { inv: inv });
       }
-      return whole(z);
-    }
-    function whole(z) {
-      var k = Math.min(1, (native ? DECODE_MAX : 720) / Math.max(z.w, z.h));
-      dc.width = Math.round(z.w * k); dc.height = Math.round(z.h * k);
-      dcx.drawImage(video, 0, 0, dc.width, dc.height);
-      return decode(dc, dcx).then(function (r) {
-        if (r) r.corners = r.corners.map(function (p) { return { x: p.x / k, y: p.y / k }; });
-        return r;
-      });
+      var step = p % 4;
+      if (step === 0) return region(video, z, rc, rcx, 0, 0, z.w, z.h, Math.min(1, (native ? 960 : 800) / Math.max(z.w, z.h)), { inv: inv });
+      if ((step === 1 || step === 2) && rect) {
+        var r = bbox(rect), wdw = RECT_WIN[rectI++ % RECT_WIN.length], w = r.w * 0.6, h = r.h * 0.45;
+        return region(video, z, rc, rcx, r.x + r.w * wdw[0], r.y + r.h * wdw[1], w, h, Math.max(1, Math.min(2, 1000 / Math.max(w, h))), { inv: inv });
+      }
+      return tile(video, z, rc, rcx, tileI++, { inv: inv });
     }
 
     function tick() {
@@ -247,6 +356,7 @@
       schedule();
       var t = performance.now();
       if (busy || t - lastDecode < DECODE_MS || video.readyState < 2 || !video.videoWidth || locked) return;
+      if (raised !== video.srcObject) { raised = video.srcObject; raiseCamera(video); }
       lastDecode = t; busy = true;
       var z = srcSize(video);
       var p = read(z), sync = performance.now() - t;
@@ -257,45 +367,57 @@
       }, function () { busy = false; });
     }
 
+    // Bright region tracking for slips whose code will not read.
+    function watchRect(z, t, G) {
+      var q = brightRect(G), diag = Math.hypot(z.w, z.h);
+      if (!q) { rect = null; slipFrame = null; return; }
+      var moved = !rect || q.some(function (p, i) { return dist(p, rect[i]) > diag * 0.04; });
+      if (moved) { rectSince = t; slipFrame = null; }
+      rect = q;
+    }
+
     function step(r, z, t) {
-      var dt = lastT ? Math.min(0.25, (t - lastT) / 1000) : 0; lastT = t;
+      var G = null;
+      if (t - lastEdge >= EDGE_MS) { lastEdge = t; G = grey(video, gc, gcx); watchRect(z, t, G); }
       if (r) {
-        if (!track || track.text !== r.text) { cls = classify(r.text); sides = null; smooth = null; rawPrev = null; stable = 0; }
+        if (!track || track.text !== r.text) { cls = classify(r.text); sides = null; smooth = null; hits = []; }
         track = { text: r.text, qr: r.corners, at: t };
-      } else if (!track || t - track.at > HOLD_MS) {
-        track = null; smooth = null; stable = 0; sides = null; rawPrev = null;
+        hits.push(t); slipFrame = null; rectSince = t;
+      } else if (!track || t - track.at > HOLD_MS * 3) {
+        track = null; smooth = null; sides = null; hits = [];
+        if (rect && t - rectSince >= SLIPLIKE_MS) {
+          if (!slipFrame) { slipFrame = canvas(z.w, z.h); slipFrame.getContext("2d").drawImage(video, 0, 0); }
+          var st = state("tracking", { quad: rect, reason: "no-code", frame: slipFrame }); st.slipLike = true;
+          return emit(st);
+        }
         return emit(state("searching", { reason: "no-code" }));
       }
+      hits = hits.filter(function (h) { return t - h <= LOCK_WINDOW_MS; });
       var qr = track.qr;
-      if (cls.kind !== "slip") { stable = 0; return emit(state("searching", { qr: qr, reason: cls.kind })); }
-      var cut = false;
-      if (!sides || t - lastEdge >= EDGE_MS) {
-        lastEdge = t;
-        var o = outline(video, z, qr, grey(video, gc, gcx));
+      if (cls.kind !== "slip") return emit(state("searching", { qr: qr, reason: cls.kind }));
+      var cut = lastCut;
+      if (!sides || G) {
+        var o = outline(video, z, qr, G || grey(video, gc, gcx));
         // A side found before and missed now keeps its place, so the outline does not flicker.
         if (sides && found && o.found && !o.cut) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
         sides = o.sides; found = o.found; cut = lastCut = o.cut && !(found.l && found.t && found.r && found.b);
-      } else cut = lastCut;
+      }
       var quad = quadFrom(qr, sides);
       if (!(found && found.l && found.t && found.r && found.b)) quad = clampQuad(quad, z.w, z.h);
       // Exponential smoothing; snaps when the outline jumps.
-      var diag = Math.hypot(z.w, z.h), move = 0, jump = 0;
+      var diag = Math.hypot(z.w, z.h), jump = 0;
       if (smooth) {
-        for (var i = 0; i < 4; i++) { jump = Math.max(jump, dist(smooth[i], quad[i])); move = Math.max(move, rawPrev ? dist(rawPrev[i], qr[i]) : diag); }
-        rawPrev = qr;
+        for (var i = 0; i < 4; i++) jump = Math.max(jump, dist(smooth[i], quad[i]));
         if (jump > diag * 0.12) smooth = quad.slice();
-        else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.35, y: p.y + (quad[j].y - p.y) * 0.35 }; });
-      } else { smooth = quad.slice(); rawPrev = qr; }
-      var why = r ? gates(z, qr, quad, cut, video) : "no-code";
-      if (!why && move < diag * 0.008 && jump < diag * 0.05) stable = Math.min(1, stable + dt / LOCK_S);
-      else if (why || move > diag * 0.025) stable = 0;
-      else stable = Math.max(0, stable - dt / LOCK_S);
-      if (stable >= 1 && !why) {
+        else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.4, y: p.y + (quad[j].y - p.y) * 0.4 }; });
+      } else smooth = quad.slice();
+      var g = gates(z, qr, quad, cut, video), stable = Math.min(1, hits.length / LOCK_HITS);
+      if (r && hits.length >= LOCK_HITS && !g.block) {
         var full = canvas(z.w, z.h); full.getContext("2d").drawImage(video, 0, 0);
         locked = state("locked", { quad: smooth, qr: qr, stable: 1, payload: track.text, slip: cls.slip, frame: full });
         return emit(locked);
       }
-      emit(state("tracking", { quad: smooth, qr: qr, stable: stable, reason: why, payload: track.text, slip: cls.slip }));
+      emit(state("tracking", { quad: smooth, qr: qr, stable: stable, reason: g.reason, payload: track.text, slip: cls.slip }));
     }
 
     return {
@@ -305,9 +427,9 @@
         if (handle !== null) { if (useVFC && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(handle); else cancelAnimationFrame(handle); }
         handle = null;
       },
-      reset: function () { locked = null; track = null; smooth = null; stable = 0; sides = null; found = null; rawPrev = null; lastT = 0; }
+      reset: function () { locked = null; track = null; smooth = null; sides = null; found = null; hits = []; rect = null; slipFrame = null; }
     };
   }
 
-  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : worker ? "jsQR worker" : "jsQR", _classify: classify, _findSides: findSides };
+  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : worker ? "jsQR worker" : "jsQR", _classify: classify, _findSides: findSides, _brightRect: brightRect };
 })(this);

@@ -201,7 +201,7 @@
   function emit(phase, reason) { if (o.onState && (phase !== phaseNow || reason !== emit.r)) { phaseNow = phase; emit.r = reason; o.onState({ phase: phase, reason: reason || null, hint: hintWant || null }); } }
   if (!useCore) {
     var get = core.fakeStream ? core.fakeStream() : navigator.mediaDevices && navigator.mediaDevices.getUserMedia ?
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: mirror ? "user" : "environment", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }) : Promise.reject(new Error("none"));
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: mirror ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }) : Promise.reject(new Error("none"));
     get.then(function (st) { if (!alive) { st.getTracks().forEach(function (t) { t.stop(); }); return; } own = st; video.srcObject = st; video.play().catch(function () {}); },
       function () { setHint("no-camera"); });
   }
@@ -217,7 +217,7 @@
     '<button class="sc-snap" data-sc="sc-snap" type="button" aria-label="Take photo" hidden><i></i></button>' +
     '<button class="sc-skip" data-sc="sc-skip" type="button" hidden>Skip</button><span class="sc-gap"></span>';
   var stage = document.createElement("div"); stage.className = "sc-stage"; stage.hidden = true; stage.setAttribute("role", "alertdialog"); stage.setAttribute("aria-live", "polite");
-  stage.innerHTML = '<div class="sc-card" data-sc="sc-card"><canvas data-sc="sc-cardc"></canvas><i class="sc-band" data-sc="sc-band"></i></div>' +
+  stage.innerHTML = '<div class="sc-card" data-sc="sc-card"><canvas data-sc="sc-cardc"></canvas><i class="sc-band" data-sc="sc-band"></i></div><p class="sc-doing" data-sc="sc-doing"></p>' +
     '<div class="sc-body" data-sc="sc-body"><div class="sc-verdict" data-sc="sc-verdict"><span class="sc-vg" data-sc="sc-vg"></span><div><p class="sc-vt" data-sc="sc-vt"></p><p class="sc-va" data-sc="sc-va"></p></div></div>' +
     '<p class="sc-sub" data-sc="sc-sub"></p><p class="sc-line" data-sc="sc-line"></p><div class="sc-rows" data-sc="sc-rows"></div></div>' +
     '<div class="sc-acts" data-sc="sc-acts"></div>';
@@ -229,7 +229,7 @@
   var card = el("sc-card"), cardc = el("sc-cardc"), band = el("sc-band");
 
   // ---- Hint: each line holds at least 0.6 s, then crossfades.
-  var HINT = { "no-camera": "No camera found", searching: "Point at the customer's slip", "no-code": "Point at the customer's slip", "too-far": "Move closer", "too-blurred": "Hold steady", tracking: "Hold steady",
+  var HINT = { "no-camera": "No camera found", searching: "Hold the slip inside the frame", "no-code": "Hold the slip inside the frame", "not-slip": "That is not a payment slip", "too-far": "Move closer", "too-blurred": "Hold steady", tracking: "Hold steady",
     glare: "Too much glare", "pay-qr": "That is a payment code, not a slip", "not-a-slip": "Not a bank slip", "cut-off": "Keep the whole slip in view", locked: "" };
   if (mirror) HINT.searching = HINT["no-code"] = "Show your payment slip to the camera";
   var HG = { "pay-qr": "qr", "not-a-slip": "warning", glare: "warning", "cut-off": "verify", "too-far": "search" };
@@ -325,7 +325,7 @@
   // ---- Live loop
   var det = null, detKind = null, last = 0, rafId = 0, cardImg = null;
   var noCodeSince = 0, shutter = el("sc-shutter"), snap = el("sc-snap"), skip = el("sc-skip"), seen = {};
-  snap.addEventListener("click", function () { takeProduct(null); });
+  snap.addEventListener("click", function () { if (mode === "product") takeProduct(null); else capture(null); });
   skip.addEventListener("click", function () { finishProduct(); });
   function ensureDet() {
     var live = alive && stream() && (compact || location.hash === "#verify");
@@ -343,7 +343,8 @@
     if (mode === "live") {
       var bad = hintKey === "no-code" || hintKey === "not-a-slip" || hintKey === "searching";
       if (!bad) noCodeSince = 0; else if (!noCodeSince) noCodeSince = t;
-      shutter.hidden = !(bad && noCodeSince && t - noCodeSince > 6000 && stream());
+      shutter.hidden = true; snap.hidden = !stream();
+      if (calmUntil && t > calmUntil) { calmUntil = 0; setHint("searching"); }
     }
     draw(dt);
   }
@@ -357,8 +358,41 @@
     var vw = video.videoWidth, vh = video.videoHeight;
     if (st.quad && st.phase !== "searching") { tgt = toScreen(st.quad, vw, vh); stab = st.stable || 0; }
     else { if (tgt) lostAt = now; tgt = null; stab = 0; }
-    setHint(st.reason || st.phase); emit(st.phase === "locked" ? "locked" : st.phase, st.reason);
-    if (st.phase === "locked") lock(st, false);
+    if (!calmUntil) setHint(st.slipLike ? "tracking" : st.reason || st.phase);
+    emit(st.phase === "locked" ? "locked" : st.phase, st.reason);
+    if (st.phase === "locked") { likeSince = 0; return lock(st, false); }
+    // A steady slip whose code will not read is captured after 1 s and checked from the print.
+    if (st.slipLike && st.quad) { if (!likeSince) likeSince = now; else if (now - likeSince > 1000) { likeSince = 0; capture(st); } }
+    else likeSince = 0;
+  }
+  var likeSince = 0, calmUntil = 0, capturing = false;
+  // Freezes the frame at full resolution. A code that did not read live is tried again on the still, then on a 2x crop;
+  // with none, the checks run from the printed details.
+  function capture(st) {
+    if (mode !== "live" || capturing || video.readyState < 2) return;
+    capturing = true;
+    var c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
+    var quad = st && st.quad ? st.quad : null;
+    var D = Det(), one = function (img) { return D.fromImage ? Promise.resolve().then(function () { return D.fromImage(img); }).catch(function () { return {}; }) : Promise.resolve({}); };
+    var hasCode = function (x) { return x && x.payload && Slip.parse(x.payload).slip; };
+    one(c).then(function (a) {
+      if (hasCode(a)) return a;
+      var bx = quad ? quadBox(quad, c.width, c.height) : { x: c.width * 0.2, y: c.height * 0.2, w: c.width * 0.6, h: c.height * 0.6 };
+      var u = document.createElement("canvas"); u.width = Math.round(bx.w * 2); u.height = Math.round(bx.h * 2);
+      var ux = u.getContext("2d"); ux.imageSmoothingQuality = "high"; ux.drawImage(c, bx.x, bx.y, bx.w, bx.h, 0, 0, u.width, u.height);
+      return one(u).then(function (b) { if (hasCode(b)) { a = a || {}; a.payload = b.payload; a.slip = true; } return a; });
+    }).then(function (a) {
+      capturing = false;
+      if (mode !== "live") return;
+      a = a || {};
+      var out = { frame: c, quad: a.quad || quad, qr: a.payload && a.qr ? a.qr : null, payload: hasCode(a) ? a.payload : "" };
+      lock(out, true, !out.payload);
+    });
+  }
+  function quadBox(q, w, h) {
+    var xs = q.map(function (p) { return p.x; }), ys = q.map(function (p) { return p.y; });
+    var x0 = Math.max(0, Math.min.apply(null, xs)), y0 = Math.max(0, Math.min.apply(null, ys)), x1 = Math.min(w, Math.max.apply(null, xs)), y1 = Math.min(h, Math.max.apply(null, ys));
+    return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
   }
   // A slip already checked is not checked again until it has left the view for 1.5 s.
   var done = {};
@@ -368,7 +402,7 @@
 
   // ---- Lock, flatten, check
   var qrOnCard = null, endAt = 0, s = null, v = null, sweepT0 = 0, sweepOn = false, revealed = false, flyTimer = 0;
-  function lock(st, manual) {
+  function lock(st, manual, fromPrint) {
     mode = "locked"; cam.classList.add("sc-locked"); setHint("locked"); hintWant = ""; shutter.hidden = true; bar.classList.add("hide");
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
     var fr = st.frame, vw = fr.width, vh = fr.height;
@@ -395,10 +429,11 @@
       card.style.transform = "translate(" + (bx - left0) + "px," + (by - top) + "px) scale(" + (bw / fw) + "," + (bh / fh) + ")";
       void card.offsetWidth; card.style.transition = ""; card.style.transform = "none";
     }
-    revealed = false; v = null; endAt = 0; sweepT0 = performance.now(); sweepOn = true; band.classList.add("on"); sweepFrame();
+    revealed = false; v = null; endAt = 0; sweepT0 = performance.now(); doing(); sweepOn = true; band.classList.add("on"); sweepFrame();
     var opts = { scanner: true, onDraw: onDraw, onSaved: onSaved, cardUrl: small(cardImg) };
     if (o.expected) { var eo = o.expected.orderId ? core.orderById(o.expected.orderId) : null; opts.ctx = eo && (eo.status === "open" || eo.status === "paid") ? eo : null; opts.expect = o.expected.amount != null ? Number(o.expected.amount) : opts.ctx ? opts.ctx.total : null; }
     if (compact) opts.allowSave = true;
+    if (fromPrint) opts.fromPrint = true;
     emit("checking", null);
     fr.toBlob(function (bl) {
       if (!alive) return;
@@ -407,6 +442,12 @@
       if (st.payload) done[st.payload] = now();
       if (!compact) setThumb(opts.cardUrl);
     }, "image/jpeg", 0.9);
+  }
+  // Names the step that is running while the band sweeps.
+  function doing() {
+    var d = el("sc-doing"), w = v ? v.rows.filter(function (r) { return r.state == null && /Asking|Reading|Checking/.test(r.text || ""); }) : [];
+    var t = revealed ? "" : !v ? "Reading the code" : w.length ? w.map(function (r) { return /^Bank/.test(r.label) ? "Asking the bank" : /look/.test(r.label) ? "Checking the look" : "Reading the slip"; })[0] : "";
+    d.textContent = t;
   }
   function pending() { return !v || !v.final || v.kind === "wait"; }
   function sweepFrame() {
@@ -424,14 +465,16 @@
   var SPIN = '<svg class="sc-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9"/></svg>';
   function rowsHtml(rows) {
     return rows.map(function (x) {
-      var wait = x.state == null && /Asking|Reading/.test(x.text || "");
+      var wait = x.state == null && /Asking|Reading|Checking/.test(x.text || "");
       var st = x.state === "pass" ? ["pass", G("check", 18) + "Pass"] : x.state === "fail" ? ["fail", G("stop", 18) + "Fail"] : x.state === "warn" ? ["warn", G("warning", 18) + "Check"] : wait ? ["wait", SPIN] : ["none", esc(x.text || "")];
       return '<div class="sc-row ' + st[0] + '">' + G(RG(x.label), 18) + "<span>" + esc(x.label) + "</span><em>" + st[1] + "</em></div>";
     }).join("");
   }
   function onDraw(nv, ns) {
     if (ns !== s && s) return;
+    if (nv.notSlip) { reset(); setHint("not-slip"); calmUntil = performance.now() + 2500; return; }
     v = nv; if (!(revealed && v.kind === "bad")) el("sc-rows").innerHTML = rowsHtml(v.rows);
+    doing();
     if (revealed) paintVerdict();
   }
   var savedEntry = null;
@@ -444,7 +487,7 @@
   }
   function reveal() {
     if (!v) return;
-    revealed = true;
+    revealed = true; doing();
     if (s && s.logId) imgPut({ id: s.logId, entryId: s.entryId || null, time: new Date().toISOString(), url: s.cardUrl, kind: v.kind, title: v.title, rows: v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) });
     paintVerdict(); emit("verdict", null);
     if (compact) {
@@ -459,6 +502,7 @@
   function redWhy() {
     var t = (v.sub || "") + " " + v.rows.filter(function (r) { return r.state === "fail"; }).map(function (r) { return r.label; }).join(" ");
     var old = v.rows.filter(function (r) { return /^Old slip/.test(r.label); })[0];
+    if (s && s.fx && s.fx.verdict === "fake") return ["This slip looks fake", (s.fx.flags || []).map(function (f) { return f.label + (f.detail ? ": " + f.detail : "") + "."; }).join(" "), false];
     if (/Already used|Used before/.test(t)) return ["Already used", v.sub, true];
     if (/different image|Same image/.test(t)) return ["Edited image", v.sub, true];
     if (/Slip says .* Bank says/.test(v.sub || "")) return ["Edited image", v.sub, false];
@@ -628,15 +672,7 @@
   }
 
   // ---- Manual fallback: never green by itself; the frame goes through the same checks.
-  shutter.addEventListener("click", function () {
-    if (mode !== "live" || video.readyState < 2) return;
-    var c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
-    Det().fromImage(c).then(function (st) {
-      st.frame = st.frame || c;
-      if (!st.slip && !(st.payload && Slip.parse(st.payload).slip)) st.payload = "";
-      lock(st, true);
-    });
-  });
+  shutter.addEventListener("click", function () { capture(null); });
 
   // ---- Close returns to where Verify was opened from; leaving the tab resets the scanner.
   var from = "#till";
