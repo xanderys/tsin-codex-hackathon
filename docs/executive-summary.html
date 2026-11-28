@@ -33,17 +33,17 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <body>
 <main>
 <h1>Snap Ledger: executive summary</h1>
-<p class="meta">TSIN x OpenAI Codex Hackathon, Financial Inclusion track. Last updated 28 November 2026. Snap Ledger is a working name.</p>
+<p class="meta">TSIN x OpenAI Codex Hackathon, Financial Inclusion track. Last updated 28 November 2026, 13:45. Snap Ledger is a working name.</p>
 <p class="meta"><b>The brief:</b> <a href="https://tsin-openai-hackathon.vercel.app">official hackathon site</a> (track question, judging criteria, schedule). The track asks how AI can overcome barriers to financial access, improve financial decisions and create more inclusive economic opportunity for underserved communities and small businesses in Thailand. Team copies in Drive: <a href="https://docs.google.com/document/d/1lEh7WAw2wlP95lmh3B2yX7g1uQIhEGkH4QGSfc5Fh80/edit">event guide</a> and <a href="https://docs.google.com/document/d/1cXyMofUcqBkYx5Z7nyPXDZbEVM3MY3hIVgOcGJGZiTU/edit">research brief</a>.</p>
 <p class="lead">One photo of the payment slip and the product gives a Thai street vendor a checked sales record, and after a few months a loan application they can send with one tap.</p>
-<p class="note"><b>This file is the team's source of truth.</b> Every stat used on a slide should appear in the <a href="#stats">stats table</a> below, with its source and status. Add new stats there first.</p>
+<p class="note"><b>This file is the team's source of truth.</b> Every stat used on a slide should appear in the <a href="#stats">stats table</a> below, with its source and status. Add new stats there first. Decisions made since, and what the app does today, are in <a href="decisions.md">decisions.md</a>. The app is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>.</p>
 
 <h2 id="brief">How this answers the brief</h2>
 <p>The track wants AI used to remove what stops people getting financial services, to help them make better money decisions, and to open up economic opportunity for people and small firms that banks under-serve in Thailand. The highlighted words below are the brief's own. The <a href="https://tsin-openai-hackathon.vercel.app">official wording</a> is on the hackathon site.</p>
 <div class="scroll">
 <table>
 <tr><th>Words in the brief</th><th>How we answer them</th><th>What we show as proof</th></tr>
-<tr><td><mark>use AI</mark></td><td>A vision model reads the slip and names the item. Speech-to-text takes cash sales. Plain code does the checks and totals. The app itself is built with Codex.</td><td>Accuracy and cost per sale on a test set of sample photos (to be measured today). The Codex build log.</td></tr>
+<tr><td><mark>use AI</mark></td><td>A vision model reads the slip and names the item from the menu. Plain code does the checks and totals, and the owner confirms.</td><td>Accuracy on our own photos, quoted as "x of 15" and only once measured. A Codex build log, not started yet.</td></tr>
 <tr><td><mark>barriers to financial access</mark></td><td>The barrier is having no proof of income. One photo per sale builds an income record a lender can check.</td><td>78% of new small firms with no history are refused a loan. Small-business lending has shrunk for 17 quarters. A state bank already lends on three months of sales data.</td></tr>
 <tr><td><mark>financial decision-making</mark></td><td>A daily total by item shows what sells and whether the stall makes money. The slip check stops a loss before the goods are handed over. The loan step shows the real cost of each option.</td><td>One month's interest on ฿10,000: about ฿2,000 informally against ฿75 at the state bank scheme's rate (our arithmetic).</td></tr>
 <tr><td><mark>inclusive economic opportunities</mark></td><td>Formal credit at about 16% a year in place of 240% or more. It works with any bank and with cash, not only one bank's app.</td><td>State bank scheme: up to ฿50,000 at 0.75% a month. Informal rates of about 20% a month.</td></tr>
@@ -60,7 +60,7 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <tr><th>Criterion</th><th>What judges look for</th><th>What we show</th><th>Stats and evidence</th><th>Still to do</th></tr>
 <tr><td><b>Real-world impact</b></td><td>A problem that matters, clear users, a path to adoption and scale, and an economic effect.</td><td>Who the vendor is, why lenders refuse them, and the route to a first loan through a lender that already accepts sales data.</td><td>5.4 million informal sellers. 78% refusal for new firms with no history. 17 quarters of shrinking credit. ฿50,000 on three months of sales data. ฿2,000 against ฿75 in monthly interest.</td><td>Get one mentor or vendor to confirm that vendors photograph slips. Say plainly that lender acceptance is untested. Name the first partner route.</td></tr>
 <tr><td><b>Technical implementation</b></td><td>Quality, difficulty, whether it works, and whether it is complete.</td><td>A live run from photo to saved sale in seconds, a reused slip being caught, the closing screen, and the income record.</td><td>Accuracy on the test set, seconds per photo, and cost per sale (all to be measured). The list of checks with their tests. The slip's verify code read with an open-source library.</td><td>Build it. Run the test set and put the three numbers on a slide. Record a backup video. Mark the bank step as an assumption.</td></tr>
-<tr><td><b>Use of AI</b></td><td>How well AI tools and agents were used across the build, not only in the product.</td><td>Codex writing the app, the checks and the tests. In the product, AI only reads and recognises, and code decides.</td><td>The Codex log: tasks given, code produced, tests passed. The test set as the guardrail.</td><td>Start the log now. Keep the prompts and the test files in the repo. Take two screenshots for the deck.</td></tr>
+<tr><td><b>Use of AI</b></td><td>How well AI tools and agents were used across the build, not only in the product.</td><td>In the product, AI only reads and recognises, and code decides. For the build, evidence of Codex doing the work.</td><td>The Codex log: tasks given, code produced, tests passed. The test set as the guardrail.</td><td>This is the weakest criterion today. Start a Codex log now. Decide whether to move vision from Claude to an OpenAI model, and declare whichever is used.</td></tr>
 <tr><td><b>Innovation and creativity</b></td><td>An original idea, a new angle on a known problem, or technology used in a new way.</td><td>One casual photo that links the payment proof to the item sold, with each checking the other, and no hardware.</td><td>Competitor scan: slip checkers record no item, and camera checkouts need a counter machine. We found no tool that links the two.</td><td>Open the feature pages of the Thai till apps before claiming it. Say "we found none", not "first".</td></tr>
 <tr><td><b>Pitch and communication</b></td><td>Clarity, the quality of the demo, and the answers in Q&amp;A.</td><td>Three minutes: the problem in one number, the live photo, the caught fake, the income record, the vision. The animated flow for the architecture.</td><td>Three numbers at most on any slide, all marked solid in the table below.</td><td>Rehearse twice with a timer. Prepare answers on lender acceptance, tax fears and careful forgeries.</td></tr>
 </table>
@@ -70,10 +70,10 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <p>Small sellers run on QR payments but keep no record of what they sold, so lenders cannot see their income and refuse them.</p>
 <ul>
 <li><b>No records:</b> about 5.4 million Thais sell goods or food informally. Till software costs about ฿490 to ฿1,490 a month, and a 2015 regional study found most micro firms keep no books.</li>
-<li><b>No credit:</b> 78% of new small firms with no financial history are refused a loan. Bank lending to small businesses has shrunk for 17 quarters in a row.</li>
+<li><b>No credit:</b> 78% of new small firms with no financial history are refused a loan. Bank lending to small businesses has shrunk for 17 quarters in a row, to Q3 2026.</li>
 <li><b>Costly alternatives:</b> informal lenders typically charge 240% a year or more, against a legal cap of 15%.</li>
-<li><b>Fake slips:</b> vendors accept a slip shown on a phone. News cases from 2022 to 2026 show losses of ฿500 to ฿5,000 a time, and no tool checks slips for a stall on a personal account.</li>
-<li><b>A door half open:</b> a state bank already lends up to ฿50,000 on three months of sales data, but only for sales made through one bank's merchant app.</li>
+<li><b>Fake slips:</b> vendors accept a slip shown on a phone. News cases from 2022 to 2026 show losses of ฿500 to ฿5,000 a time, Slip-check services exist for developers and online sellers, but none is packaged for a stall owner with an income record.</li>
+<li><b>A door half open:</b> in 2026 a state bank scheme lent up to ฿50,000 on three months of sales data, but only for sales made through one bank's merchant app. Its registration closed on 31 October 2026, so say it "ran".</li>
 </ul>
 
 <h2>Who it is for</h2>
@@ -83,11 +83,12 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <li><b>Next:</b> sellers who take orders in LINE chat. The slip reading is the same and the order message replaces the product photo.</li>
 <li><b>Not for:</b> online marketplace sellers. The platform already records their sales and banks already lend against it.</li>
 <li><b>Who else uses it:</b> lenders that need income evidence, and banks whose merchant apps could host it.</li>
-<li><b>Rough size:</b> about 2 million people run their own stall or shop. Several hundred thousand already take QR and keep no records. This is our estimate, built on assumptions.</li>
+<li><b>Rough size:</b> 5.4 million informal workers sell goods or food. How many run their own stall, take QR and keep no records is not measured. Our working guess is several hundred thousand, and it rests on assumed shares (see the stats table).</li>
 </ul>
 
 <h2>The solution</h2>
 <p>The vendor adds the product to the slip photo they already take, and the app does the rest.</p>
+<p class="note"><b>Update from the build, 28 November.</b> The checkout is now a tap-grid till. The vendor taps the dishes, the app shows a PromptPay QR for the exact amount, and the order is saved before payment. A transfer of that amount closes the order, and cash is one tap. Scanning a slip is the check, not the checkout, because nobody photographs every sale at a busy stall. The one-photo route below is still built, as "Snap a sale". The flowchart, the animation and the video show the one-photo route. See decisions 11, 14 and 16.</p>
 <ol>
 <li>The customer scans the vendor's QR and pays by PromptPay, as today.</li>
 <li>The vendor takes one photo showing the slip on the customer's phone and the product.</li>
@@ -102,6 +103,7 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <h2>What we are building: the flow</h2>
 <p>Four rows show who acts at each of the six stages. The highlighted box is the only new habit for the vendor. The dashed box is the only part that needs access to bank systems, so it is an assumption and not built today.</p>
 <!--AFWRAP-START-->
+<p><b>Explainer video.</b> A 62-second narrated walk through the six steps: <a href="assets/explainer.mp4">assets/explainer.mp4</a>.</p>
 <p><b>Animated version.</b> It plays through all twelve actions. Use Back, Next and Pause, or the arrow keys after clicking it. Full screen: <a href="animated-flow.html">animated-flow.html</a>.</p>
 <div class="wide" style="margin-bottom:18px"><!--AF-START-->
 <style>
@@ -349,16 +351,74 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>In today's demo:</b> steps 1 to 3. Steps 4 and 5 need a lender partner.</li>
 </ul>
 
-<h2>Prototype</h2>
-<p>Today's demo covers the photo, the checks and the closing screen on a phone, using invented slips and photos only.</p>
+<h2 id="built">Prototype: what is built</h2>
+<p>The app is in <code>ui/</code> and is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>. All data in it is fictional. This list follows <a href="decisions.md">decisions.md</a> as of 13:40 on 28 November.</p>
 <ul>
-<li>Photo in, sale out: slip fields, item and a confidence score</li>
-<li>Menu set up from one photo of the menu board</li>
-<li>Checks in code: price match, repeated slip, receiver name, time</li>
-<li>The day's book and the closing screen</li>
-<li>Eight weeks of sample history and a one-page income record</li>
+<li><b>Built:</b> snap a sale (one photo of slip and dish, item named from the menu, price checked against the menu). Check a slip by live camera, ending red, amber or green. A ledger with a hash chain. Costs from a receipt photo. Close day with totals and exceptions. A printable income statement with 90 sample days. A passbook a lender opens by QR. A loan-note reader that shows the yearly rate against the 15% legal cap. A Charge page that shows an exact-amount PromptPay QR.</li>
+<li><b>Being built:</b> the tap-grid till with an order queue. "Explain my account", which groups transfers by dish, and a tax position meter.</li>
+<li><b>In a pull request:</b> the income record page with a sample application step (<code>ui/record.html</code>).</li>
+<li><b>Not built:</b> voice for cash sales, a real application to a lender, a real bank lookup unless an EasySlip key is set, a test set with accuracy and cost per sale, and a Codex log.</li>
+<li><b>Known limits:</b> not yet tried on a real phone camera. The edited-image check compares file bytes, so a slip that was re-saved also reads as edited.</li>
 </ul>
 <p><b>Assumed, not built:</b> the bank confirming that money arrived, and the lender's side of the application. Both need access to bank systems.</p>
+
+<h2 id="decisions">Latest decisions from the build</h2>
+<p>These come from <a href="decisions.md">decisions.md</a>, which holds all of them with reasons. They override anything older on this page.</p>
+<ul>
+<li><b>Colours:</b> green means a bank confirmed the transfer. Amber means the slip reads correctly but no bank was asked. Red means broken, reused, edited, or the amount disagrees.</li>
+<li><b>Bank check:</b> a demo bank in the demo, labelled as such. EasySlip is the real route when a key is set. Say "checked", never "bank-verified".</li>
+<li><b>Framing:</b> a merchant-owned income record for vendors on a personal account at any bank. Never "AI bookkeeping", because Krungthai's merchant app already has one.</li>
+<li><b>AI's job:</b> the model only reads (slip fields, item, receipt, loan note). Plain tested code does every check and every sum, and the owner confirms before anything is saved.</li>
+<li><b>Vision model:</b> it runs on Claude today and must be declared in the submission. Moving it to an OpenAI model is an open question.</li>
+<li><b>Who pays:</b> the lender, per checked statement. Pilot to name: the Government Savings Bank. Fallback: a virtual bank.</li>
+<li><b>Tax:</b> a tax position meter shows the distance to the Revenue Department's reporting line and the VAT line, labelled as an estimate. The Bangkok pitch income cap is not shown, because the figure is unconfirmed.</li>
+<li><b>Sovereign AI:</b> one line in the pitch, not a theme. The record is the merchant's own and portable under the Bank of Thailand's Your Data rules.</li>
+<li><b>Seller checks:</b> rules flag income unlike the stall's own trade. Shown only if a judge asks, and never called fraud detection.</li>
+</ul>
+
+<h2 id="record">The income record</h2>
+<p>After about three months the vendor owns a record a lender can check. The page is <code>ui/record.html</code>. Every figure on it is sample data for a fictional stall.</p>
+<ul>
+<li><b>Headline:</b> the average bank-confirmed month, the period covered, total income, number of sales, days with sales, average sale, costs and net.</li>
+<li><b>Month by month:</b> income and sales count, checked against a lender minimum of ฿10,000 a month for three months in a row.</li>
+<li><b>Steadiness:</b> the share of days with income, a daily chart, and the best and worst day.</li>
+<li><b>What sells:</b> share of income by item.</li>
+<li><b>Who paid:</b> transfers by the customer's bank.</li>
+<li><b>Checks:</b> slips read, how many a bank confirmed, what was left out, and a fingerprint a lender can scan to confirm nothing was changed.</li>
+<li><b>Sharing:</b> totals and transfer references are shared. Customer names and photos are not.</li>
+<li><b>Apply:</b> the vendor picks a lender, sees an illustrated limit, ticks consent and sends. Nothing leaves the phone in the demo.</li>
+</ul>
+
+<h2 id="lenders">What lenders ask for</h2>
+<p>A ledger the vendor keeps is probably not enough alone. Every precedent we found uses data from a platform, so pitch the record as a consented evidence pack that a lender checks against bank data.</p>
+<ul>
+<li><b>State bank scheme, 2026:</b> sales of at least ฿10,000 a month for three months through Krungthai's merchant app. Up to ฿50,000, capped at 1.5 times average monthly sales, at 0.75% a month. (Solid.)</li>
+<li><b>LINE BK with LINE MAN Wongnai:</b> no documents, at least three months of sales on the platform. (Check.)</li>
+<li><b>Bank of Thailand rule, 2020:</b> licensed lenders may use alternative data for a digital personal loan of up to ฿20,000 at up to 25% a year. (Check.)</li>
+<li><b>What a lender would still need:</b> an identity check, consent to a credit bureau check, and a bank statement whose deposits match the record.</li>
+<li><b>History:</b> three months is the precedent. Plan for three to six.</li>
+<li><b>Not found:</b> published criteria for the app-based lenders, and any approval or repayment results.</li>
+</ul>
+
+<h2 id="slips">Fake slips: how they are made and what we catch</h2>
+<p>Fake slips are documented in Thai news from 2022 to 2026, but no official figures exist. Code checks catch the reused and careless ones. A careful forgery needs a bank lookup.</p>
+<ul>
+<li><b>Edited old slip:</b> a real slip with the name, amount or date changed. Caught by a repeated reference, an old time or the wrong receiver.</li>
+<li><b>Slip-generator programs:</b> the user types the details and the program draws a slip. Caught when the bank check fails. Whether generated slips carry a working verify code is not known.</li>
+<li><b>AI image tools:</b> on 27 March 2025 a real ฿23,000 slip was shown edited to ฿400,000. Caught by a bank lookup, or by an amount that does not fit the order.</li>
+<li><b>Scheduled transfer:</b> a real screen for a transfer that is cancelled later. Caught by reading the status line.</li>
+<li><b>Overpayment refund:</b> a fake slip for more than the price, then a request for cash back. Caught by an amount that does not fit the order.</li>
+<li><b>The limit:</b> a slip's verify code carries a checksum, not a signature, so a forger can recompute it. Only a bank's answer is proof.</li>
+</ul>
+
+<h2 id="exists">What already exists</h2>
+<ul>
+<li><b>Slip checkers</b> (SlipOK, EasySlip, K SHOP): verify the slip and catch duplicates. None records the item or builds an income record.</li>
+<li><b>Till apps</b> (Wongnai POS, Ocha, Loyverse): sales are entered by tapping a menu. Their feature pages have not been opened. (Check.)</li>
+<li><b>Camera checkouts</b> (BakeryScan in Japan, Amazon Just Walk Out): see the item but need counter or ceiling hardware.</li>
+<li><b>Ledger apps</b> (Khatabook, BukuWarung): entries are typed.</li>
+<li><b>Lending on sales data:</b> exists inside one platform or one bank's app, not for a stall that takes every bank and cash.</li>
+</ul>
 
 <h2>Use of AI</h2>
 <p>AI reads and recognises; plain code decides, so the same photo always gives the same result.</p>
@@ -366,7 +426,7 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>In the product:</b> a vision model reads the slip and names the item. Speech-to-text takes cash sales. Matching, totals and slip checks are ordinary code.</li>
 <li><b>Two signals check each other:</b> the slip gives the price paid and the photo gives the item, so the price narrows down which item it can be.</li>
 <li><b>Guardrails:</b> low-confidence sales are flagged, the vendor confirms exceptions, and a test set of sample photos reports accuracy and cost per sale.</li>
-<li><b>In the build:</b> Codex writes the app, the checks and their tests. We keep a log of what it produced for the deck.</li>
+<li><b>In the build:</b> no Codex log is kept yet. Use of AI in the build is 20% of the score and is the weakest criterion today, so start one.</li>
 </ul>
 
 <h2>Impact</h2>
@@ -384,7 +444,7 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <ul>
 <li><b>Distribution:</b> a feature inside bank merchant apps, or in LINE. Krungthai's merchant app alone reports over 1.8 million shops (figure not confirmed).</li>
 <li><b>Any bank, plus cash:</b> it reads the slip, so it does not depend on one bank's system.</li>
-<li><b>Who pays:</b> lenders and banks, per checked application. Ledger apps abroad reached millions of users but could not charge vendors.</li>
+<li><b>Who pays:</b> the lender, per checked statement. The pilot to name is the Government Savings Bank, with a virtual bank as the fallback. Ledger apps abroad reached millions of users but could not charge vendors.</li>
 <li><b>Cost to run:</b> one image-model call per sale. The test set reports the cost per sale.</li>
 <li><b>What it needs:</b> one lender partner, and a bank lookup to catch careful forgeries.</li>
 <li><b>Main risk:</b> vendors may fear being visible to the tax office. The record stays private unless the vendor shares it.</li>
@@ -395,7 +455,7 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <ul>
 <li><b>Short term, this year:</b> the photo ledger for stall vendors, the slip check, a three-month income record, and a pilot with one lender.</li>
 <li><b>Next:</b> sales in LINE chat, a loan application inside the app, and more of the paperwork a small business needs: simple accounts, help with tax filing, agreements between people.</li>
-<li><b>Long term:</b> a consent-based record layer for small sellers, built into banking apps and offered as national digital infrastructure alongside PromptPay. It could be adopted or run by the state, including within a national AI programme.</li>
+<li><b>Long term:</b> a consent-based record layer for small sellers, built into banking apps and offered as national digital infrastructure alongside PromptPay. Sovereign AI is one line in the pitch: the record is the merchant's own and portable under the Bank of Thailand's Your Data rules.</li>
 <li><b>What the state gains:</b> a clearer picture of an informal economy put at 38% to 48% of GDP by different estimates, and over time a wider tax base.</li>
 <li><b>The rule we keep:</b> the record belongs to the vendor and is shared only by choice. Agencies see totals, not individuals, unless the vendor consents.</li>
 </ul>
@@ -410,12 +470,12 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <tr><td>780,700 and 160,500</td><td>Street vendors nationally and in Bangkok</td><td>Team research library, Street Vendors doc</td><td><span class="pill check">Check</span></td></tr>
 <tr><td>2.75 million (84.5%)</td><td>Micro-enterprises, as a share of all small firms, 2024</td><td><a href="https://www.oecd.org/en/publications/financing-smes-and-entrepreneurs-2026_bb7fc5c4-en/thailand_82ede51e-en.html">OECD</a></td><td><span class="pill check">Check</span></td></tr>
 <tr><td>78%; 60% to 70%</td><td>Loan refusals for new small firms with no history; for small firms overall</td><td><a href="https://www.nationthailand.com/business/40070829">The Nation, 9 Sep 2026</a> (Bank of Thailand Governor)</td><td><span class="pill solid">Solid</span></td></tr>
-<tr><td>17 quarters; down 4.2%</td><td>Consecutive falls in small-business bank loans; change in the year to Q3 2026</td><td><a href="https://www.nationthailand.com/business/economy/40073619">The Nation, 18 Nov 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>17 quarters; down 4.2%</td><td>Consecutive falls in small-business bank loans; change in the year to Q3 2026. A September 2026 report said 16, one quarter earlier.</td><td><a href="https://www.nationthailand.com/business/economy/40073619">The Nation, 18 Nov 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>6.9% against 3%</td><td>Average loan interest for small firms against large firms</td><td><a href="https://www.nationthailand.com/business/40070829">The Nation, 9 Sep 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>47%</td><td>Small firms in four northern provinces that had not used credit in two years, 2024</td><td><a href="https://www.bot.or.th/th/research-and-publications/articles-and-publications/articles/article-2024sep3.html">Bank of Thailand</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>Over 40%</td><td>Working-age Thais with no credit history</td><td>Team research library</td><td><span class="pill check">Check</span></td></tr>
 <tr><td>240% a year; cap 15%</td><td>Typical informal lender rate (20% a month) against the legal cap</td><td>Team research library, Informal Lending doc</td><td><span class="pill check">Check</span></td></tr>
-<tr><td>฿50,000; 3 months; 0.75% a month</td><td>State bank loan on sales data from Krungthai's merchant app: limit, history needed, flat rate</td><td><a href="https://thestandard.co/?p=1256819">The Standard</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>฿50,000; 3 months; 0.75% a month</td><td>State bank loan on sales data from Krungthai's merchant app: limit, history needed, flat rate. Registration ran from 24 September to 31 October 2026.</td><td><a href="https://thestandard.co/?p=1256819">The Standard</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>฿490 to ฿1,490 a month</td><td>Price of till software in Thailand</td><td>Team research library</td><td><span class="pill check">Check</span></td></tr>
 <tr><td>฿23,000 shown as ฿400,000</td><td>A real slip edited with an AI image tool, 27 March 2025</td><td><a href="https://thethaiger.com/news/national/chatgpt-update-sparks-fake-bangkok-bank-slip-warning">Thaiger</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>฿500 to ฿5,000</td><td>Typical loss per fake slip in news cases, 2022 to 2026</td><td>Team research library, Payment Slips doc</td><td><span class="pill check">Check</span></td></tr>
@@ -425,6 +485,12 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <tr><td>About 86% of GDP</td><td>Household debt, Q1 2026. Not part of our pitch.</td><td><a href="https://www.nationthailand.com/business/economy/40068669">The Nation</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>0.25 to 0.86 million</td><td>Sellers who take QR and keep no records</td><td>Our estimate from the 5.4 million, with assumed shares</td><td><span class="pill assume">Estimate</span></td></tr>
 <tr><td>฿2,000 against ฿75</td><td>One month's interest on ฿10,000 at 20% a month and at 0.75% a month</td><td>Our arithmetic from the two rates above</td><td><span class="pill assume">Estimate</span></td></tr>
+<tr><td>฿10,000 a month; 1.5 times</td><td>Minimum monthly sales for that scheme, and its loan cap as a multiple of average monthly sales</td><td><a href="https://thestandard.co/?p=1256819">The Standard</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>฿20,000; 25% a year</td><td>Size and rate ceiling for a digital personal loan, where lenders may use alternative data (Bank of Thailand, 2020)</td><td><a href="https://www.tilleke.com/insights/bank-of-thailand-introduces-digital-personal-loans/">Tilleke</a></td><td><span class="pill check">Check</span></td></tr>
+<tr><td>3 months, no documents</td><td>LINE BK loans to restaurants on LINE MAN Wongnai, based on platform sales</td><td><a href="https://www.linebk.com/media/uploads/2024/04/09/salessheet_lmwn_credit_line_240423.pdf">LINE BK</a></td><td><span class="pill check">Check</span></td></tr>
+<tr><td>208 slips; ฿1.6 million</td><td>One buyer's edited slips against a pork seller, police case, October 2024</td><td><a href="https://www.bangkokbiznews.com/news/1257869">Bangkok Biznews</a></td><td><span class="pill check">Check</span></td></tr>
+<tr><td>15 November 2022</td><td>Police warning that a "scheduled transfer" screen is not a completed payment</td><td><a href="https://www.thaipost.net/criminality-news/263637/">Thai Post</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>฿24,027; ฿36,040</td><td>The sample stall's average month and the illustrated loan limit in the demo. Sample data, not a statistic.</td><td>The app's 90-day sample data</td><td><span class="pill assume">Sample</span></td></tr>
 </table>
 </div>
 
@@ -433,6 +499,9 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li>"80% of debt is household debt." Household debt is about 86% of GDP.</li>
 <li>"We are the first." Say "we found no tool that does this".</li>
 <li>"Bank-verified." Say "checked".</li>
+<li>"AI bookkeeping." Say "a merchant-owned income record".</li>
+<li>"Fraud detection", "AML" or "KYC".</li>
+<li>"Lends" for the state bank scheme. Its registration closed on 31 October 2026, so say "ran".</li>
 <li>"Our record gets you a loan." Say "a consented evidence pack a lender can check".</li>
 </ul>
 </main>
