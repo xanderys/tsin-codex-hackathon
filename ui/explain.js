@@ -103,7 +103,7 @@
     });
   }
 
-  $("per").addEventListener("click", function (e) { var p = e.target.getAttribute("data-p"); if (p) { days = Number(p); render(); } });
+  $("per").addEventListener("click", function (e) { var pb = e.target.closest("[data-p]"), p = pb && pb.getAttribute("data-p"); if (p) { days = Number(p); render(); } });
   $("sample").addEventListener("click", function () { LedgerSeed.load(90); days = 90; render(); });
   $("print").addEventListener("click", function () { window.print(); });
   render();

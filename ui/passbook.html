@@ -6,33 +6,35 @@
 <title>Passbook</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fin.css">
-<style>#tamper{height:44px}</style>
+<link rel="stylesheet" href="glass.css">
+<style>#tamper{height:44px}.vrow{display:flex;align-items:center;gap:8px;margin:0}</style>
 </head>
 <body>
 <main class="screen" id="pbview">
   <!-- Fictional sample business. -->
-  <h1>Passbook</h1>
+  <h1 data-glyph="notes">Passbook</h1>
   <p class="sub" id="who"></p>
   <header class="hero">
-    <p class="hero-label">Income confirmed by demo bank</p>
+    <p class="hero-label" data-glyph="paid">Income confirmed by demo bank</p>
     <h1 class="headline" id="conf"></h1>
-    <div class="pill-row"><span class="pill glass" id="period"></span></div>
+    <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
   </header>
   <div class="panel glass">
     <div class="panel-head"><h2 class="headline" id="headline" style="font-size:26px;margin:0"></h2></div>
-    <p class="verdict" id="line"></p>
+    <p class="vrow" data-glyph="shield"><span class="verdict" id="line"></span></p>
     <p class="bar-note">Unchanged since the vendor's phone signed it. Confirmed income was checked at the demo bank.</p>
     <p class="bar-note" id="alg" style="margin-top:8px"></p>
   </div>
   <div class="panel glass">
-    <div class="panel-head"><h2>Latest sales</h2><span id="shown"></span></div>
+    <div class="panel-head"><h2 data-glyph="receipt">Latest sales</h2><span id="shown"></span></div>
     <div class="group" id="list"></div>
   </div>
   <div class="panel glass">
-    <p class="bar-note">Demo control</p>
-    <div style="display:flex;margin-top:10px"><button class="pill-act" id="tamper" type="button">Change one sale</button></div>
+    <p class="bar-note" data-glyph="info">Demo control</p>
+    <div style="display:flex;margin-top:10px"><button class="pill-act" id="tamper" type="button" data-glyph="edit"><span id="tamperlab">Change one sale</span>Change one sale</button></div>
   </div>
 </main>
+<script src="glyphs.js"></script>
 <script src="passbook.js"></script>
 </body>
 </html>

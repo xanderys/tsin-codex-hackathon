@@ -6,6 +6,7 @@
 <title>Income statement</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
 <style>
 .chart{display:block;width:100%;height:90px;margin-top:14px}
 .chart rect{fill:var(--accent)}
@@ -37,58 +38,59 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. -->
-  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a><a class="pill-act" href="record.html">Income record</a></p>
-  <h1>Income statement</h1>
+  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger" data-glyph="back">Back</a><a class="pill-act" href="record.html" data-glyph="statement">Income record</a></p>
+  <h1 data-glyph="statement">Income statement</h1>
   <p class="sub" id="who"></p>
   <div id="empty" class="panel glass" hidden>
     <p class="bar-note">No records yet.</p>
-    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1" data-glyph="download">Load sample 90 days</button></div>
   </div>
   <div id="body" hidden>
     <header class="hero">
-      <p class="hero-label">Income confirmed by demo bank</p>
+      <p class="hero-label" data-glyph="paid">Income confirmed by demo bank</p>
       <h1 class="headline" id="conf"></h1>
-      <div class="pill-row"><span class="pill glass" id="period"></span></div>
+      <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
     </header>
     <div class="panel glass" id="flagbox" hidden>
-      <div class="panel-head"><h2 id="flaghead"></h2><span id="flagn"></span></div>
+      <div class="panel-head"><h2 data-glyph="warning"><span id="flaghead"></span></h2><span id="flagn"></span></div>
       <div class="group glass" id="flaglist"></div>
       <div id="flagnotes"></div>
       <p class="bar-note" id="flagwhy" hidden></p>
       <p class="bar-note">Checked against this stall's own record. The app cannot see money leaving the account.</p>
     </div>
     <dl class="stats">
-      <div><dt>Costs</dt><dd id="costs"></dd></div>
-      <div><dt>Net</dt><dd id="net"></dd></div>
-      <div><dt>Days recorded</dt><dd id="ndays"></dd></div>
+      <div><dt data-glyph="cost">Costs</dt><dd id="costs"></dd></div>
+      <div><dt data-glyph="chart">Net</dt><dd id="net"></dd></div>
+      <div><dt data-glyph="calendar">Days recorded</dt><dd id="ndays"></dd></div>
     </dl>
     <dl class="stats">
-      <div><dt>Average a day</dt><dd id="avg"></dd></div>
-      <div><dt>Best day</dt><dd id="best"></dd></div>
-      <div><dt>Worst day</dt><dd id="worst"></dd></div>
+      <div><dt data-glyph="tag">Average a day</dt><dd id="avg"></dd></div>
+      <div><dt data-glyph="chart">Best day</dt><dd id="best"></dd></div>
+      <div><dt data-glyph="chart">Worst day</dt><dd id="worst"></dd></div>
     </dl>
     <div class="panel glass">
-      <div class="panel-head"><h2>Steadiness</h2><span id="steady"></span></div>
+      <div class="panel-head"><h2 data-glyph="chart">Steadiness</h2><span id="steady"></span></div>
       <p class="bar-note">Days with income, of all days in the period</p>
       <svg class="chart" id="chart" role="img" aria-label="Daily confirmed income"></svg>
     </div>
     <div class="panel glass">
-      <div class="panel-head"><h2>Not counted</h2><span id="unconf"></span></div>
+      <div class="panel-head"><h2 data-glyph="pause">Not counted</h2><span id="unconf"></span></div>
       <p class="bar-note">Not yet confirmed by the demo bank</p>
     </div>
     <div class="panel glass" id="cashbox" hidden>
-      <div class="panel-head"><h2>Cash, self-reported</h2><span id="cash"></span></div>
+      <div class="panel-head"><h2 data-glyph="cash">Cash, self-reported</h2><span id="cash"></span></div>
       <p class="bar-note" id="cashn"></p>
     </div>
     <div class="panel glass">
-      <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
+      <div class="panel-head"><h2 data-glyph="shield">Record</h2><span class="verdict" id="verdict"></span></div>
       <p class="bar-note" id="intact"></p>
       <div class="fp"><div id="qr"></div><div><p class="bar-note">Statement fingerprint</p><code id="fp"></code></div></div>
     </div>
-    <div class="acts"><button class="primary" id="share" type="button" style="flex:1">Share with a lender</button><button class="primary" id="print" type="button" style="flex:1">Print</button></div>
+    <div class="acts"><button class="primary" id="share" type="button" style="flex:1" data-glyph="qr">Share with a lender</button><button class="primary" id="print" type="button" style="flex:1" data-glyph="print">Print</button></div>
   </div>
 </main>
 <script src="vendor/qrcode.js"></script>
+<script src="glyphs.js"></script>
 <script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
 <script src="menu.js"></script>
