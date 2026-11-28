@@ -6,7 +6,6 @@ Standalone pages for the deck and the pitch. They do not use the app's UI kit in
 | --- | --- |
 | `executive-summary.html` | The team's source of truth: problem, users, solution, how it answers the brief, scoring against the five criteria, flow, feedback loop, vision, and the table of every stat used on slides. |
 | `animated-flow.html` | The twelve-step animated flow, full screen. Add `#step=8&paused` to the address to open it on a given step. |
-| `assets/animated-flow.mp4` | The same animation as a 1080p video for slides. |
 | `assets/system-flowchart-full.png` and `.svg` | The static six-stage flowchart. |
 
 ## Rules
