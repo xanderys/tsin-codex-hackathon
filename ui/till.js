@@ -72,7 +72,7 @@
       var q = cart[m.name] || 0, off = out.indexOf(m.name) >= 0;
       return '<button class="tile' + (q ? " on" : "") + (off ? " out" : "") + '" type="button" data-dish="' + esc(m.name) + '"' + (off ? ' aria-disabled="true"' : "") + '>' +
         '<span class="tile-name">' + esc(m.name) + '</span><span class="tile-price">' + (off ? "Sold out" : baht(Number(m.price))) + '</span>' +
-        (q ? '<span class="tile-n">' + q + '</span><span class="step" data-minus="' + esc(m.name) + '" role="button" aria-label="Remove one ' + esc(m.name) + '"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>' : "") + "</button>";
+        (q ? '<span class="tile-n">' + q + '</span><span class="step" data-minus="' + esc(m.name) + '" role="button" aria-label="Remove one ' + esc(m.name) + '" data-glyph="remove"></span>' : "") + "</button>";
     }).join("");
     var items = cartItems(), n = items.reduce(function (s, i) { return s + i.qty; }, 0), total = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
     $("till-hint").hidden = !!n || !!Orders.open().length;
@@ -83,7 +83,7 @@
     $("open-orders").hidden = !open.length;
     $("open-orders").innerHTML = open.map(function (o) {
       return '<div class="card order-card" data-order="' + o.id + '" role="button" tabindex="0"><span class="card-name">#' + o.n + " " + age(o.time) + '</span><span class="card-amt">' + baht(o.total) + "</span>" +
-        '<button class="step" type="button" data-cancel="' + o.id + '" aria-label="Cancel order ' + o.n + '"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
+        '<button class="step" type="button" data-cancel="' + o.id + '" aria-label="Cancel order ' + o.n + '" data-glyph="close"></button></div>';
     }).join("");
   }
 
@@ -132,7 +132,7 @@
     var p = payee();
     drawQr(PromptPay.build({ mobile: p.num, amount: o.total }));
     $("pay-payee").textContent = (p.name ? p.name + ", " : "") + p.num;
-    $("pay-no").textContent = "#" + o.n;
+    $("pay-no").setAttribute("data-glyph", "qr"); $("pay-no").textContent = "#" + o.n;
     $("pay-amt").textContent = baht(o.total); $("pay-items").textContent = itemsLine(o.items);
     mode("qr"); openSheet();
   }
@@ -141,10 +141,10 @@
     var items = cartItems(); if (!items.length) return;
     var total = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
     current = { items: items, total: total };
-    $("pay-no").textContent = "Cash";
+    $("pay-no").setAttribute("data-glyph", "cash"); $("pay-no").textContent = "Cash";
     $("pay-amt").textContent = baht(total); $("pay-items").textContent = itemsLine(items);
     $("pay-tender").innerHTML = [total, 100, 500, 1000].filter(function (v, i) { return i === 0 || v > total; }).map(function (v, i) {
-      return '<button class="pill-act" type="button" data-tender="' + v + '">' + (i ? baht(v) : "Exact") + "</button>";
+      return '<button class="pill-act" type="button" data-glyph="cash" data-tender="' + v + '">' + (i ? baht(v) : "Exact") + "</button>";
     }).join("");
     mode("cash"); openSheet();
   }
@@ -229,7 +229,7 @@
         if (e.status === "confirmed" && sm.source === "easyslip" && !sm.cash) s = ["Bank confirmed", s[1]];
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
         var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
-        return '<div class="item"><div class="row"><span class="mark">' + (cost ? "\u2212" : sm.cash ? "฿" : "+") + '</span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
+        return '<div class="item"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : sm.cash ? "cash" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";
     }).join("");
@@ -238,6 +238,11 @@
   // Close day (drawn by scan.js): split cash out of "Income not confirmed".
   function patchClose() {
     var box = $("close-day"); if (box.hidden || box.querySelector("[data-cash]")) return;
+    var hs = box.querySelectorAll(".panel-head h2");
+    if (hs[0]) hs[0].setAttribute("data-glyph", "calendar");
+    if (hs[1]) hs[1].setAttribute("data-glyph", "warning");
+    box.querySelectorAll("[data-keep]").forEach(function (b) { b.setAttribute("data-glyph", "check"); b.setAttribute("data-glyph-size", "18"); });
+    box.querySelectorAll("[data-drop]").forEach(function (b) { b.setAttribute("data-glyph", "trash"); b.setAttribute("data-glyph-size", "18"); });
     var side = Sales.all(), d0 = today();
     var cash = Ledger.all().filter(function (e) { return e.type === "income" && side[e.id] && side[e.id].cash && !side[e.id].removed && new Date(e.time).toDateString() === d0; }).reduce(function (s, e) { return s + e.amount; }, 0);
     box.querySelectorAll(".detail-rows > div").forEach(function (r) {

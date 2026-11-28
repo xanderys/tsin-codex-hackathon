@@ -83,18 +83,7 @@
     for (var i = 0; i < list.length; i++) fill(list[i]);
   }
 
-  /* Edge refraction for glass.css: Chromium only, where backdrop-filter takes an SVG filter. */
-  function refract() {
-    if (!/Chrome\//.test(navigator.userAgent) || /iPhone|iPad/.test(navigator.userAgent)) return;
-    if (matchMedia("(prefers-reduced-transparency: reduce)").matches || document.getElementById("lg-defs")) return;
-    document.body.insertAdjacentHTML("beforeend", '<svg id="lg-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lg-refract" x="0" y="0" width="100%" height="100%">' +
-      '<feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="1" seed="4" result="n"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
-    document.documentElement.classList.add("lg-refract");
-  }
-
   function start() {
-    refract();
     scan(document.body);
     new MutationObserver(function (muts) {
       for (var i = 0; i < muts.length; i++) {
