@@ -40,20 +40,17 @@
   }
 
   function amount() { var v = parseFloat(String($("expect").value).replace(/,/g, "")); return v > 0 ? v : null; }
-  // Order context: Check payment on a till order opens Verify with that order. Typing another amount drops it.
-  var ctxOrder = null;
-  var orderById = function (id) { return window.Orders ? Orders.all().filter(function (o) { return o.id === id; })[0] || null : null; };
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest || !e.target.closest("#pay-check") || !window.Orders) return;
-    var n = parseInt(($("pay-no").textContent || "").replace(/\D/g, ""), 10), day = new Date().toDateString();
-    var o = Orders.all().filter(function (x) { return x.n === n && (x.status === "open" || x.status === "paid") && new Date(x.time).toDateString() === day; })[0];
-    ctxOrder = o ? o.id : null;
-  }, true);
-  $("expect").addEventListener("input", function () { var o = ctxOrder && orderById(ctxOrder); if (o && Math.abs(o.total - amount()) > 0.004) ctxOrder = null; });
-  function orderCtx() { var o = ctxOrder && orderById(ctxOrder); return o && (o.status === "open" || o.status === "paid") ? o : null; }
+  // Order context: Check slip on a till order opens Verify with that order (kept in sessionStorage so a reload keeps it). Typing another amount drops it.
+  var OKEY = "verify.order";
+  var orderById = function (id) { var l; try { l = JSON.parse(localStorage.getItem("orders")) || []; } catch (e) { l = []; } return id ? l.filter(function (o) { return o.id === id; })[0] || null : null; };
+  function setCtx(id) { if (id) sessionStorage.setItem(OKEY, id); else sessionStorage.removeItem(OKEY); }
+  $("expect").addEventListener("input", function () { var o = orderCtx(); if (o && Math.abs(o.total - amount()) > 0.004) setCtx(null); });
+  function orderCtx() { var o = orderById(sessionStorage.getItem(OKEY)); return o && (o.status === "open" || o.status === "paid") ? o : null; }
+  if (orderCtx() && !amount()) $("expect").value = orderCtx().total;
   function attach(o, entryId, confirmed) {
     if (o.entryId && o.entryId !== entryId && o.status === "paid") Sales.put(o.entryId, { removed: true, replacedBy: entryId });
-    Orders.patch(o.id, { status: confirmed ? "done" : "paid", entryId: entryId });
+    Orders.patch(o.id, confirmed ? { status: "done", method: "bank", paidAt: new Date().toISOString(), entryId: entryId } : { status: "paid", entryId: entryId });
+    if (confirmed) localStorage.setItem("till.justPaid", o.id);
     var one = o.items.length === 1;
     Sales.put(entryId, { itemName: one ? o.items[0].name : o.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", "), qty: one ? o.items[0].qty : 1, items: o.items, order: o.id, orderChecked: true });
   }
@@ -410,8 +407,8 @@
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
       list(readRows) + "</dl>" : "";
     var it = $("lv-item"), offers = !past && !s.ctx && !s.order && v.final && v.kind !== "bad" && v.amount != null && window.Orders ?
-      Orders.open().filter(function (o) { return Math.abs(o.total - v.amount) < 0.005; }) : [];
-    $("lv-offers").innerHTML = offers.map(function (o) { return '<button class="lv-offer" type="button" data-oid="' + o.id + '">' + G("receipt") + "<span>Order #" + o.n + ", " + baht(o.total) + "</span><em>Attach</em></button>"; }).join("");
+      Orders.all().filter(function (o) { return (o.status === "open" || (o.status === "paid" && o.method === "unchecked")) && Math.abs(o.total - v.amount) < 0.005; }) : [];
+    $("lv-offers").innerHTML = offers.map(function (o) { return '<button class="lv-offer" type="button" data-oid="' + o.id + '">' + G("receipt") + "<span>Order #" + o.n + ", " + baht(o.total) + (o.status === "paid" ? ", not checked" : "") + "</span><em>Attach</em></button>"; }).join("");
     if (offers.length && !s.offered) { s.offered = true; clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 12000); }
     if (s.sale && !s.order && !offers.length && !past && v.final && v.kind !== "bad") {
       it.hidden = false;
@@ -452,8 +449,9 @@
     clearTimeout(closeTimer); closeTimer = 0;
     var el = $("live-verdict"); el.classList.remove("in");
     if (shown) { done[shown.text] = inView[shown.text] = Date.now(); }
+    var back = shown && shown.order && shown.status === "confirmed";
     shown = null; $("lv-offers").innerHTML = "";
-    setTimeout(function () { el.hidden = true; el._k = null; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); }, 150);
+    setTimeout(function () { el.hidden = true; el._k = null; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); if (back) location.hash = "#till"; }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
   $("lv-item").addEventListener("click", function (e) { e.stopPropagation(); clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 4000); });
@@ -473,7 +471,7 @@
     if (v.kind === "bad") { var key = s.text || ("img" + Date.now()); if (logged[key]) return; logged[key] = 1; }
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
     s.status = v.status;
-    if (s.ctx && v.kind === "good") { s.order = s.ctx; ctxOrder = null; $("expect").value = ""; }
+    if (s.ctx && v.kind === "good") { s.order = s.ctx; setCtx(null); $("expect").value = ""; }
     var when = slipTime(read.date, read.time) || (s.facts && s.facts.time ? recent(s.facts.time) : undefined);
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
@@ -514,7 +512,7 @@
     bank.then(function () { if (shown === s && !bad) draw(s); });
     var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
     Promise.all([bank, look]).then(function (a) {
-      s.read = a[1] || "failed"; window.lastRead = s.read;
+      s.read = a[1] || "failed";
       if (bad) s.file = null;
       if (shown === s) draw(s); else if (!s.saved) save(s, judge(s));
     });
@@ -711,6 +709,6 @@
     });
   });
 
-  window.addEventListener("hashchange", onRoute); onRoute();
+  window.addEventListener("hashchange", function () { if (location.hash !== "#verify") setCtx(null); onRoute(); }); onRoute();
   renderLedger(); pendBadge(); retryAll();
 })();
