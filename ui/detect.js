@@ -30,7 +30,22 @@
       var b = a[0], p = b.cornerPoints;
       return p && p.length === 4 ? { text: b.rawValue, corners: p.map(function (q) { return { x: q.x, y: q.y }; }) } : null;
     }).catch(function () { return jsqr(c, cx); });
-    return Promise.resolve(jsqr(c, cx));
+    return worker ? viaWorker(c, cx) : Promise.resolve(jsqr(c, cx));
+  }
+
+  // jsQR in a worker so the main thread only copies pixels. Falls back to the main thread when a worker cannot start.
+  var worker = null, wq = [], base = typeof document !== "undefined" && document.currentScript && document.currentScript.src;
+  if (!native && base && root.Worker && root.Blob) try {
+    var code = "importScripts(" + JSON.stringify(new URL("vendor/jsQR.js", base).href) + ");onmessage=function(e){var d=e.data,q=null;" +
+      "try{q=jsQR(new Uint8ClampedArray(d.b),d.w,d.h,{inversionAttempts:'dontInvert'});}catch(x){}var L=q&&q.location;" +
+      "postMessage(q&&q.data?{text:q.data,corners:[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner]}:null);};";
+    worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+    worker.onmessage = function (e) { var f = wq.shift(); if (f) f(e.data); };
+    worker.onerror = function () { worker = null; while (wq.length) wq.shift()(null); };
+  } catch (e) { worker = null; }
+  function viaWorker(c, cx) {
+    var d = cx.getImageData(0, 0, c.width, c.height);
+    return new Promise(function (res) { wq.push(res); worker.postMessage({ b: d.data.buffer, w: c.width, h: c.height }, [d.data.buffer]); });
   }
   function jsqr(c, cx) {
     if (!root.jsQR) return null;
@@ -69,14 +84,14 @@
     var sq = qr.map(function (p) { return { x: p.x * G.k, y: p.y * G.k }; });
     var H = homography(sq), qw = qrWidth(sq);
     if (qw < 8) return null;
-    var step = 1.2 / qw, eps = 2, N = 24;
+    var step = 1.6 / qw, eps = 2, N = 16;
     function px(x, y) { x = x | 0; y = y | 0; if (x < 0 || y < 0 || x >= G.w || y >= G.h) return -1; return G.g[y * G.w + x]; }
-    var cur = { l: FALLBACK.l, t: FALLBACK.t, r: FALLBACK.r, b: FALLBACK.b }, found = { l: false, t: false, r: false, b: false }, hit = {};
+    var cur = { l: FALLBACK.l, t: FALLBACK.t, r: FALLBACK.r, b: FALLBACK.b }, found = { l: false, t: false, r: false, b: false }, hit = {}, edge = {}, outside = {};
     function scan(side, a0, a1) {
       var horiz = side === "t" || side === "b", sgn = side === "l" || side === "t" ? -1 : 1, base = side === "r" || side === "b" ? 1 : 0;
-      var best = 0, bestD = null, border = false;
+      var best = 0, bestD = null, bestO = 0, border = false;
       for (var d = 0.15; d < 6; d += step) {
-        var off = base + sgn * d, pos = 0, neg = 0, n = 0, out = 0;
+        var off = base + sgn * d, pos = 0, neg = 0, n = 0, out = 0, osum = 0;
         for (var i = 0; i < N; i++) {
           var s = a0 + (a1 - a0) * (i + 0.5) / N;
           var p = horiz ? H(s, off) : H(off, s), p2 = horiz ? H(s, off + sgn * 0.02) : H(off + sgn * 0.02, s);
@@ -84,24 +99,30 @@
           var i1 = px(p.x - nx * eps, p.y - ny * eps), i2 = px(p.x - nx * eps * 2, p.y - ny * eps * 2);
           var o1 = px(p.x + nx * eps, p.y + ny * eps), o2 = px(p.x + nx * eps * 2, p.y + ny * eps * 2);
           if (i1 < 0 || i2 < 0 || o1 < 0 || o2 < 0) { out++; continue; }
-          var st = (i1 + i2 - o1 - o2) / 2; n++;
+          var st = (i1 + i2 - o1 - o2) / 2, o3 = px(p.x + nx * 6, p.y + ny * 6); n++; osum += o3 < 0 ? o2 : o3;
           if (st > STEP_T) pos++; else if (st < -STEP_T) neg++;
         }
         if (out > N / 2) { border = true; break; }
         var sc = Math.max(pos, neg) / N;
-        if (sc > best + 0.08) { best = sc; bestD = off; }
+        if (sc > best + 0.08) { best = sc; bestD = off; bestO = n ? osum / n : 0; }
       }
-      return { score: best, at: bestD, border: border };
+      return { score: best, at: bestD, border: border, outside: bestO };
     }
     for (var pass = 0; pass < 2; pass++) {
       var hs = pass ? [cur.l + 0.1, cur.r - 0.1] : [-0.1, 1.1], vs = pass ? [cur.t + 0.1, cur.b - 0.1] : [-0.1, 1.1];
       ["t", "b", "l", "r"].forEach(function (side) {
         var r = side === "t" || side === "b" ? scan(side, hs[0], hs[1]) : scan(side, vs[0], vs[1]);
         if (r.score >= SIDE_MIN) { cur[side] = r.at; found[side] = true; } else if (pass) found[side] = false;
-        hit[side] = r.border && r.score < SIDE_MIN;
+        hit[side] = r.border && r.score < SIDE_MIN; edge[side] = r.border; outside[side] = r.outside;
       });
     }
     var cut = (hit.l && !found.l) || (hit.t && !found.t) || (hit.r && !found.r) || (hit.b && !found.b);
+    // A side found inside the slip while the slip runs on past the frame: what lies beyond it differs from what lies beyond the other sides.
+    ["l", "t", "r", "b"].forEach(function (k) {
+      if (!found[k] || !edge[k]) return;
+      var o = ["l", "t", "r", "b"].filter(function (j) { return j !== k && found[j]; }).map(function (j) { return outside[j]; }).sort(function (a, b) { return a - b; });
+      if (o.length >= 2 && Math.abs(outside[k] - o[o.length >> 1]) > 60) { cut = true; found[k] = false; }
+    });
     return { sides: cur, found: found, cut: cut };
   }
 
@@ -201,7 +222,7 @@
         var b = track.qr, xs = b.map(function (p) { return p.x; }), ys = b.map(function (p) { return p.y; });
         var cx0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, cy0 = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
         var s = qrWidth(b) * 2.6, x0 = Math.max(0, cx0 - s / 2), y0 = Math.max(0, cy0 - s / 2), w = Math.min(z.w - x0, s), h = Math.min(z.h - y0, s);
-        var k = Math.min(1, 640 / Math.max(w, h));
+        var k = Math.min(1, (native ? 640 : 400) / Math.max(w, h));
         rc.width = Math.max(1, Math.round(w * k)); rc.height = Math.max(1, Math.round(h * k));
         rcx.drawImage(video, x0, y0, w, h, 0, 0, rc.width, rc.height);
         return decode(rc, rcx).then(function (r) {
@@ -212,7 +233,7 @@
       return whole(z);
     }
     function whole(z) {
-      var k = Math.min(1, DECODE_MAX / Math.max(z.w, z.h));
+      var k = Math.min(1, (native ? DECODE_MAX : 720) / Math.max(z.w, z.h));
       dc.width = Math.round(z.w * k); dc.height = Math.round(z.h * k);
       dcx.drawImage(video, 0, 0, dc.width, dc.height);
       return decode(dc, dcx).then(function (r) {
@@ -228,10 +249,11 @@
       if (busy || t - lastDecode < DECODE_MS || video.readyState < 2 || !video.videoWidth || locked) return;
       lastDecode = t; busy = true;
       var z = srcSize(video);
-      read(z).then(function (r) {
+      var p = read(z), sync = performance.now() - t;
+      p.then(function (r) {
         busy = false;
         if (!running || locked) return;
-        step(r, z, performance.now());
+        var t1 = performance.now(); step(r, z, t1); if (root.__perf) root.__perf.push({ read: sync, step: performance.now() - t1 });
       }, function () { busy = false; });
     }
 
@@ -251,7 +273,7 @@
         lastEdge = t;
         var o = outline(video, z, qr, grey(video, gc, gcx));
         // A side found before and missed now keeps its place, so the outline does not flicker.
-        if (sides && found && o.found) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
+        if (sides && found && o.found && !o.cut) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
         sides = o.sides; found = o.found; cut = lastCut = o.cut && !(found.l && found.t && found.r && found.b);
       } else cut = lastCut;
       var quad = quadFrom(qr, sides);
@@ -265,7 +287,6 @@
         else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.35, y: p.y + (quad[j].y - p.y) * 0.35 }; });
       } else { smooth = quad.slice(); rawPrev = qr; }
       var why = r ? gates(z, qr, quad, cut, video) : "no-code";
-      if (root.__dbg) root.__dbg.push({ move: Math.round(move), why: why, r: !!r, f: found && [found.l, found.t, found.r, found.b].join(''), cut: cut, s: Math.round(stable * 100), dt: Math.round(dt * 1000), q: quality(video, qr) });
       if (!why && move < diag * 0.008 && jump < diag * 0.05) stable = Math.min(1, stable + dt / LOCK_S);
       else if (why || move > diag * 0.025) stable = 0;
       else stable = Math.max(0, stable - dt / LOCK_S);
@@ -288,5 +309,5 @@
     };
   }
 
-  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : "jsQR", _classify: classify, _findSides: findSides };
+  root.SlipDetect = { create: create, fromImage: fromImage, decoder: native ? "BarcodeDetector" : worker ? "jsQR worker" : "jsQR", _classify: classify, _findSides: findSides };
 })(this);

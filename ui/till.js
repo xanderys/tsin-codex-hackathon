@@ -90,7 +90,7 @@
   function draw() {
     var out = Menu.soldOut(), menu = Menu.get().filter(function (m) { return m.name && Number(m.price) > 0; });
     var cats = Menu.cats(); if (cat !== "All" && cats.indexOf(cat) < 0) cat = "All";
-    $("pos-import").hidden = Menu.saved();
+    var pi = $("pos-import"); if (pi) pi.hidden = true;
     $("pos-stall").textContent = stall();
     $("pos-no").textContent = "Order #" + Orders.nextN();
     $("pos-cats").hidden = cats.length < 2;
@@ -410,7 +410,7 @@
   });
 
   // Ledger: scan.js draws the list; this pass redraws rows and totals so cash shows apart from bank-checked income.
-  var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
+  var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
   var hhmm = function (t) { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
   function merchantOf(id) { try { return (JSON.parse(localStorage.getItem("ledger.merchants")) || {})[id] || ""; } catch (x) { return ""; } }
   function renderLedger() {

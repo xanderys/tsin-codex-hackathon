@@ -1,6 +1,6 @@
 // Judges whether a slip image looks like a genuine Thai bank slip: pixels in the browser, then the model's eye (/api/read kind "forensic").
 // SlipForensics.check(canvasOrBlob, {slip, payload, source}) -> {verdict, score, flags, checked}; score 1 looks genuine, 0 looks fake.
-// A canvas counts as a camera frame and a Blob as a chosen file unless source says otherwise. Never throws, never blocks a sale.
+// A named File counts as a chosen photo, a canvas or plain Blob as a camera frame, unless source says otherwise. Never throws, never blocks a sale.
 (function (root) {
   "use strict";
 
@@ -277,7 +277,11 @@
   function run(input, opts) {
     opts = opts || {};
     var slip = opts.slip || null, payload = opts.payload || null;
-    var src = opts.source || (input instanceof Blob ? "file" : "camera");
+    // Also accepts the raw code text as payload and a Slip.parse result as slip.
+    if (typeof payload === "string") payload = root.Slip ? root.Slip.parse(payload) : null;
+    if (slip && slip.slip === true && "crcPass" in slip) { if (!payload || !payload.slip) payload = slip; slip = null; }
+    // A named File is a chosen photo; a canvas or an unnamed Blob is a camera frame.
+    var src = opts.source || (typeof File !== "undefined" && input instanceof File ? "file" : "camera");
     var bank = payload && payload.bank ? payload.bank : slip && slip.bankName && root.Slip ? root.Slip.bankCode(slip.bankName) : null;
     var ctx = { source: src, bank: bank, bankName: slip && slip.bankName, demo: !!(payload && DEMO_REF.test(payload.ref || "")), debug: !!opts.debug };
     return load(input).then(function (im) {

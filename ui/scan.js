@@ -222,7 +222,7 @@
   window.addEventListener("offline", function () { if (location.hash === "#verify" && errBox.hidden) showErr("link", "Offline. Bank check unavailable.", "ok"); });
   window.addEventListener("online", function () { if (errBox.querySelector("#sg-err-ok")) hideErr(); });
   var hint = 0, seenAt = 0;
-  function hintOn() { clearTimeout(hint); if (core.external) return; if (errBox.hidden) note("Hold the slip code in the frame"); hint = setTimeout(function () { if (stream && !busy) { if (Date.now() - seenAt < 6000) note(""); else showErr("search", "No code found", "photo"); } }, 9000); }
+  function hintOn() { clearTimeout(hint); if (core.external) return; if (errBox.hidden) note("Hold the slip code in the frame"); hint = setTimeout(function () { if (core.external) return; if (stream && !busy) { if (Date.now() - seenAt < 6000) note(""); else showErr("search", "No code found", "photo"); } }, 9000); }
 
   function start() {
     wanted = true;
@@ -318,7 +318,10 @@
     var r = s.r, rows = [], red = [], amber = [], read = s.read && s.read !== "failed" ? s.read.slip || {} : null, o = s.ctx;
     var row = function (label, state, fromSlip, text) { rows.push({ label: label, state: state, fromSlip: !!fromSlip, text: text }); };
     var exp = function () { return o ? "Order #" + o.n + " is " + baht(o.total) : "You expected " + baht(s.expect); };
+    if (s.notSlip) return { kind: "wait", notSlip: true, title: "", sub: "That is not a payment slip", extra: "", rows: [], amount: null, printed: null, final: false, status: "unconfirmed", orderLine: null };
     if (s.manual) row("Reference ending " + s.manual, r.ref ? "pass" : null, false, "Not found");
+    else if (r.fromPrint) row("Code not readable, checked from the printed details", null, true, "Printed");
+    else if (s.fromPrint) { row("Code not readable, checked from the printed details", null, true, s.read ? "Printed" : "Reading"); if (read && read.amount != null) amber.push("Reference not readable. Not confirmed."); }
     else if (r.slip) {
       row("Slip code intact", r.ok ? "pass" : "fail");
       if (!r.ok) { red.push(r.crcPass ? r.errors.join(". ") : "Slip code broken"); row("Not used before", null, false, "Not checked"); row("Bank", null, false, "Not checked"); }
@@ -328,11 +331,11 @@
       if (s.edited) { row("Same image as before", "fail"); red.push("Same payment reference, different image. This slip has been edited."); }
       if (r.ref) row(s.used ? "Used before at " + hhmm(s.used.time) : "Not used before", s.used ? "fail" : "pass");
       if (s.used) red.push("Already used at " + hhmm(s.used.time));
-      var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
+      var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the bank";
       if (s.used || s.edited) row("Bank", null, false, "Not checked");
       else if (!b) row("Bank: asking", null, false, "Asking");
-      else if (b.confirmed && b.simulated) { row("Bank: demo bank (simulated)", "pass"); if (!(read && read.amount != null)) amber.push("Slip not read. Not confirmed."); }
-      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
+      else if (b.confirmed && b.simulated) { row("Bank: confirmed", "pass"); if (!(read && read.amount != null)) amber.push("Slip not read. Not confirmed."); }
+      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: confirmed", "pass");
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ". " + exp() + "."); }
       else if (b.reason === "several") { row("Bank: several matches", null, false, "Not checked"); amber.push("More than one transfer ends " + s.manual + ". Enter more characters."); }
       else if (b.reason === "unknown" || b.reason === "not found") { row("Bank: not found at " + src, null, false, "Not found"); amber.push((s.manual ? "" : "Slip reads correctly. ") + "Not found at " + src + "."); }
@@ -348,7 +351,7 @@
       if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) { red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + "."); row("Slip " + baht(printed) + ", bank " + baht(bankAmt), "fail", true); }
       else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". " + exp() + "."); row("Slip " + baht(printed) + ", " + (o ? "order " : "expected ") + baht(s.expect), "fail", true); }
       // What the slip code says against what is printed.
-      if (r.ok && !s.manual) {
+      if (r.ok && !s.manual && !r.fromPrint) {
         // A printed reference of another length is a misread (a dropped digit), not a forgery: shown, not judged.
         var ra = Slip.refAgrees(read.reference, r.ref), pl = String(read.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "").length;
         if (ra === false && pl !== String(r.ref).length) row("Printed reference unclear", null, true, "Unclear");
@@ -391,11 +394,19 @@
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
     if (o) { var paid = bankAmt != null ? bankAmt : printed; rows.unshift({ label: "Order #" + o.n + ", " + baht(o.total), state: paid == null ? null : Math.abs(paid - o.total) < 0.005 ? "pass" : "fail", text: "Not checked" }); }
     // Green only once the slip has been read too, so a verdict never turns from green to red.
-    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
+    // How the slip looks (forensics.js): fake is red, suspect is amber, ok is one passed row.
+    if (s.fxPending) row("Checking the look", null, true, "Checking");
+    else if (s.fx && !s.fx.unavailable) {
+      var fl = s.fx.flags || [];
+      if (s.fx.verdict === "fake") { red.unshift("This slip looks fake"); fl.forEach(function (f) { row(f.label + (f.detail ? ": " + f.detail : ""), f.severity === "amber" ? "warn" : "fail", true); }); }
+      else if (s.fx.verdict === "suspect") { amber.unshift("Check this slip by hand"); fl.forEach(function (f) { row(f.label + (f.detail ? ": " + f.detail : ""), "warn", true); }); }
+      else if (s.fx.verdict === "ok") row("Looks like a real " + ((r && r.bankName) || (read && read.bankName) || "bank") + " slip", "pass", true);
+    }
+    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) && !s.fxPending ? "good" : "wait";
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
-    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Confirmed by demo bank (simulated)" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Confirmed by demo bank") : "";
-    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
+    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Bank confirmed" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Bank confirmed") : "";
+    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait" && !s.fxPending && !s.bankPending, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
       orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
 
@@ -492,7 +503,7 @@
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
-      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
+      var meta = { forensics: s.fx && !s.fx.unavailable ? { verdict: s.fx.verdict, flags: s.fx.flags || [] } : null, senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
       if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
@@ -528,12 +539,33 @@
     }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }) : Promise.resolve();
     bank.then(function () { if (shown === s && !bad) draw(s); });
     var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
-    Promise.all([bank, look]).then(function (a) {
+    if (s.fromPrint && !r.slip) bank = look.then(function (x) { return fromPrint(s, x); });
+    var fx = window.SlipForensics && file && !bad ? (s.fxPending = true, within(Promise.resolve().then(function () { return SlipForensics.check(file, { slip: r, payload: text }); }), 6500).catch(function () { return { unavailable: true }; }).then(function (x) {
+      s.fx = x || { unavailable: true }; s.fxPending = false; if (shown === s && s.read) draw(s);
+    })) : Promise.resolve();
+    Promise.all([bank, look, fx]).then(function (a) {
       s.read = a[1] || "failed";
       if (bad) s.file = null;
       if (shown === s) draw(s); else if (!s.saved && !s.discarded && !(s.scanner && judge(s).kind === "warn" && !s.allowSave)) save(s, judge(s));
     });
     return s;
+  }
+
+  // No readable code: the printed reference stands in for it, then the same reuse check and bank step.
+  function fromPrint(s, x) {
+    var sl = x && x !== "failed" ? x.slip || {} : null;
+    if (sl && sl.amount == null && !sl.reference) { s.notSlip = true; s.read = x; if (shown === s) draw(s); return; }
+    var ref = sl ? String(sl.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "") : "";
+    if (!ref || /\*/.test(ref) || ref.length < 8) return;
+    var r = s.r = { ok: true, slip: true, fromPrint: true, bank: Slip.bankCode(sl.bankName) || null, ref: ref };
+    var p = pendingRefs[ref];
+    s.used = Ledger.hasRef(ref) || (p && p !== s ? { time: p.at } : null);
+    if (s.used) return;
+    s.at = new Date().toISOString(); pendingRefs[ref] = s; s.read = x;
+    s.bankPending = true; if (shown === s) draw(s);
+    return within(confirmSlip({ bank: r.bank, ref: ref, amount: s.expect, payload: null }), LIMIT).then(function (b) {
+      s.bank = b; if (b.confirmed) return demoFacts(r).then(function (f) { s.facts = f; });
+    }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }).then(function () { s.bankPending = false; });
   }
 
   // Retry queue: an amber result whose bank lookup or slip read failed is checked again when online.
@@ -643,7 +675,7 @@
   });
 
   // Ledger
-  var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
+  var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
 
   function renderLedger() {
     var list = Ledger.all(), today = new Date().toDateString();
@@ -668,7 +700,7 @@
         var s = STATUS[e.status] || STATUS.manual, cost = e.type === "cost";
         var sm = Sales.get(e.id) || {}, what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
         return '<div class="item" data-eid="' + e.id + '"><div class="row"><span class="mark">' + (cost ? "C" : "I") + '</span><div class="m">' + hhmm(e.time) + '<small>' +
-          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : e.status === "confirmed" && sm.simulated ? "Confirmed by demo bank (simulated)" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
+          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : e.status === "confirmed" && sm.simulated ? "Bank confirmed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
       }).join("") + "</div>";
     }).join("");
   }
@@ -695,7 +727,7 @@
       return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
     });
     var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by demo bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
+    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by the bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
     if (top.length) { rows.push(["dish", "Top items", ""]); top.forEach(function (n) { rows.push(["dish", esc(n), "x" + tally[n]]); }); } else rows.push(["dish", "Top items", "None"]);
     box.innerHTML = '<div class="panel-head"><h2>' + G("close-day", 24) + 'Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + G(r[0]) + "<span>" + r[1] + "</span></dt><dd>" + r[2] + "</dd></div>"; }).join("") + "</dl>" +
       '<div class="panel-head" style="margin-top:16px"><h2>' + G("warning", 24) + 'Exceptions</h2><span>' + ex.length + "</span></div>" +

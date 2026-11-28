@@ -97,3 +97,29 @@ nav.tabs a.sc-pulse .glyph{animation:sc-pulse .45s linear both}
 .sc-stage.bad .sc-row{background:rgba(0,0,0,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
 .sc-stage.bad .sc-row.fail em{color:#fff}
 .sc-act.light{background:#fff;color:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Two steps: slip, then what was sold */
+.sc-step{position:absolute;z-index:3;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:32px;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;white-space:nowrap;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);background:rgba(22,24,28,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1)}
+.sc-step[hidden]{display:none}
+.sc-step i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}
+.sc-step i:first-of-type{margin-left:3px}
+.sc-step i.on{background:#fff}
+.sc-steps .sc-hint{top:calc(58px + env(safe-area-inset-top))}
+.sc.sc-locked .sc-step{opacity:0}
+.sc-chip{position:absolute;z-index:3;left:50%;top:40%;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);background:rgba(22,24,28,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1)}
+.sc-chip[hidden]{display:none}
+.sc-snap{width:72px;height:72px;border-radius:50%;border:0;padding:0;background:transparent;box-shadow:inset 0 0 0 4px #fff;display:flex;align-items:center;justify-content:center;flex:none}
+.sc-snap i{width:58px;height:58px;border-radius:50%;background:#fff;transition:transform .2s linear}
+.sc-snap:active i{transform:scale(.92);transition-duration:0s}
+.sc-snap[hidden],.sc-skip[hidden]{display:none}
+.sc-skip{min-width:52px;min-height:44px;padding:0 16px;border:0;border-radius:999px;font:inherit;font-size:16px;font-weight:700;color:#fff;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);background:rgba(22,24,28,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1)}
+.sc-skip:not([hidden])~.sc-gap{display:none}
+.sc-fly{position:absolute;inset:0;width:100%;height:100%;z-index:5;transform-origin:0 0;transition:transform .5s var(--sc-spring),opacity .4s linear;pointer-events:none}
+.sc.sc-mirror .sc-fly{scale:-1 1}
+.sc-thumb.stack{box-shadow:-4px -4px 0 -1px rgba(255,255,255,.55)}
+@media(prefers-reduced-transparency:reduce){.sc-step,.sc-chip,.sc-skip{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1c1d21}}
+.sc.sc-product .vf-tools,.sc.sc-product #sg-torch{display:none}
+.sc #demo-badge{left:auto;right:68px;top:calc(18px + env(safe-area-inset-top))}
+.sc.sc-steps #demo-badge{top:auto;bottom:172px;left:16px;right:auto}
+.sc-doing{margin:10px 0 0;min-height:18px;text-align:center;font-size:14px;font-weight:600;color:rgba(255,255,255,.8)}
+.sc-doing:empty{visibility:hidden}

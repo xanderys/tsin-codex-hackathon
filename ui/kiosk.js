@@ -70,7 +70,7 @@
     document.body.dataset.state = state;
     ["order", "paynow", "result"].forEach(function (s) { $("ks-" + s).hidden = s !== state; });
     $("ks-over").hidden = state === "result";
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); if (typeof poke === "function") poke();
   }
 
   // State 2: pay and show. The order is saved as open the moment this screen starts.
@@ -101,7 +101,7 @@
   function setState(s) {
     var t = s.phase === "checking" ? "Checking your slip" : s.phase === "tracking" || s.phase === "locked" ? "Hold still" : "";
     $("ks-state").textContent = t;
-    if (/denied|blocked|NotAllowed|no.camera/i.test(s.reason || "")) noCam();
+    if (/denied|blocked|NotAllowed|no.camera/i.test((s.reason || "") + " " + (s.hint || ""))) noCam();
   }
   function noCam() {
     stopCam(); document.body.classList.add("ks-nocam");
@@ -113,11 +113,19 @@
     document.body.classList.remove("ks-nocam");
     $("ks-hint").textContent = "Pay with your bank app, then hold your slip up to the camera";
     $("ks-state").textContent = "";
+    if (camPerm === "denied") { noCam(); return; }
     var S = window.SlipScanner || StandIn;
     try { scanner = S.mount($("ks-cam"), { facing: "user", compact: true, expected: { orderId: order.id, amount: order.total }, onState: setState, onResult: onResult }); }
     catch (e) { noCam(); }
   }
   function stopCam() { if (scanner) { try { scanner.stop(); } catch (e) {} scanner = null; } $("ks-cam").innerHTML = ""; }
+
+  // Camera refused: the QR stays, and the customer shows the slip to the seller.
+  var camPerm = "", md = navigator.mediaDevices;
+  if (md && md.getUserMedia) { var gum = md.getUserMedia.bind(md); md.getUserMedia = function (c) { return gum(c).catch(function (e) { if (document.body.dataset.state === "paynow") noCam(); throw e; }); }; }
+  if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "camera" }).then(function (p) {
+    camPerm = p.state; p.onchange = function () { camPerm = p.state; if (camPerm === "denied" && document.body.dataset.state === "paynow") noCam(); };
+  }, function () {});
 
   // State 3: result in place.
   var backT = 0;
@@ -136,12 +144,13 @@
         localStorage.setItem("till.justPaid", o.id);
       });
       stopCam();
-      result("good", "Paid, order #" + o.n, r.source === "easyslip" ? "" : "Confirmed by demo bank", itemsLine(o.items), "Thank you");
+      result("good", "Paid, order #" + o.n, r.source === "easyslip" ? "" : "Bank confirmed", itemsLine(o.items), "Thank you");
       backT = setTimeout(reset, 5000);
       return;
     }
     // Amber and red keep the order open for the vendor; an unconfirmed entry the scanner saved is set aside so accepting it is not counted twice.
     if (r.entry && r.entry.id) { Sales.put(r.entry.id, { removed: true, replacedBy: "kiosk" }); Orders.patch(o.id, { status: "open", entryId: null }); }
+    if (r.verdict === "amber" && (!r.reason || /^not confirmed$/i.test(r.reason))) r.reason = navigator.onLine === false ? "No connection. The bank was not reached." : "The slip reads correctly. The bank has not confirmed it yet.";
     if (r.verdict === "amber") {
       Orders.patch(o.id, { kiosk: { state: "needs", reason: r.reason || "slip not confirmed", imageId: proof.imageId, rows: proof.rows, ref: proof.ref } });
       stopCam();
@@ -182,7 +191,7 @@
   function busy() { return cart.length || document.body.dataset.state !== "order"; }
   function poke() {
     clearTimeout(idleT); hideIdle();
-    if (busy() && document.body.dataset.state !== "result") idleT = setTimeout(warnIdle, IDLE - WARN);
+    if (busy() && !(document.body.dataset.state === "result" && $("ks-result").dataset.kind === "good")) idleT = setTimeout(warnIdle, IDLE - WARN);
   }
   function warnIdle() {
     warnAt = Date.now(); $("ks-idle").hidden = false;
@@ -289,8 +298,8 @@
     var bank = within(confirmSlip({ bank: r.bank, ref: r.ref, amount: want, payload: text }), 6000).catch(function () { return { confirmed: false, reason: "unavailable" }; });
     var look = blob ? within(Vision.read("slip", blob), 9000).catch(function () { return null; }) : Promise.resolve(null);
     return Promise.all([bank, look]).then(function (a) {
-      var b = a[0], rd = a[1] && a[1].slip ? a[1].slip : a[1], src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
-      if (b.confirmed) row(src === "the bank" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
+      var b = a[0], rd = a[1] && a[1].slip ? a[1].slip : a[1], src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the bank";
+      if (b.confirmed) row(src === "the bank" ? "Bank: EasySlip" : "Bank: confirmed", "pass");
       if (b.reason === "amount") { row("Bank shows " + baht(b.amount), "fail"); return out("red", "You paid " + baht(b.amount) + ". " + label + "."); }
       if (rd) {
         var printed = rd.amount != null ? Number(rd.amount) : null;
