@@ -66,6 +66,74 @@ def valid_flags(f):
     return isinstance(f, list) and f and all(isinstance(x, dict) and isinstance(x.get("rule"), str) and isinstance(x.get("detail"), str) for x in f)
 
 
+ASK = ("You are the bookkeeper for a street-food stall in Thailand. The owner asks about their own trade. The facts in "
+       "the last message were computed by the app from the stall's ledger; they are all you know. Rules: answer only from "
+       "the facts. Quote figures exactly as given, in baht written like ฿1,250. Do no arithmetic: use only numbers that "
+       "appear in the facts. If the record cannot answer, say so plainly and say what it does show. End with one practical "
+       "thing the owner could try tomorrow at the stall. Under 60 words. Plain words a vendor would use, no finance jargon, "
+       "no headings, no lists, no dashes. Never state tax, legal or lending advice as fact. Reply in the language of the "
+       "question; British spelling for English. Return only a JSON object: {\"answer\": string, \"figures\": [up to 4 of "
+       "{\"label\": a few words, \"value\": one figure from the facts that the answer rests on}], \"followups\": [2 or 3 short "
+       "next questions the owner might ask, each answerable from the facts]}.")
+
+
+def _nums(x, out):
+    if isinstance(x, bool):
+        return
+    if isinstance(x, (int, float)):
+        out.add(round(abs(float(x)), 2))
+    elif isinstance(x, str):
+        for m in re.findall(r"\d+(?:\.\d+)?", x.replace(",", "")):
+            out.add(round(float(m), 2))
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            _nums(k, out)
+            _nums(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _nums(v, out)
+
+
+def valid_ask(d):
+    q, f, h = d.get("question"), d.get("facts"), d.get("history", [])
+    return (isinstance(q, str) and 0 < len(q.strip()) <= 300 and isinstance(f, dict) and len(json.dumps(f)) <= 30000
+            and isinstance(h, list))
+
+
+def ask(question, facts, history=None):
+    """The model words an answer from facts the app computed. Figures not found in the facts are dropped."""
+    msgs = []
+    for t in (history or [])[-3:]:
+        if isinstance(t, dict) and isinstance(t.get("q"), str) and isinstance(t.get("a"), str):
+            msgs += [{"role": "user", "content": t["q"][:300]}, {"role": "assistant", "content": t["a"][:800]}]
+    msgs.append({"role": "user", "content": "Facts:\n%s\n\nQuestion: %s" % (
+        json.dumps(facts, ensure_ascii=False, separators=(",", ":")), question.strip())})
+    body = {"model": MODEL, "max_tokens": 700, "output_config": {"effort": "low"}, "system": ASK, "messages": msgs}
+    req = urllib.request.Request("https://api.anthropic.com/v1/messages", json.dumps(body).encode(), {
+        "x-api-key": api_key(), "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=50) as r:
+        msg = json.load(r)
+    text = "".join(b.get("text", "") for b in msg.get("content", []) if b.get("type") == "text")
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise ValueError("No JSON in model reply")
+    out = json.loads(m.group(0))
+    answer = out.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        raise ValueError("No answer in model reply")
+    known, figures = set(), []
+    _nums(facts, known)
+    for g in out.get("figures") if isinstance(out.get("figures"), list) else []:
+        if not isinstance(g, dict) or isinstance(g.get("value"), bool) or not isinstance(g.get("value"), (str, int, float)):
+            continue
+        label, value, found = str(g.get("label") or "").strip()[:40], str(g["value"]).strip()[:40], set()
+        _nums(value, found)
+        if label and value and found <= known:
+            figures.append({"label": label, "value": value})
+    ups = [u.strip()[:80] for u in out.get("followups") if isinstance(u, str) and u.strip()] if isinstance(out.get("followups"), list) else []
+    return {"answer": answer.strip()[:700], "figures": figures[:4], "followups": ups[:3]}
+
+
 def read_image(kind, image, media, menu=None):
     body = {
         "model": MODEL, "max_tokens": 1500,
@@ -222,6 +290,10 @@ class H(SimpleHTTPRequestHandler):
                 if not valid_flags(d.get("flags")):
                     return self.send_json(400, {"error": "Explain needs flags, a list of {rule, detail}."})
                 return self.send_json(200, explain(d["flags"]))
+            if kind == "ask":
+                if not valid_ask(d):
+                    return self.send_json(400, {"error": "Ask needs question and facts."})
+                return self.send_json(200, ask(d["question"], d["facts"], d.get("history")))
             if (kind not in PROMPTS and kind != "sale") or not d.get("image"):
                 return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):
