@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="scanner.css">
 <style>
 [hidden]{display:none!important}
+.more-fold>summary{list-style:none;cursor:pointer;margin:0}.more-fold>summary::-webkit-details-marker{display:none}.more-fold[open]>summary{margin-bottom:12px}.more-fold[open]>summary .a{transform:rotate(90deg)}
 .pill-act{min-height:44px}
 .pill{white-space:normal;text-align:center;line-height:1.3;height:auto;min-height:36px;padding-top:8px;padding-bottom:8px}
 #l-list .row .m small .tag{margin-right:8px}
@@ -153,25 +154,15 @@
   <section class="page" id="more" data-page="more" hidden>
     <h1 data-glyph="more" data-glyph-size="28">More</h1>
     <div class="group glass">
-      <a class="row" href="statement.html"><div class="m" data-glyph="statement" data-glyph-size="22">Income statement</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="record.html"><div class="m" data-glyph="record" data-glyph-size="22">Income record</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="statement.html#share"><div class="m" data-glyph="share" data-glyph-size="22">Share with a lender</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="kiosk.html"><div class="m" data-glyph="kiosk" data-glyph-size="22">Customer screen</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="customers.html"><div class="m" data-glyph="person" data-glyph-size="22">Customers</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="ask.html"><div class="m" data-glyph="ask" data-glyph-size="22">Ask about my business</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="explain.html"><div class="m" data-glyph="explain" data-glyph-size="22">Explain my account</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <label class="row" for="n-photo" id="more-note"><div class="m" data-glyph="loan" data-glyph-size="22">Read a loan note</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></label>
-      <a class="row" href="demo/notes.html"><div class="m" data-glyph="notes" data-glyph-size="22">Sample loan notes</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="#debts"><div class="m" data-glyph="debts" data-glyph-size="22">My debts</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="demo/slips.html"><div class="m" data-glyph="slips" data-glyph-size="22">Sample slips</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
     </div>
-    <div class="panel glass">
-      <div class="panel-head"><h2 data-glyph="menu">Menu</h2></div>
+    <details class="panel glass more-fold">
+      <summary class="panel-head"><h2 data-glyph="menu">Menu</h2><span class="a" data-glyph="chevron" data-glyph-size="16"></span></summary>
       <div id="menu-rows"></div>
       <div class="mi-acts">
         <button class="pill-act" id="menu-add" type="button" data-glyph="add">Add item</button>
         <label class="pill-act" for="mi-photo" data-glyph="camera">Import from photo</label>
-        <a class="pill-act" href="demo/menu-sample.png" target="_blank" data-glyph="photo">Sample menu</a>
       </div>
       <input id="mi-photo" type="file" accept="image/*" hidden>
       <div id="mi-box" hidden>
@@ -184,16 +175,16 @@
           <button class="primary" id="mi-add" type="button" data-glyph="check" style="flex:1">Add items</button>
         </div>
       </div>
-    </div>
-    <div class="panel glass">
-      <div class="panel-head"><h2 data-glyph="phone">PromptPay</h2></div>
+    </details>
+    <details class="panel glass more-fold">
+      <summary class="panel-head"><h2 data-glyph="phone">Payment details</h2><span class="a" data-glyph="chevron" data-glyph-size="16"></span></summary>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <input id="pp-num" type="text" inputmode="tel" placeholder="Mobile number" aria-label="PromptPay mobile number" autocomplete="off">
         <input id="pp-name" type="text" placeholder="Name as shown on slips" aria-label="PromptPay name" autocomplete="off">
         <input id="kiosk-pin" type="text" inputmode="numeric" maxlength="4" placeholder="Customer screen PIN (0000)" aria-label="Customer screen staff PIN" autocomplete="off" onchange="if(/^\d{4}$/.test(this.value))localStorage.setItem('kiosk.pin',this.value);this.value=''">
       </div>
-    </div>
-    <p style="text-align:center;margin-top:24px;display:flex;justify-content:center;gap:8px"><button class="ghost" id="reset" type="button" data-glyph="reset">Reset demo</button><button class="ghost" id="empty" type="button" data-glyph="trash">Start empty</button></p>
+    </details>
+    <p style="text-align:center;margin-top:24px;display:flex;justify-content:center;gap:8px"><a class="ghost" href="demo/slips.html" data-glyph="slips">Sample slips</a><button class="ghost" id="reset" type="button" data-glyph="reset">Reset demo</button><button class="ghost" id="empty" type="button" data-glyph="trash">Start empty</button></p>
   </section>
 </main>
 
