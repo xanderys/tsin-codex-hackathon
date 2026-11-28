@@ -48,7 +48,21 @@
     }, function () { return demo(q); });
   }
 
+  // Manual check: the last 4 to 6 characters of the reference and the amount. Demo bank only; EasySlip needs the slip code.
+  function byTail(tail, amount) {
+    tail = String(tail || "").toUpperCase();
+    return fetch("demo-bank.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("Bank lookup unavailable"); return r.json(); }).then(function (list) {
+      var hits = list.filter(function (x) { return String(x.ref).toUpperCase().slice(-tail.length) === tail; });
+      if (!hits.length) return { source: "demo", confirmed: false, reason: "unknown" };
+      if (hits.length > 1) return { source: "demo", confirmed: false, reason: "several" };
+      var h = hits[0], out = { source: "demo", bank: h.bank, ref: h.ref, amount: h.amount, senderName: h.sender || null, date: h.time || null };
+      out.confirmed = Math.abs(h.amount - amount) <= 0.004; if (!out.confirmed) out.reason = "amount";
+      return out;
+    });
+  }
+
   confirmSlip.demo = true;
+  confirmSlip.byTail = byTail;
   root.confirmSlip = confirmSlip;
   root.Bank = { source: function () { return source; } };
 })(this);

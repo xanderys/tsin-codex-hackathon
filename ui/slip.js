@@ -40,6 +40,21 @@
     return s + PP.crc16(s);
   }
 
-  var api = { parse: parse, build: build, BANKS: BANKS, TEST_VECTOR: "004000060000010103002021900021231231212000115102TH91049C30" };
+  // Printed bank name to its code. Names not listed return null and are not compared.
+  var ALIAS = [["002", /bangkok\s*bank|\bbbl\b|กรุงเทพ/i], ["004", /kasikorn|k\s*bank|k\s*plus|กสิกร/i], ["006", /krungthai|krung\s*thai|\bktb\b|กรุงไทย/i],
+    ["011", /\bttb\b|\btmb\b|thanachart|ทีทีบี|ทหารไทย/i], ["014", /\bscb\b|siam\s*commercial|ไทยพาณิชย์/i], ["025", /krungsri|ayudhya|\bbay\b|กรุงศรี/i], ["030", /\bgsb\b|government\s*savings|ออมสิน/i]];
+  function bankCode(name) { for (var i = 0; i < ALIAS.length; i++) if (ALIAS[i][1].test(String(name || ""))) return ALIAS[i][0]; return null; }
+
+  // Printed reference against the code's reference. Masked characters (* or x) match anything; null when too little was printed.
+  function refAgrees(printed, code) {
+    var p = String(printed || "").toUpperCase().replace(/^\s*REF\.?\s*/, "").replace(/[^0-9A-Z*]/g, ""), c = String(code || "").toUpperCase();
+    if (p.replace(/[*X]/g, "").length < 4) return null;
+    if (p === c) return true;
+    if (p.length !== c.length) return false;
+    for (var i = 0; i < p.length; i++) if (p[i] !== "*" && !(p[i] === "X" && /\d/.test(c[i])) && p[i] !== c[i]) return false;
+    return true;
+  }
+
+  var api = { parse: parse, build: build, bankCode: bankCode, refAgrees: refAgrees, BANKS: BANKS, TEST_VECTOR: "004000060000010103002021900021231231212000115102TH91049C30" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Slip = api;
 })(this);
