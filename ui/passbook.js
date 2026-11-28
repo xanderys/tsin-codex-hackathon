@@ -118,7 +118,7 @@
       p.innerHTML = '<div class="panel-head"><h2>Share with a lender</h2><span>' + r.included + ' of ' + r.total + ' sales</span></div><div id="shareqr"></div><p class="bar-note" style="margin-top:12px">Signed with ' + r.alg + '</p><div class="acts"><button class="pill-act" id="copy" type="button">Copy link</button><a class="pill-act" id="openpb">Open</a></div>';
       root.document.getElementById('openpb').href = r.link;
       var box = root.document.getElementById('shareqr'); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-      var sv = box.querySelector('svg'); if (sv) { sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.cssText = 'width:100%;max-width:360px;aspect-ratio:1;background:#fff;border-radius:14px;padding:12px;display:block;margin:0 auto;box-sizing:border-box'; }
+      var sv = box.querySelector('svg'); if (sv) { sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.cssText = 'width:min(100%,336px);height:auto;aspect-ratio:1;background:#fff;border-radius:14px;padding:12px;display:block;margin:0 auto;box-sizing:content-box'; sv.style.width = 'min(calc(100% - 24px),336px)'; }
       root.document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(r.link).then(function () { root.document.getElementById('copy').textContent = 'Copied'; }); };
       root.passbookLast = { link: r.link, length: r.link.length, version: (q.getModuleCount() - 17) / 4, alg: r.alg, included: r.included };
       p.scrollIntoView();
@@ -141,8 +141,8 @@
         $('line').textContent = ok ? n + ' entries, signature valid' : (r.sig ? 'Signature valid' : 'Signature not valid') + (r.totals ? '' : ', totals do not add up');
         $('line').className = 'verdict ' + (ok ? 'pos' : 'bad');
         $('list').innerHTML = '';
-        d.entries.slice().reverse().forEach(function (e, j) {
-          var i = n - 1 - j, t = new Date(e.m * 6e4), row = root.document.createElement('div');
+        d.entries.map(function (e, k) { return { e: e, k: k }; }).sort(function (x, y) { return y.e.m - x.e.m || y.k - x.k; }).forEach(function (o) {
+          var e = o.e, i = o.k, t = new Date(e.m * 6e4), row = root.document.createElement('div');
           row.className = 'row'; row.innerHTML = '<div class="m"><span></span><small></small></div><div class="a"><span></span><em></em></div>';
           row.querySelector('.m span').textContent = e.st === 4 ? 'Cash' : BANKS[String(e.bank - 1).padStart(3, '0')] || 'Entry ' + (i + 1);
           row.querySelector('small').textContent = t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

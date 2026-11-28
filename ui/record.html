@@ -19,7 +19,10 @@
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
+.acts .pill-act{height:44px}
 .lpick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.lpick .pill-act{height:44px}
+.primary:disabled{opacity:.4}
 .lpick .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
 .agree{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;margin-top:14px}
 .agree input{display:block;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;accent-color:var(--accent)}
@@ -29,7 +32,15 @@
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
   body{background:#fff}
   .screen{padding:0;max-width:none}
-  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .glass,.panel,.group,.item,.pill,.verdict,.stats div{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ccc;color:#000}
+  .panel,.stats div,.kv,.item{break-inside:avoid}
+  .bar-note,.sub,.hero-label,.hbar-lab,.stats dt,.legend,.kv small,.rneed,.item small{color:#444!important}
+  .hero,.headline,.hero-label{color:#000}
+  .tag{background:#fff!important;color:#000!important;border:1px solid #000}
+  .chart rect{fill:#000;stroke:none}
+  .hbar-track{background:#ddd}.hbar-fill{background:#000}
+  .pos{color:#000}.verdict.pass,.verdict.fail{color:#000;font-weight:700}
+  svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .acts,#apply{display:none}
   @page{size:A4;margin:14mm}
 }
@@ -38,11 +49,17 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. Every figure on this page is sample data. -->
+  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a></p>
   <h1>Income record</h1>
   <p class="sub" id="who"></p>
+  <div id="empty" class="panel glass" hidden>
+    <p class="bar-note">No records yet.</p>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+  </div>
+  <div id="body" hidden>
 
   <header class="hero">
-    <p class="hero-label">Average month, bank-confirmed</p>
+    <p class="hero-label">Average month, confirmed by demo bank</p>
     <h1 class="headline" id="avgMonth"></h1>
     <div class="pill-row"><span class="pill glass" id="period"></span></div>
   </header>
@@ -60,7 +77,7 @@
 
   <div class="panel glass">
     <div class="panel-head"><h2>Month by month</h2><span class="verdict" id="minRule"></span></div>
-    <p class="bar-note">Bank-confirmed income and number of sales. A common lender minimum is ฿10,000 a month for three months in a row.</p>
+    <p class="bar-note">A common lender minimum is ฿10,000 a month for three months in a row.</p>
     <div id="months"></div>
   </div>
 
@@ -72,13 +89,11 @@
 
   <div class="panel glass">
     <div class="panel-head"><h2>What sells</h2><span class="bar-note">share of income</span></div>
-    <p class="bar-note">Items come from the product in each photo, matched to the menu price.</p>
     <div id="items"></div>
   </div>
 
   <div class="panel glass">
     <div class="panel-head"><h2>Who paid</h2><span class="bar-note">transfers by bank</span></div>
-    <p class="bar-note">Many payers across several banks is a sign of real customers.</p>
     <div id="banks"></div>
   </div>
 
@@ -119,9 +134,10 @@
       <div class="acts"><button class="primary" id="send" type="button" style="flex:1" disabled>Send to lender</button></div>
     </div>
     <div id="applyDone" hidden>
-      <p class="hero-label">Sent</p>
+      <p class="hero-label">Sent (sample, nothing left this phone)</p>
       <p class="detail-amt" id="ref"></p>
-      <p class="bar-note">In this demo nothing leaves the phone. With a partner lender, this is what happens next.</p>
+      <p class="bar-note" id="to"></p>
+      <p class="bar-note">With a partner lender, this happens next.</p>
       <div class="kv"><span>1. The lender scans the fingerprint</span><span class="rneed">Seconds</span></div>
       <div class="kv"><span>2. The lender matches deposits to the bank statement</span><span class="rneed">Needs bank data</span></div>
       <div class="kv"><span>3. The lender checks identity and credit history</span><span class="rneed">Lender's process</span></div>
@@ -129,31 +145,37 @@
     </div>
   </div>
 
-  <div class="acts"><button class="pill-act" id="print" type="button" style="flex:1">Print or save as PDF</button></div>
+  <div class="acts"><a class="pill-act" href="statement.html#share" style="flex:1">Share by QR</a><a class="pill-act" href="statement.html#print" style="flex:1">Print statement</a></div>
   <p class="legend">Sample data for a fictional stall. Nothing on this page is a loan offer.</p>
+  </div>
 </main>
 <script src="vendor/qrcode.js"></script>
+<script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
+<script src="menu.js"></script>
 <script src="statement.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
   var baht=function(n){return '฿'+Math.round(n).toLocaleString('en-GB')};
   var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var nice=function(d){var p=d.split('-');return (+p[2])+' '+MONTHS[+p[1]-1]};
-  // Sample menu for the fictional stall: price points mapped to items.
-  var MENU={40:'Grilled corn',80:'Grilled corn',50:'Butter corn',100:'Butter corn',150:'Butter corn',60:'Cheese corn',120:'Cheese corn'};
+  var dl=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+  var BANKS={'002':'Bangkok Bank','004':'Kasikornbank','006':'Krungthai','011':'TTB','014':'SCB','025':'Krungsri','030':'GSB'};
   function bar(label,share,right){
     return '<div class="hbar"><span class="hbar-lab">'+label+'</span><span class="hbar-track"><span class="hbar-fill" style="width:'+Math.round(share*100)+'%"></span></span><b>'+right+'</b></div>';
   }
   function kv(a,b,small){return '<div class="kv"><span>'+a+(small?'<small>'+small+'</small>':'')+'</span><span>'+b+'</span></div>';}
 
-  var rows=Statement.readAll();
-  if(!rows.length) rows=LedgerSeed.build(90,new Date());
-  var c=Statement.compute(rows), v=Statement.verify(rows), fp=Statement.fingerprint(c);
-  var inc=rows.filter(function(e){return e.type==='income'});
-  var ok=inc.filter(function(e){return e.status==='confirmed'});
-  var not=inc.filter(function(e){return e.status!=='confirmed'});
+  $('sample').onclick=function(){LedgerSeed.load(90);location.reload()};
+  var rows=Statement.readAll(), side=Sales.all();
+  var c=rows.length&&Statement.compute(rows,side);
+  $('empty').hidden=!!c; $('body').hidden=!c;
+  if(!c) return;
+  var fp=Statement.fingerprint(c);
+  // Same rules as Statement.compute: rejected, removed and cash entries never count as confirmed income.
+  var live=rows.filter(function(e){return e.type==='income'&&e.status!=='rejected'&&!(side[e.id]&&side[e.id].removed)&&!Statement.isCash(e,side)});
+  var ok=live.filter(function(e){return e.status==='confirmed'});
+  var not=live.filter(function(e){return e.status!=='confirmed'});
 
   var months={}, order=[];
   ok.forEach(function(e){var k=e.time.slice(0,7);if(!months[k]){months[k]={v:0,n:0};order.push(k);}months[k].v+=e.amount;months[k].n++;});
@@ -161,9 +183,9 @@
   var avgMonth=c.confirmed/order.length, maxM=Math.max.apply(null,order.map(function(k){return months[k].v}));
   var meets=order.length>=3&&order.every(function(k){return months[k].v>=10000});
 
-  $('who').textContent='Nong Mali Grilled Corn. Street food stall, sample data.';
+  $('who').textContent='Nong Mali Kitchen';
   $('avgMonth').textContent=baht(avgMonth);
-  $('period').textContent=nice(c.from)+' to '+nice(c.to)+' '+c.to.slice(0,4)+', '+c.span+' days';
+  $('period').textContent=dl(c.from)+' to '+dl(c.to);
   $('conf').textContent=baht(c.confirmed);
   $('nsales').textContent=ok.length.toLocaleString('en-GB');
   $('ndays').textContent=c.recordDays+' of '+c.span;
@@ -181,20 +203,22 @@
   $('chart').setAttribute('viewBox','0 0 '+w+' '+h); $('chart').setAttribute('preserveAspectRatio','none'); $('chart').innerHTML=out;
 
   var items={};
-  ok.forEach(function(e){var k=MENU[e.amount]||'Mixed orders';items[k]=(items[k]||0)+e.amount;});
+  ok.forEach(function(e){var k=(side[e.id]&&side[e.id].itemName)||'Other';items[k]=(items[k]||0)+e.amount;});
   $('items').innerHTML=Object.keys(items).sort(function(a,b){return items[b]-items[a]}).map(function(k){return bar(k,items[k]/c.confirmed,Math.round(items[k]/c.confirmed*100)+'%');}).join('');
 
   var banks={};
-  ok.forEach(function(e){banks[e.bank]=(banks[e.bank]||0)+1;});
+  ok.forEach(function(e){var b=BANKS[e.bank]||e.bank;banks[b]=(banks[b]||0)+1;});
   var bk=Object.keys(banks).sort(function(a,b){return banks[b]-banks[a]}), maxB=banks[bk[0]];
   $('banks').innerHTML=bk.map(function(k){return bar(k,banks[k]/maxB,String(banks[k]));}).join('');
 
-  $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
-  $('checks').innerHTML=
-    kv('Slips read',inc.length.toLocaleString('en-GB'))+
-    kv('Confirmed by a bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/inc.length*100)+'%)')+
-    kv('Not confirmed, so not counted',not.length+' slips, '+baht(c.unconfirmed))+
-    kv('Entries in the record',v.n.toLocaleString('en-GB'),v.ok?'Each entry is chained to the one before it. The chain is unbroken.':'The chain is broken, so the record was changed.');
+  Statement.verify(rows).then(function(v){
+    $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
+    $('checks').innerHTML=
+      kv('Slips read',live.length.toLocaleString('en-GB'))+
+      kv('Checked at the demo bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/live.length*100)+'%)')+
+      kv('Not confirmed, so not counted',not.length+' slips, '+baht(c.unconfirmed))+
+      kv('Entries in the record',v.n.toLocaleString('en-GB'),v.ok?'Each entry is chained to the one before it. The chain is unbroken.':'The chain is broken at entry '+((v.at||0)+1)+', so the record was changed.');
+  });
   $('fp').textContent=fp.slice(0,16);
   var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag(3,0);
   var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
@@ -203,17 +227,17 @@
     state:{name:'1.5 times an average month',note:'Capped at ฿50,000. One state bank scheme in 2026 used this rule.',f:function(m){return Math.min(50000,1.5*m)}},
     digital:{name:'Small first loan',note:'Capped at ฿20,000, the limit for a digital personal loan.',f:function(m){return Math.min(20000,m)}}
   };
+  var cur='state';
   function pick(k){
     [].forEach.call(document.querySelectorAll('.lpick .pill-act'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-l')===k?'true':'false');});
-    var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(avgMonth));
+    cur=k; var r=RULES[k]; $('ruleName').textContent=r.name; $('ruleNote').textContent=r.note; $('limit').textContent=baht(r.f(avgMonth));
   }
   document.querySelector('.lpick').addEventListener('click',function(e){var k=e.target.getAttribute('data-l');if(k)pick(k);});
   pick('state');
   $('consent').onchange=function(){$('send').disabled=!this.checked;};
-  $('send').onclick=function(){$('applyForm').hidden=true;$('applyDone').hidden=false;$('ref').textContent='Ref '+fp.slice(0,8).toUpperCase();};
+  $('send').onclick=function(){$('applyForm').hidden=true;$('applyDone').hidden=false;$('ref').textContent='Ref '+fp.slice(0,8).toUpperCase();$('to').textContent='To: '+(cur==='state'?'State bank loan':'Digital lender')+' (sample), up to '+$('limit').textContent;};
   if(/agreed|sent/.test(location.hash)){$('consent').checked=true;$('send').disabled=false;}
   if(/sent/.test(location.hash)){$('send').onclick();}
-  $('print').onclick=function(){window.print()};
 })();
 </script>
 </body>

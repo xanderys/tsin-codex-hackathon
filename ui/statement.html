@@ -11,13 +11,23 @@
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
+.acts .pill-act{height:44px}
 #flaglist .m,#flaglist .m small{white-space:normal}
 #flagbox .bar-note{margin-top:10px}
+#flagn{white-space:nowrap;margin-left:12px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
   body{background:#fff}
   .screen{padding:0;max-width:none}
-  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .glass,.panel,.group,.item,.pill,.verdict,.stats div{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ccc;color:#000}
+  .panel,.stats div,.kv,.item{break-inside:avoid}
+  .bar-note,.sub,.hero-label,.hbar-lab,.stats dt,.legend,.kv small,.rneed,.item small{color:#444!important}
+  .hero,.headline,.hero-label{color:#000}
+  .tag{background:#fff!important;color:#000!important;border:1px solid #000}
+  .chart rect{fill:#000;stroke:none}
+  .hbar-track{background:#ddd}.hbar-fill{background:#000}
+  .pos{color:#000}.verdict.pass,.verdict.fail{color:#000;font-weight:700}
+  svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .acts{display:none}
   @page{size:A4;margin:14mm}
 }
@@ -26,7 +36,7 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. -->
-  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a></p>
+  <p class="acts" style="margin:0"><a class="pill-act" href="./#ledger">Back</a><a class="pill-act" href="record.html">Income record</a></p>
   <h1>Income statement</h1>
   <p class="sub" id="who"></p>
   <div id="empty" class="panel glass" hidden>
@@ -115,7 +125,7 @@
   function render(){
     var rows=Statement.readAll(), c=rows.length&&Statement.compute(rows);
     $('empty').hidden=!!c; $('body').hidden=!c;
-    $('who').textContent='Nong Mali Grilled Corn';
+    $('who').textContent='Nong Mali Kitchen';
     if(!c) return;
     var fp=Statement.fingerprint(c);
     $('conf').textContent=baht(c.confirmed);
@@ -144,6 +154,7 @@
   $('sample').onclick=function(){LedgerSeed.load(90);render()};
   $('print').onclick=function(){window.print()};
   render();
+  if(location.hash==='#print') setTimeout(function(){window.print()},300);
 })();
 </script>
 </body>
