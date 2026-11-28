@@ -338,7 +338,8 @@
     function read(z) {
       var p = pass++, inv = p % 3 === 2;
       if (track && performance.now() - track.at < 1200) {
-        var b = bbox(track.qr), qw = qrWidth(track.qr), side = Math.max(qw * 2.2, 120), k = Math.max(1, Math.min(3, 200 / qw, 1000 / side));
+        // Enlarged, native, then reduced: a soft image reads better smaller.
+        var b = bbox(track.qr), qw = qrWidth(track.qr), side = Math.max(qw * 2.2, 120), k = [Math.max(1, Math.min(3, 200 / qw, 1000 / side)), 1, Math.max(0.4, Math.min(1, 90 / qw))][p % 3];
         return region(video, z, rc, rcx, b.x + b.w / 2 - side / 2, b.y + b.h / 2 - side / 2, side, side, k, { inv: inv });
       }
       var step = p % 4;
