@@ -36,7 +36,7 @@
       canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       var q = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      if (q && q.data) { stop(); handle(q.data); return; }
+      if (q && q.data) { stop(); canvas.toBlob(function (bl) { handle(q.data, null, bl); }, "image/jpeg", 0.9); return; }
     }
     raf = requestAnimationFrame(tick);
   }
@@ -63,42 +63,59 @@
       canvas.width = Math.round(img.width * k); canvas.height = Math.round(img.height * k);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(url);
       var q = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      hashFile(f).catch(function () { return null; }).then(function (fp) { handle(q && q.data ? q.data : "", fp); });
+      hashFile(f).catch(function () { return null; }).then(function (fp) { handle(q && q.data ? q.data : "", fp, f); });
     };
     img.onerror = function () { URL.revokeObjectURL(url); note("Could not read that photo."); };
     img.src = url;
   });
 
   // Decide and record
-  function handle(text, fp) {
+  function handle(text, fp, file) {
     busy = true;
     var amt = amount(), r = Slip.parse(text), rec = function (status) {
       if (fp && r.ref && status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
       return Ledger.add({ type: "income", amount: amt, bank: r.bank || null, ref: r.ref || null, status: status }).then(renderLedger);
     };
-    if (!r.slip) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Not a slip QR"); });
-    if (!r.crcPass) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Checksum fails"); });
-    if (!r.ok) return rec("rejected").then(function () { result("bad", "Do not hand over goods", r.errors.join(". ")); });
+    var bad = function (sub) { return rec("rejected").then(function () { result("bad", "Do not hand over goods", sub); }); };
+    if (!r.slip) return bad("Not a slip QR");
+    if (!r.crcPass) return bad("Checksum fails");
+    if (!r.ok) return bad(r.errors.join(". "));
     var used = Ledger.hasRef(r.ref), seen = prints()[r.ref];
-    if (fp && seen && seen !== fp) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Same payment reference, different image. This slip has been edited."); });
-    if (used) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Already used at " + hhmm(used.time)); });
+    if (fp && seen && seen !== fp) return bad("Same payment reference, different image. This slip has been edited.");
+    if (used) return bad("Already used at " + hhmm(used.time));
     confirmSlip({ bank: r.bank, ref: r.ref, amount: amt }).then(function (b) {
-      if (b.confirmed) return rec("confirmed").then(function () { result("good", "Bank confirmed", baht(amt)); });
-      if (b.reason === "amount") return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Bank shows " + baht(b.amount) + ", expected " + baht(amt)); });
-      return rec("unconfirmed").then(function () { result("warn", "Slip reads correctly. Not confirmed by the bank", baht(amt)); });
+      if (b.confirmed) return { status: "confirmed", kind: "good", title: "Bank confirmed", sub: baht(amt), bank: b.amount };
+      if (b.reason === "amount") return { status: "rejected", kind: "bad", title: "Do not hand over goods", sub: "Bank shows " + baht(b.amount) + ", expected " + baht(amt), bank: b.amount };
+      return { status: "unconfirmed", kind: "warn", title: "Slip reads correctly. Not confirmed by the bank", sub: baht(amt) };
     }).catch(function () {
-      return rec("unconfirmed").then(function () { result("warn", "Slip reads correctly. Not confirmed by the bank", "Bank lookup unavailable"); });
+      return { status: "unconfirmed", kind: "warn", title: "Slip reads correctly. Not confirmed by the bank", sub: "Bank lookup unavailable" };
+    }).then(function (o) {
+      if (!file) return o;
+      return Vision.checkSlip(file, amt).then(function (v) {
+        var p = v.read && v.read.amount != null ? Number(v.read.amount) : null, x = v.read || {};
+        var parts = [p != null ? baht(p) : null, x.date, x.senderName, x.bankName].filter(Boolean);
+        o.extra = parts.join(" / ");
+        if (p != null && o.kind !== "bad") {
+          var bk = o.bank != null ? o.bank : null;
+          if (bk != null && Math.abs(p - bk) > 0.004) { o.status = "rejected"; o.kind = "bad"; o.title = "Do not hand over goods"; o.sub = "Slip says " + baht(p) + ". Bank says " + baht(bk) + "."; }
+          else if (!v.amountMatches) { o.status = "rejected"; o.kind = "bad"; o.title = "Do not hand over goods"; o.sub = "Slip says " + baht(p) + ". You expected " + baht(amt) + "."; }
+        }
+        return o;
+      }).catch(function () { o.extra = "Could not read the slip image"; return o; });
+    }).then(function (o) {
+      return rec(o.status).then(function () { result(o.kind, o.title, o.sub, o.extra); });
     });
   }
 
   var STYLE = {
     bad: "background:var(--bad);color:#fff", good: "background:var(--good);color:#000", warn: "background:#ffc233;color:#000"
   };
-  function result(kind, title, sub) {
+  function result(kind, title, sub, extra) {
     var el = document.createElement("div");
     el.className = "sheet"; el.setAttribute("role", "alertdialog");
     el.style.cssText = STYLE[kind] + ";flex-direction:column;align-items:stretch;justify-content:center;padding:24px;text-align:center";
     el.innerHTML = '<h1 style="font-size:34px;line-height:1.1;margin:0 0 12px">' + esc(title) + '</h1><p style="font-size:20px;margin:0 0 28px">' + esc(sub) + '</p>' +
+      (extra ? '<p class="bar-note" style="margin:-16px 0 28px;color:inherit">' + esc(extra) + '</p>' : "") +
       '<button class="primary" type="button" style="background:#000;color:#fff">Next</button>' +
       (confirmSlip.demo ? '<p class="bar-note" style="margin-top:16px;color:inherit">demo bank</p>' : "");
     el.querySelector("button").addEventListener("click", function () { el.remove(); busy = false; $("expect").value = ""; });

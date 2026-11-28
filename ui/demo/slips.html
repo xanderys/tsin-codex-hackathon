@@ -22,10 +22,10 @@
   var bad = Slip.build("014", "2026112800000000003");
   bad = bad.slice(0, 20) + (bad[20] === "0" ? "1" : "0") + bad.slice(21);
   var list = [
-    ["1. Confirmed by demo bank", "250.00", ok],
+    ["1. Confirmed by demo bank", "500.00", ok],
     ["2. Valid, unknown to the bank", "120.00", Slip.build("014", "2026112800000000002")],
     ["3. One character changed", "120.00", bad],
-    ["4. Same as 1, duplicate", "250.00", ok]
+    ["4. Same as 1, duplicate", "500.00", ok]
   ];
   var named = { "004": "Somchai Demo", "014": "Malee Demo", "006": "Somchai Demo" };
   function slipPng(slip, bank, ref, amount, tweak) {
@@ -52,11 +52,12 @@
   }
 
   var list = [
-    ["1. Confirmed by demo bank", "250.00", ok, "004", "2026112800000000001", false],
+    ["1. Confirmed by demo bank", "500.00", ok, "004", "2026112800000000001", false],
     ["2. Valid, unknown to the bank", "120.00", Slip.build("014", "2026112800000000002"), "014", "2026112800000000002", false],
     ["3. One character changed", "120.00", bad, "014", "2026112800000000003", false],
-    ["4. Same as 1, duplicate", "250.00", ok, "004", "2026112800000000001", false],
-    ["5. Same as 1, one pixel changed", "250.00", ok, "004", "2026112800000000001", true]
+    ["4. Same as 1, duplicate", "500.00", ok, "004", "2026112800000000001", false],
+    ["5. Same as 1, one pixel changed", "500.00", ok, "004", "2026112800000000001", true],
+    ["6. Same as 1, amount edited", "5,000", ok, "004", "2026112800000000001", false]
   ];
   document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
