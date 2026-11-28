@@ -51,7 +51,7 @@
     var row = ev.target.closest("[data-entry]"), e = row && all().filter(function (x) { return x.id === row.dataset.entry; })[0]; if (!e) return;
     var m = {}, o = null; try { m = JSON.parse(store.getItem("sales.v1"))[e.id] || {}; o = (JSON.parse(store.getItem("orders")) || []).filter(function (x) { return x.id === m.order; })[0] || null; } catch (x) {}
     var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-    var p = m.proof || (o && o.kiosk && o.kiosk.imageId ? o.kiosk : null), old = document.getElementById("sheet-proof"); if (old) old.remove();
+    var p = m.proof || (o && o.kiosk && o.kiosk.imageId ? o.kiosk : null) || (m.imageId ? { imageId: m.imageId } : null), old = document.getElementById("sheet-proof"); if (old) old.remove();
     document.getElementById("sheet-mark").className = "mark"; document.getElementById("sheet-mark").textContent = "";
     document.getElementById("sheet-amt").textContent = "฿" + Number(e.amount).toLocaleString("en-GB", { maximumFractionDigits: 2 });
     document.getElementById("sheet-name").textContent = m.itemName || (e.type === "cost" ? "Cost" : "Income");

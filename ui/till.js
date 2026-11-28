@@ -90,7 +90,7 @@
   function draw() {
     var out = Menu.soldOut(), menu = Menu.get().filter(function (m) { return m.name && Number(m.price) > 0; });
     var cats = Menu.cats(); if (cat !== "All" && cats.indexOf(cat) < 0) cat = "All";
-    $("pos-import").hidden = Menu.saved();
+    var pi = $("pos-import"); if (pi) pi.hidden = true;
     $("pos-stall").textContent = stall();
     $("pos-no").textContent = "Order #" + Orders.nextN();
     $("pos-cats").hidden = cats.length < 2;
