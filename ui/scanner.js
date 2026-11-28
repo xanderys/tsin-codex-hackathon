@@ -174,25 +174,22 @@
       b.insertAdjacentHTML("beforebegin", '<img class="sc-past" alt="Slip" src="' + r.url + '">');
     });
   };
-  // A ledger row with a saved slip opens it.
-  var viewer = document.createElement("div"); viewer.className = "sc-viewer"; viewer.hidden = true; viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-label", "Slip");
+  // A slip chosen as a photo: the same store and the same imageId as a camera capture.
+  core.keepImage = function (file, entryId, v) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var id = "u" + Date.now().toString(36);
+      imgPut({ id: id, entryId: entryId, time: new Date().toISOString(), url: small(img), kind: v && v.kind, title: v && v.title, rows: v ? v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) : [] });
+      if (window.Sales) Sales.put(entryId, { imageId: id });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  };
+  // Tray items open here; Ledger rows open the detail sheet (txdetail.js).
+  var viewer = document.createElement("div"); viewer.className = "sc-viewer"; viewer.hidden = true; viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-label", "Captured");
   document.body.appendChild(viewer);
   viewer.addEventListener("click", function () { viewer.hidden = true; });
-  document.getElementById("l-list").addEventListener("click", function (e) {
-    var it = e.target.closest("[data-eid]"); if (!it) return;
-    var id = it.getAttribute("data-eid");
-    imgFind(function (r) { return r.entryId === id && !r.product; }).then(function (r) {
-      if (!r) return;
-      imgFind(function (x) { return x.entryId === id && x.product; }).then(function (d) {
-        var pr = viewer.querySelector(".sc-proof"); if (!d || !pr || viewer.hidden) return;
-        pr.insertAdjacentHTML("beforeend", '<h2 class="sc-ph">What was sold</h2><img alt="" src="' + d.url + '">');
-      });
-      var st = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : esc(x.text || ""); };
-      viewer.innerHTML = '<div class="sc-proof"><h2>Payment proof</h2><img alt="Slip" src="' + r.url + '"><div class="sc-rows">' +
-        (r.rows || []).map(function (x) { return '<div class="sc-row ' + (x.state || "none") + '"><span>' + esc(x.label) + "</span><em>" + st(x) + "</em></div>"; }).join("") + "</div></div>";
-      viewer.hidden = false;
-    });
-  });
   function mount(cam, opts) {
   // ---- DOM
   var o = opts || {}, compact = !!o.compact, mirror = o.facing === "user", useCore = !compact && cam === document.getElementById("cam") && o.facing !== "user";
@@ -716,14 +713,15 @@
     card.style.transition = ""; card.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + sc + ")"; card.style.opacity = "0.2";
     setTimeout(done2, 520);
   }
+  // The Ledger list redraws as it opens, so the highlight is held on whichever row node is current for 2 s.
   function highlight(id) {
-    var go = function (n) {
-      var row = document.querySelector('#l-list [data-eid="' + id + '"]');
-      if (!row) { if (n < 10) setTimeout(function () { go(n + 1); }, 100); return; }
-      row.classList.add("sc-hl"); row.scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" });
-      setTimeout(function () { row.classList.remove("sc-hl"); }, 2000);
+    var t0 = performance.now(), scrolled = false;
+    var tick = function () {
+      var row = document.querySelector('#l-list [data-entry="' + id + '"]'), on = performance.now() - t0 < 2000;
+      if (row) { row.classList.toggle("sc-hl", on); if (!scrolled) { scrolled = true; row.scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" }); } }
+      if (on || !row) { if (performance.now() - t0 < 3000) setTimeout(tick, 120); }
     };
-    go(0);
+    tick();
   }
 
   // Back to the live camera after a slip; what is in the tray stays.

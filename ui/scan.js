@@ -518,6 +518,8 @@
       if (pendingRefs[r.ref] === s) delete pendingRefs[r.ref];
       renderLedger();
       if (s.onSaved) s.onSaved(entry);
+      // An uploaded photo keeps its image as payment proof too (the scanner stores its own capture).
+      else if (s.file && s.file instanceof Blob && core.keepImage) core.keepImage(s.file, entry.id, v);
     });
   }
 
