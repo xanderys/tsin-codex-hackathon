@@ -505,6 +505,9 @@
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
       var meta = { forensics: s.fx && !s.fx.unavailable ? { verdict: s.fx.verdict, flags: s.fx.flags || [] } : null, senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
+      // What the slip said and each check, for the Ledger detail.
+      meta.slip = { senderName: sender, senderBank: read.bankName || (r.bank && Slip.BANKS[r.bank]) || null, receiverName: read.receiverName || null, amount: read.amount != null ? Number(read.amount) : null, date: read.date || null, time: read.time || null, ref: r.ref || null };
+      meta.checks = v.rows.map(function (x) { return { label: x.label, state: x.state || null, text: x.text || null }; });
       if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
@@ -680,18 +683,19 @@
 
   function renderLedger() {
     var list = Ledger.all(), today = new Date().toDateString();
-    var counts = function (e) { var m = Sales.get(e.id); return e.status !== "rejected" && !(m && m.removed); };
+    // Real transactions only: bank-confirmed, cash and costs. till.js lists the rest behind one row.
+    var counts = function (e) { var m = Sales.get(e.id) || {}; return !m.removed && (e.type === "cost" || e.status === "confirmed" || !!m.cash); };
     var td = list.filter(function (e) { return new Date(e.time).toDateString() === today && counts(e); });
     var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
     var inc = sum(td.filter(function (e) { return e.type === "income" && e.status === "confirmed"; }));
     var unc = sum(td.filter(function (e) { return e.type === "income" && e.status === "unconfirmed"; }));
     var out = td.filter(function (e) { return e.type === "cost"; }).reduce(function (s, e) { return s + e.amount; }, 0);
     $("l-net").textContent = baht(inc - out); $("l-net").className = "headline " + (inc - out < 0 ? "bad" : "");
-    $("l-in").textContent = baht(inc) + " confirmed" + (unc ? ", " + baht(unc) + " not confirmed" : ""); $("l-out").textContent = baht(out) + " costs";
+    $("l-in").textContent = baht(inc) + " confirmed"; $("l-out").textContent = baht(out) + " costs";
     if (!$("close-day").hidden) renderClose();
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No payments checked yet</p>'; return; }
     var days = {}, order = [];
-    list.slice().reverse().forEach(function (e) {
+    list.filter(counts).reverse().forEach(function (e) {
       var d = new Date(e.time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
       if (!days[d]) { days[d] = []; order.push(d); }
       days[d].push(e);

@@ -21,7 +21,7 @@ Core loop:
 
 Files:
 
-- `fin.css`, `glass.css`, `till.css`, `fonts/`: design system (Satoshi, dark first) and Till styles.
+- `fin.css`, `glass.css`, `till.css`, `fonts/`: design system (Host Grotesk, calm dark ground after getlibrum.com) and Till styles.
 - `vendor/`: `jsQR.js` (slip QR reading) and `qrcode.js` (QR drawing).
 - `index.html`: phone shell with four tabs (Till, Verify, Ledger, More) and a Debts page under More.
 - `app.js`: tabs, detail sheet, debts, Reset demo and Start empty.
@@ -30,6 +30,7 @@ Files:
 - `scan.js`: Verify (camera or photo, verdict, Checks log, retry queue, manual reference) and Ledger with Close day.
 - `product.js`: names the menu item the camera shows (`ProductMatch.watch`, `ProductMatch.fromImage`) through `/api/read` kind `product`.
 - `slip.js`: slip mini-QR parse. `bank.js`: bank check. `vision.js`: photo reading through the server.
+- `forensics.js`: how a slip looks (bank colours and code position, pasted patches, the model's eye for fonts and AI tells): `SlipForensics.check(image, {slip, payload})`.
 - `qr.js`: PromptPay QR build and check (EMVCo TLV, CRC-16/CCITT-FALSE), also in node.
 - `ledger.js`: hash-chained ledger in localStorage. `note.js`: loan note maths. `flags.js`: consistency checks. `glyphs.js`: icons.
 - `statement.html`/`statement.js`, `record.html`, `passbook.html`/`passbook.js`: income statement, income record, signed passbook.
