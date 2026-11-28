@@ -43,7 +43,7 @@
       var bank = sl.senderBank || (e.bank && window.Slip && Slip.BANKS[e.bank]) || null;
       var d = has(sl.date) ? new Date(sl.date) : null, when = [d && !isNaN(d) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : sl.date, sl.time].filter(has).join(", ");
       var slip = [["Sender", sl.senderName || m.senderName], ["Sender bank", bank], ["Receiver", sl.receiverName || m.receiver], ["Amount on slip", sl.amount != null ? baht(sl.amount) : null],
-        ["Date and time", when || (has(m.paidAt) ? m.paidAt : null)], ["Reference", sl.ref || e.ref], ["Order", o ? "#" + o.n + (o.source === "kiosk" ? ", customer screen" : "") : null]].filter(function (r) { return has(r[1]); });
+        ["Date and time", when || (has(m.paidAt) ? m.paidAt : null)], ["Reference", sl.ref || e.ref], ["Order", o ? "#" + o.n + "" : null]].filter(function (r) { return has(r[1]); });
       items.forEach(function (t, i) { slip.push([i ? "" : "Items", t]); });
       html += section("From the slip", "slips", slip.length ? rows(slip) : "");
       var checks = (m.checks || (m.proof && m.proof.rows) || (o && o.kiosk && o.kiosk.rows) || []).map(function (x) { var s = stateOf(x); return [x.label, s[0], s[1]]; });

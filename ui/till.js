@@ -111,7 +111,7 @@
     $("open-orders").innerHTML = open.map(function (o) {
       return '<div class="card order-card" data-order="' + o.id + '" role="button" tabindex="0" aria-label="Open order ' + o.n + '"><span class="card-name">#' + o.n + ", " + age(o.time) + '</span><span class="card-amt">' + baht(o.total) + "</span>" +
         '<span class="oc-items">' + esc(itemsLine(o.items)) + (o.note ? ", " + esc(o.note) : "") + "</span>" +
-        (o.source === "kiosk" ? '<span class="oc-items"><span class="tag ' + (o.kiosk && o.kiosk.state === "needs" ? "large" : "later") + '">Customer screen</span>' + (o.kiosk && o.kiosk.state === "needs" ? "Needs you" + (o.kiosk.reason ? ": " + esc(o.kiosk.reason) : "") : "Waiting for payment") + "</span>" : "") +
+        (o.source === "kiosk" ? '<span class="oc-items"><span class="tag ' + (o.kiosk && o.kiosk.state === "needs" ? "large" : "later") + '"></span>' + (o.kiosk && o.kiosk.state === "needs" ? "Needs you" + (o.kiosk.reason ? ": " + esc(o.kiosk.reason) : "") : "Waiting for payment") + "</span>" : "") +
         '<button class="step" type="button" data-cancel="' + o.id + '" aria-label="Cancel order ' + o.n + '" data-glyph="close"></button></div>';
     }).join("");
     if (!$("pos-ticket").hidden) drawTicket();
@@ -565,7 +565,7 @@
   var kioskSeen = {}; Orders.all().forEach(function (o) { if (o.status === "done") kioskSeen[o.id] = 1; });
   window.addEventListener("storage", function (e) {
     if (e.key !== OK) return;
-    Orders.all().forEach(function (o) { if (o.status === "done" && !kioskSeen[o.id]) { kioskSeen[o.id] = 1; if (o.source === "kiosk") say("Order #" + o.n + " paid on the customer screen"); } });
+    Orders.all().forEach(function (o) { if (o.status === "done" && !kioskSeen[o.id]) { kioskSeen[o.id] = 1;  } });
     draw(); refreshLedger();
   });
   window.addEventListener("hashchange", function () { draw(); onPay(); });

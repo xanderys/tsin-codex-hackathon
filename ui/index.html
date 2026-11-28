@@ -120,7 +120,6 @@
           <div class="pos-stall"><span id="pos-stall"></span><strong class="pane-status" id="pane-status" role="status"></strong></div>
           <button class="pane-chip" id="po-chip" type="button" data-glyph="clock" hidden></button>
           <button class="icon-btn" id="pos-shift-btn" type="button" aria-label="Shift today" title="Shift today" data-glyph="chart"></button>
-          <a class="icon-btn" id="till-kiosk" href="kiosk.html" aria-label="Hand to customer" title="Hand to customer" data-glyph="kiosk"></a>
         </div>
       </div>
       <div class="pane-view" data-view="menu">
@@ -182,7 +181,6 @@
     <h1 data-glyph="more" data-glyph-size="28">Settings</h1>
     <div class="group glass">
       <a class="row" href="record.html"><div class="m" data-glyph="record" data-glyph-size="22">Income record</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
-      <a class="row" href="kiosk.html"><div class="m" data-glyph="kiosk" data-glyph-size="22">Customer screen</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
     </div>
     <details class="panel glass more-fold">
       <summary class="panel-head"><h2 data-glyph="menu">Menu</h2><span class="a" data-glyph="chevron" data-glyph-size="16"></span></summary>
@@ -208,7 +206,6 @@
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <input id="pp-num" type="text" inputmode="tel" placeholder="Mobile number" aria-label="PromptPay mobile number" autocomplete="off">
         <input id="pp-name" type="text" placeholder="Name as shown on slips" aria-label="PromptPay name" autocomplete="off">
-        <input id="kiosk-pin" type="text" inputmode="numeric" maxlength="4" placeholder="Customer screen PIN (0000)" aria-label="Customer screen staff PIN" autocomplete="off" onchange="if(/^\d{4}$/.test(this.value))localStorage.setItem('kiosk.pin',this.value);this.value=''">
       </div>
     </details>
     <p style="text-align:center;margin-top:24px;display:flex;justify-content:center;gap:8px"><a class="ghost" href="demo/slips.html" data-glyph="slips">Sample slips</a><button class="ghost" id="reset" type="button" data-glyph="reset">Reset demo</button><button class="ghost" id="empty" type="button" data-glyph="trash">Start empty</button></p>
