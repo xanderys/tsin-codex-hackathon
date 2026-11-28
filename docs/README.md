@@ -8,6 +8,7 @@ Standalone pages for the deck and the pitch. They do not use the app's UI kit in
 | `decisions.md` | Every decision made since the summary, what the app does today, known limits and open questions. Updated in the same commit as any change of direction. |
 | `animated-flow.html` | The twelve-step animated flow, full screen. Add `#step=8&paused` to the address to open it on a given step. |
 | `assets/system-flowchart-full.png` and `.svg` | The static six-stage flowchart. |
+| `assets/explainer.mp4` | A 62-second narrated explainer of the six steps, using the sample stall. 1080p. The voice is generated on device with the open-source Kokoro model. |
 
 ## Rules
 
