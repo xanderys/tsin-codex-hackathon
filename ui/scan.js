@@ -93,6 +93,7 @@
   function G(name, size) { try { return window.Glyph && Glyph.svg ? Glyph.svg(name, size || 20) : ""; } catch (e) { return ""; } }
   function withGlyph(el, name) { if (el && !el.querySelector(".glyph") && !el.hasAttribute("data-glyph") && G(name)) el.insertAdjacentHTML("afterbegin", G(name)); }
   var LIGHT = '<svg class="glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>';
+  var XMARK = '<svg class="glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var GLASS = "-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);";
   var DARKG = "background:rgba(28,28,32,.58);color:#fff;" + GLASS + "box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.1);";
   var LIGHTG = "background:rgba(255,255,255,.62);color:#000;" + GLASS + "box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.12);";
@@ -105,7 +106,7 @@
     ".vf-frame i:nth-child(1){border-top-left-radius:18px}.vf-frame i:nth-child(2){border-top-right-radius:18px}.vf-frame i:nth-child(3){border-bottom-left-radius:18px}.vf-frame i:nth-child(4){border-bottom-right-radius:18px}" +
     ".vf-badge{" + DARKG + "margin:0;height:32px;display:inline-flex;align-items:center;padding:0 14px;font-size:13px}" +
     ".vf-note{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);top:calc(42% + 190px);min-height:44px;padding:0 18px;border-radius:999px;display:flex;align-items:center;gap:8px;font-weight:600;" + DARKG + "}" +
-    ".vf-tools .detail-acts{gap:10px}.vf-tools .pill-act,.sg-btn{min-height:48px;height:48px;padding:0 18px;gap:8px;font-weight:700;" + DARKG + "}" +
+    ".vf-tools .detail-acts{gap:10px;flex-wrap:nowrap}.vf-tools .detail-acts .pill-act{flex:1 1 0;min-width:0}.vf-tools .pill-act,.sg-btn{flex-direction:row;min-height:48px;height:48px;padding:0 12px;gap:6px;font-weight:700;" + DARKG + "}" +
     ".sg-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;font:inherit;font-size:15px}" +
     "#sg-torch{position:absolute;top:calc(8px + env(safe-area-inset-top));right:16px;width:48px;padding:0;z-index:1}#sg-torch[aria-pressed=true]{background:#fff;color:#000}" +
     "#slip-only{margin-bottom:10px}" +
@@ -124,14 +125,14 @@
     ".lv-card .lv-rows{padding:0;margin:0;max-width:none}.lv-card .lv-rows div{font-size:17px;font-weight:600;min-height:48px;align-items:center;gap:10px;border-color:rgba(0,0,0,.2)}.live-verdict.bad .lv-card .lv-rows div{border-color:rgba(255,255,255,.3)}" +
     ".lv-card dt{display:flex;align-items:center;gap:10px;min-width:0}.lv-card dd{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none;font-weight:700}" +
     ".lv-card .lv-label{font-size:13px;font-weight:700;opacity:1;margin:10px 0 0;letter-spacing:.02em}" +
-    ".lv-bar{flex:none;margin:0 12px 12px;border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;" + LIGHTG + "}" +
+    ".lv-bar{flex:none;margin:0 16px 12px;width:calc(100% - 32px);max-width:440px;align-self:center;border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;" + LIGHTG + "}" +
     ".lv-bar #lv-item{min-height:48px;font-size:17px;border:1px solid currentColor;border-radius:var(--rs);background:rgba(255,255,255,.4);color:inherit;padding:0 12px;width:100%;max-width:none;margin:0}.live-verdict.bad .lv-bar #lv-item{background:transparent}" +
     ".lv-bar .lv-extra{text-align:center}.lv-btns{display:flex;align-items:center;gap:10px}.lv-saved{flex:1;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;min-height:48px}.lv-saved:empty{display:none}" +
     ".lv-done{min-width:132px;min-height:52px;border:0;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-left:auto}.live-verdict.bad .lv-done{background:#fff;color:#000}" +
     ".live-verdict:not(.wait) #lv-pill{display:none}body.verdict-on::after{display:none}" +
     "#l-close{display:inline-flex;align-items:center;justify-content:center;gap:8px}" +
     "#close-day .panel-head h2{display:flex;align-items:center;gap:10px;font-size:20px}#close-day .detail-rows{padding:0}#close-day .detail-rows div{min-height:48px;gap:12px}#close-day dt{display:flex;align-items:center;gap:10px;color:var(--ink)}#close-day dd{font-weight:700;font-size:17px}" +
-    ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}" +
+    ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small .tag{margin:0 0 0 8px}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}" +
     "#close-day .pill-act{height:48px;min-width:48px;padding:0 18px;gap:8px;font-size:15px;flex:1}#close-day .pill-act[data-drop]{color:var(--bad)}";
   document.head.appendChild(css);
 
@@ -328,8 +329,8 @@
     $("lv-title").textContent = v.title; $("lv-sub").textContent = v.sub || "";
     var mark = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : x.text || "Unknown"; };
     var rowGlyph = function (l) { return /^Slip code/.test(l) ? "shield" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
-    var stateGlyph = function (x) { return x.state === "pass" ? "check" : x.state === "fail" ? "stop" : x.state === "warn" ? "warning" : "info"; };
-    var list = function (a) { return a.map(function (x) { return '<div><dt>' + G(rowGlyph(x.label)) + "<span>" + esc(x.label) + "</span></dt><dd>" + G(stateGlyph(x)) + esc(mark(x)) + "</dd></div>"; }).join(""); };
+    var stateGlyph = function (x) { return x.state === "pass" ? "check" : x.state === "fail" ? "x" : x.state === "warn" ? "warning" : "info"; };
+    var list = function (a) { return a.map(function (x) { return '<div><dt>' + G(rowGlyph(x.label)) + "<span>" + esc(x.label) + "</span></dt><dd>" + (stateGlyph(x) === "x" ? XMARK : G(stateGlyph(x))) + esc(mark(x)) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
     var readRows = v.rows.filter(function (x) { return x.fromSlip; });
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
@@ -353,7 +354,7 @@
     el._k = v.kind;
     if (v.final && !s.saved) save(s, v);
     var sv = $("lv-saved");
-    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : "check") + (v.amount == null ? "Not saved" : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
+    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : v.kind === "bad" ? "ledger" : "check") + (v.amount == null ? "Not saved" : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
     if (v.final && !closeTimer) closeTimer = setTimeout(dismiss, 4000);
     return v;
   }
@@ -487,6 +488,13 @@
           '<div class="detail-acts"><button class="pill-act" data-keep="' + e.id + '" type="button">' + G("check") + 'Keep</button><button class="pill-act" data-drop="' + e.id + '" type="button">' + G("trash") + 'Remove</button></div></div>';
       }).join("") + "</div>" : '<p class="empty">' + G("check", 24) + ' None</p>');
   }
+  // Rows other files add to Close day (the cash row) get a glyph too.
+  new MutationObserver(function () {
+    $("close-day").querySelectorAll("dt").forEach(function (dt) {
+      if (dt.querySelector(".glyph") || !G("info")) return;
+      dt.innerHTML = G(/^Cash/.test(dt.textContent) ? "cash" : "info") + "<span>" + dt.innerHTML + "</span>";
+    });
+  }).observe($("close-day"), { childList: true, subtree: true });
   $("l-close").addEventListener("click", function () { var b = $("close-day"); b.hidden = !b.hidden; if (!b.hidden) { renderClose(); b.scrollIntoView({ block: "start" }); } });
   $("close-day").addEventListener("click", function (e) {
     var bt = e.target.closest("[data-keep],[data-drop]"); if (!bt) return;
