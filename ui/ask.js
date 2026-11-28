@@ -18,8 +18,8 @@
     side = side || {}; now = now || Date.now();
     var live = function (e) { var m = side[e.id]; return e.status !== "rejected" && !(m && m.removed); };
     var inc = rows.filter(function (e) { return e.type === "income" && live(e); }).map(function (e) {
-      var m = side[e.id], cash = e.status === "manual" || !!(m && m.cash);
-      return { e: e, m: m, t: Date.parse(e.time), a: Number(e.amount) || 0, cash: cash, un: !cash && e.status !== "confirmed" };
+      var m = side[e.id];
+      return { e: e, m: m, t: Date.parse(e.time), a: Number(e.amount) || 0, un: e.status !== "confirmed" };
     });
     if (!inc.length) return null;
     var costs = rows.filter(function (e) { return e.type === "cost" && live(e); }).map(function (e) { return { t: Date.parse(e.time), a: Number(e.amount) || 0 }; });
@@ -74,8 +74,8 @@
 
     var all = period(0, end), p7 = period(sod - 6 * DAY, end), pp = period(sod - 13 * DAY, sod - 6 * DAY);
     var sum = function (l) { return r2(l.reduce(function (s, x) { return s + x.a; }, 0)); };
-    var cash = inc.filter(function (x) { return x.cash; }), un = inc.filter(function (x) { return x.un; });
-    var conf = inc.filter(function (x) { return !x.cash && !x.un; });
+    var un = inc.filter(function (x) { return x.un; });
+    var conf = inc.filter(function (x) { return !x.un; });
     var rej = rows.filter(function (e) { return e.type === "income" && e.status === "rejected"; });
     var S = {};
     inc.forEach(function (x) {
@@ -94,7 +94,7 @@
     return {
       currency: "Thai baht",
       today: dl(now),
-      defs: "sales = all recorded sales, cash and transfers, not counting rejected ones. notConfirmed = transfers the bank has not confirmed yet. net = sales minus notConfirmed minus costs. last7 = the last 7 days including today; prev7 = the 7 days before that.",
+      defs: "sales = all recorded transfers, not counting rejected ones. notConfirmed = transfers the bank has not confirmed yet. net = sales minus notConfirmed minus costs. last7 = the last 7 days including today; prev7 = the 7 days before that.",
       record: { from: dl(first), to: dl(inc.reduce(function (m, x) { return Math.max(m, x.t); }, 0)), daysTraded: dk.length, avgPerTradedDay: r0(all.sales / dk.length) },
       periods: { today: period(sod, end), last7: p7, prev7: pp, last30: period(sod - 29 * DAY, end), wholeRecord: all },
       trend: { last7: p7.sales, prev7: pp.sales, changePct: pp.sales ? Math.round((p7.sales - pp.sales) / pp.sales * 100) : null, direction: p7.sales > pp.sales ? "up" : p7.sales < pp.sales ? "down" : "flat" },
@@ -108,9 +108,7 @@
       money: {
         confirmedTransfers: { count: conf.length, total: sum(conf) },
         notConfirmed: { count: un.length, total: sum(un), oldest: un.length ? dl(un.reduce(function (m, x) { return Math.min(m, x.t); }, Infinity)) : null },
-        cash: { count: cash.length, total: sum(cash) },
-        rejected: { count: rej.length, total: r2(rej.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0)) },
-        cashSharePct: pct(sum(cash), all.sales), transferSharePct: all.sales ? 100 - pct(sum(cash), all.sales) : 0
+        rejected: { count: rej.length, total: r2(rej.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0)) }
       },
       payers: {
         named: payers.reduce(function (s, p) { return s + p.payments; }, 0),

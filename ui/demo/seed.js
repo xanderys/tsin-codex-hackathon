@@ -63,9 +63,9 @@
     }
     function total(it) { return it.reduce(function (s, i) { return s + i.price * i.qty; }, 0); }
     function label(it) { return it.map(function (i) { return i.name + (i.qty > 1 ? ' x' + i.qty : ''); }).join(', '); }
-    function sale(t, it, status, cash, extra) {
-      var one = it.length === 1, bank = cash ? null : banks[Math.floor(rnd() * 4)];
-      ev.push({ t: t, type: 'income', amount: total(it), bank: bank, status: status, cash: cash,
+    function sale(t, it, status, extra) {
+      var one = it.length === 1, bank = banks[Math.floor(rnd() * 4)];
+      ev.push({ t: t, type: 'income', amount: total(it), bank: bank, status: status,
         side: Object.assign({ itemName: one ? it[0].name : label(it), qty: one ? it[0].qty : 1, items: it, menuPrice: one ? it[0].price : undefined, mismatch: false, source: 'demo' }, extra) });
       return ev[ev.length - 1];
     }
@@ -81,15 +81,14 @@
       if (d - lastGas >= 8 && rnd() < 0.5) { cost(at(day, 9, 5), 380, 'gas'); lastGas = d; }
       if (d - lastPack >= 6 && rnd() < 0.5) { cost(at(day, 9, 15), 180 + Math.floor(rnd() * 3) * 40, 'pack'); lastPack = d; }
       for (var k = 0; k < count; k++) {
-        var hr = HOURS[pickW(rnd, HW)][0], t = at(day, hr, Math.floor(rnd() * 60)), it = basket(), r = rnd(), cashy = rnd() < (isToday ? 0.16 : 0.09), who = NAMES[pickW(rnd, payW)];
-        if (cashy) { var c = sale(t, it, 'unconfirmed', true, { cash: true, reviewed: true }); if (isToday) todayRows.push(c); }
-        else { var x = sale(t, it, r < 0.02 ? 'rejected' : r < 0.07 ? 'unconfirmed' : 'confirmed', false, { senderName: who }); if (isToday) todayRows.push(x); }
+        var hr = HOURS[pickW(rnd, HW)][0], t = at(day, hr, Math.floor(rnd() * 60)), it = basket(), r = rnd(), who = NAMES[pickW(rnd, payW)];
+        var x = sale(t, it, r < 0.02 ? 'rejected' : r < 0.07 ? 'unconfirmed' : 'confirmed', { senderName: who }); if (isToday) todayRows.push(x);
       }
     }
     // Today: only sales up to a few minutes ago. The last transfers are not checked yet; the Till kept them.
     var gone = ev.filter(function (e) { return e.type === 'income' && e.t > now - 24e4; });
     ev = ev.filter(function (e) { return gone.indexOf(e) < 0 && e.t <= now; });
-    var xfer = todayRows.filter(function (e) { return !e.cash && ev.indexOf(e) >= 0; }).sort(function (a, b) { return a.t - b.t; });
+    var xfer = todayRows.filter(function (e) { return ev.indexOf(e) >= 0; }).sort(function (a, b) { return a.t - b.t; });
     xfer.forEach(function (e) { e.status = 'confirmed'; });
     xfer.slice(-3).forEach(function (e) { e.status = 'unconfirmed'; e.side.reviewed = true; });
     var dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 7, 30).getTime();
@@ -101,7 +100,7 @@
     var todayStr = today.toDateString(), on = 0;
     ev.forEach(function (x) {
       var e = { id: x.t.toString(36) + ('000000' + (++n).toString(36)).slice(-6), time: new Date(x.t).toISOString(), type: x.type, amount: x.amount, bank: x.bank || null,
-        ref: x.type === 'income' && !x.cash ? (x.ref || 'PP' + (100000 + n * 37)) : null, status: x.status, prevHash: prev };
+        ref: x.type === 'income' ? (x.ref || 'PP' + (100000 + n * 37)) : null, status: x.status, prevHash: prev };
       e.hash = link(prev, e); out.push(e); prev = e.hash;
       if (x.merchant) merchants[e.id] = x.merchant;
       if (!x.side) return;
@@ -109,7 +108,6 @@
       if (new Date(x.t).toDateString() === todayStr && x.status !== 'rejected' && x.side.items && x.side.itemName) {
         var o = { id: 'o' + x.t.toString(36), n: ++on, time: new Date(x.t - 9e4).toISOString(), items: x.side.items, total: x.amount, status: 'done', entryId: e.id };
         orders.push(o); x.side.order = o.id; x.side.orderChecked = true; x.side.till = true;
-        if (x.cash) { var tend = x.amount < 100 ? Math.ceil((x.amount + 1) / 20) * 20 : Math.ceil(x.amount / 100) * 100; x.side.tendered = tend; x.side.change = tend - x.amount; }
       }
     });
     if (!pre) orders.push({ id: 'o' + (now - 3e5).toString(36), n: ++on, time: new Date(now - 3e5).toISOString(), items: items([[0, 2], [5, 1]]), total: 155, status: 'open' });
@@ -137,6 +135,8 @@
     return { rows: rows.slice(0, -1).concat(add, [last]), side: s, payees: p };
   }
 
+  var VERSION = 'seed-2';
+
   function load(days) {
     var rows = build(days || 90, new Date()), ls = root.localStorage;
     ls.setItem(root.Ledger ? root.Ledger.KEY : 'ledger.v1', JSON.stringify(rows));
@@ -146,11 +146,12 @@
     ls.setItem('debts.notes', JSON.stringify(rows.debts));
     ls.setItem('vendor.name.v1', 'Malee Demo');
     ls.setItem('vendor.promptpay', '0952492302');
+    ls.setItem('demo.seed', VERSION);
     ls.removeItem('demo.empty');
     return rows.length;
   }
 
-  var api = { sha256: sha256, link: link, build: build, load: load, ring: ring };
+  var api = { sha256: sha256, link: link, build: build, load: load, VERSION: VERSION, ring: ring };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LedgerSeed = api;
 })(typeof window !== 'undefined' ? window : globalThis);

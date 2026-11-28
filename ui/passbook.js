@@ -1,6 +1,6 @@
 /* Passbook: a signed, hash-chained copy of the latest sales, carried inside a link. Browser only. */
 (function (root) {
-  var DAY = 864e5, ST = ['confirmed', 'unconfirmed', 'rejected', 'manual', 'cash'], MAXLEN = 1800, KEEP = 30;
+  var DAY = 864e5, ST = ['confirmed', 'unconfirmed', 'rejected', 'manual'], MAXLEN = 1800, KEEP = 30;
   var subtle = root.crypto && root.crypto.subtle, enc = new TextEncoder(), dec = new TextDecoder();
 
   function hex(b) { return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
@@ -68,7 +68,7 @@
           var prev = d.anchor, chain = Promise.resolve();
           pick.forEach(function (e) {
             chain = chain.then(function () {
-              var x = { m: Math.floor(Date.parse(e.time) / 6e4), amt: Math.round(e.amount * 100), bank: e.bank ? parseInt(e.bank, 10) + 1 : 0, ref: parseInt(String(e.ref || '').replace(/\D/g, '').slice(-9) || '0', 10), st: side[e.id] && side[e.id].cash ? 4 : Math.max(0, ST.indexOf(e.status)) };
+              var x = { m: Math.floor(Date.parse(e.time) / 6e4), amt: Math.round(e.amount * 100), bank: e.bank ? parseInt(e.bank, 10) + 1 : 0, ref: parseInt(String(e.ref || '').replace(/\D/g, '').slice(-9) || '0', 10), st: Math.max(0, ST.indexOf(e.status)) };
               return sha(prev + fields(x)).then(function (h) { x.h = h.slice(0, 4); prev = h; d.entries.push(x); });
             });
           });
@@ -130,7 +130,7 @@
   // Lender side.
   if (root.document.getElementById('pbview')) {
     var $ = function (i) { return root.document.getElementById(i); }, baht = function (n) { return '฿' + Math.round(n / 100).toLocaleString('en-GB'); };
-    var LABEL = ['checked by the bank', 'not confirmed', 'rejected', 'manual', 'Cash, self-reported'];
+    var LABEL = ['checked by the bank', 'not confirmed', 'rejected', 'manual'];
     var d = null, orig = null, BANKS = { '002': 'Bangkok Bank', '004': 'Kasikornbank', '006': 'Krungthai', '011': 'TTB', '014': 'SCB', '025': 'Krungsri', '030': 'GSB' };
     var show = function () {
       check(d).then(function (r) {
@@ -144,7 +144,7 @@
         d.entries.map(function (e, k) { return { e: e, k: k }; }).sort(function (x, y) { return y.e.m - x.e.m || y.k - x.k; }).forEach(function (o) {
           var e = o.e, i = o.k, t = new Date(e.m * 6e4), row = root.document.createElement('div');
           row.className = 'row'; row.innerHTML = '<div class="m"><span></span><small></small></div><div class="a"><span></span><em></em></div>';
-          row.querySelector('.m span').textContent = e.st === 4 ? 'Cash' : BANKS[String(e.bank - 1).padStart(3, '0')] || 'Entry ' + (i + 1);
+          row.querySelector('.m span').textContent = BANKS[String(e.bank - 1).padStart(3, '0')] || 'Entry ' + (i + 1);
           row.querySelector('small').textContent = t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
           row.querySelector('.a span').textContent = baht(e.amt); row.querySelector('em').textContent = LABEL[e.st] || ST[e.st];
           if (i === r.bad) row.querySelector('.a span').className = 'bad';

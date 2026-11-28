@@ -53,6 +53,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 43 | The scanner names the dish in view by asking Claude (`/api/read` kind `product`) to pick one item from the stall's own menu or none; two matching reads at 0.7 or more freeze the frame. A match is a suggestion the vendor can change. | On-device zero-shot was too big: MobileCLIP S0 is 55 MB quantised before the runtime, CLIP B/32 153 MB, SigLIP 211 MB; food classifiers (Food-101) lack the stall's own items. Claude picked 5 of 5 Thai dishes and said none for a stapler, about 1.2 s a frame. When the server fails, MobileCLIP S0 runs in the browser (88 MB, loaded only then): 4 of 5 dishes, pad krapow read as som tam at 0.61, stapler none, about 1.4 s a frame. |
 | 44 | Slips are also judged on how they look: bank template, edit tells and AI tells; a look-alone red warns, it never confirms (`ui/forensics.js`, `/api/read` kind `forensic`). | Brief, 29 November: fakes made in an editor or by AI pass the code checks when the code is copied from a real slip. |
 | 46 | Look changes to clean and calm after getlibrum.com (Xander); replaces the dark glass ground of decision 24 where they differ. Every page is forced light (Xander); only the live camera view stays dark. | Xander, 29 November. |
+| 48 | No cash in the app: every payment is PromptPay (Xander). | Cash sales could not be bank-checked, so they cannot back an income record. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
@@ -68,15 +69,15 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
 
 - Live camera scanning with the verdict as the screen (decisions 11 and 13). Exact-amount QR in the Till (decision 14). EasySlip wiring, off until a key exists (decision 15).
-- Till (decisions 16, 17): dish tiles, exact-amount QR per order, open orders kept until paid, Paid saves as not confirmed, cash with change shown apart from checked income, sold out by long press. Tabs are Till, Verify, Ledger, More.
+- Till (decisions 16, 17): dish tiles, exact-amount QR per order, open orders kept until paid, Paid saves as not confirmed, sold out by long press. Tabs are Till, Verify, Ledger, More.
 
 - Demo path rehearsed at phone size on 28 November: two-dish QR order decodes back to the exact amount, Paid, cash sale with change; the composite slip goes green and closes the matching open order with no duplicate sale; the same slip again reads already used; amount-edited and wrong-receiver slips go red; an unknown slip goes amber (not found at the demo bank); Ledger rows, Check record and Close day totals add up by hand; statement, Share with a lender, passbook change and undo; Explain my account for 90 days.
-- Cash is its own line, "Cash, self-reported", on the Ledger, Close day, statement, passbook and Explain my account, never in checked income or "not confirmed". Close day top items count each dish by quantity.
+- Close day top items count each dish by quantity.
 - Explain my account (decision 18). Verify labels demo-bank confirmations as such and shows green only after the slip is read.
 
 ## Not built
 
-- Voice for cash sales. Apply to a lender. Real bank lookup. A test set with accuracy and cost per sale. A Codex log.
+- Apply to a lender. Real bank lookup. A test set with accuracy and cost per sale. A Codex log.
 
 ## Known limits
 
