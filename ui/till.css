@@ -220,3 +220,13 @@ body[data-page="payments"] .screen{padding:0}
 .pane-view[data-view="qr"]{padding-top:8px}
 .cam-centre .cc-g{height:32px;margin-bottom:4px}.cam-centre .cc-g .glyph{width:32px;height:32px}
 .cc-t{font-size:25px}.cc-s{margin-top:4px;font-size:15px}
+/* Order bar in the strip */
+.pane-bar[hidden]{display:none}
+.tx-strip #till-qr{flex:none;min-height:44px;padding:0 16px;font-size:16px}
+.tx-strip #till-qr[hidden]{display:none}
+.tx-strip #till-qr:disabled{opacity:1;background:#e3e6df;color:#8a918a;box-shadow:none}
+.tx-id{flex-direction:column;align-items:flex-start;gap:0;cursor:pointer}
+.tx-id span{font-size:13px}
+.tx-id strong{font-size:22px;line-height:1.1}
+.pane-status[hidden]{display:none!important}
+.tx-strip #till-qr:not(:disabled){background:#b8ff3d;color:#141615}
