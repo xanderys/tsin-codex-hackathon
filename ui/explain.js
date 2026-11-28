@@ -77,7 +77,7 @@
     var b = bounds(), x = explain(rows, Sales.all(), b.from, b.to), per = days === 1 ? "Today" : "Last " + days + " days";
     if (!x.count) {
       $("none").hidden = false;
-      $("none-cash").textContent = x.cash.count ? "Cash sales: " + x.cash.count + ", " + baht(x.cash.total) : "";
+      $("none-cash").textContent = x.cash.count ? "Cash, self-reported: " + x.cash.count + (x.cash.count === 1 ? " sale, " : " sales, ") + baht(x.cash.total) : "";
       return;
     }
     $("body").hidden = false;
@@ -87,7 +87,7 @@
     $("period").textContent = days === 1 ? dl(b.from) : dl(b.from) + " to " + dl(b.to - 864e5);
     var line = function (n, c, t) { return "<tr><td>" + esc(n) + "</td><td>" + c + "</td><td>" + baht(t) + "</td><td>" + pct(t / x.total) + "</td></tr>"; };
     $("dishes").innerHTML = x.dishes.map(function (d) { return line(d.name, d.count, d.total); }).join("") + (x.none.count ? line(NONE, x.none.count, x.none.total) : "");
-    $("cash").textContent = "Cash sales, not transfers: " + x.cash.count + ", " + baht(x.cash.total);
+    $("cash").textContent = x.cash.count ? "Cash, self-reported, not in this table: " + x.cash.count + (x.cash.count === 1 ? " sale, " : " sales, ") + baht(x.cash.total) : "";
     $("checked").textContent = pct(x.share);
     $("checked-note").textContent = pct(x.share) + " of transfers bank checked (" + x.checked + " of " + x.count + "), by " + x.source + ".";
     $("busy").textContent = x.busy ? hh(x.busy.hour) + " (" + x.busy.n + ")" : "None";

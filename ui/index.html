@@ -39,12 +39,12 @@
     <div class="panel glass" id="n-form" hidden>
       <div class="panel-head"><h2>Loan note</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
-        <input id="n-lender" type="text" placeholder="Lender" aria-label="Lender" autocomplete="off">
-        <input id="n-principal" type="text" inputmode="decimal" placeholder="Borrowed" aria-label="Borrowed" autocomplete="off">
-        <input id="n-repayment" type="text" inputmode="decimal" placeholder="Each payment" aria-label="Each payment" autocomplete="off">
-        <select id="n-every" aria-label="Paid every"><option value="">Paid every</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select>
-        <input id="n-periods" type="text" inputmode="numeric" placeholder="Number of payments" aria-label="Number of payments" autocomplete="off">
-        <input id="n-fee" type="text" inputmode="decimal" placeholder="Fee taken at the start" aria-label="Fee taken at the start" autocomplete="off">
+        <label>Lender<input id="n-lender" type="text" autocomplete="off"></label>
+        <label>Borrowed<input id="n-principal" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label>Each payment<input id="n-repayment" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label>Paid every<select id="n-every"><option value=""></option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label>
+        <label>Number of payments<input id="n-periods" type="text" inputmode="numeric" autocomplete="off"></label>
+        <label>Fee taken at the start<input id="n-fee" type="text" inputmode="decimal" autocomplete="off"></label>
         <div class="detail-acts"><button class="primary" id="n-calc" type="button" style="flex:1">Work it out</button><button class="pill-act" id="n-cancel" type="button">Cancel</button></div>
       </div>
     </div>
@@ -113,9 +113,9 @@
     <div class="panel glass" id="cost-form" hidden>
       <div class="panel-head"><h2>Cost</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
-        <input id="c-merchant" type="text" placeholder="Merchant" aria-label="Merchant" autocomplete="off">
-        <input id="c-date" type="date" aria-label="Date">
-        <input id="c-total" type="text" inputmode="decimal" placeholder="Total" aria-label="Total" autocomplete="off">
+        <label>Merchant<input id="c-merchant" type="text" autocomplete="off"></label>
+        <label>Date<input id="c-date" type="date"></label>
+        <label>Total<input id="c-total" type="text" inputmode="decimal" autocomplete="off"></label>
         <div class="detail-acts"><button class="primary" id="c-save" type="button" style="flex:1">Save</button><button class="pill-act" id="c-cancel" type="button">Cancel</button></div>
       </div>
     </div>

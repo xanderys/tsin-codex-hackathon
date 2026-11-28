@@ -12,12 +12,18 @@
     return L.verify().then(function (r) { return { ok: r.ok, at: r.index, id: r.id, n: rows.length }; });
   }
 
-  function compute(rows) {
-    var days = {}, t = { conf: 0, unconf: 0, cost: 0 }, head = rows.length ? rows[rows.length - 1].hash : '';
-    rows = rows.filter(function (e) { return e.status !== 'rejected'; });
+  // Cash (side map cash: true) is its own self-reported line: never bank-checked income, never "not confirmed".
+  function sideMap() { try { return root.Sales ? root.Sales.all() : {}; } catch (e) { return {}; } }
+  function isCash(e, side) { var m = side[e.id]; return e.type === 'income' && !!(m && m.cash); }
+
+  function compute(rows, side) {
+    side = side || sideMap();
+    var days = {}, t = { conf: 0, unconf: 0, cost: 0, cash: 0, cashN: 0 }, head = rows.length ? rows[rows.length - 1].hash : '';
+    rows = rows.filter(function (e) { var m = side[e.id]; return e.status !== 'rejected' && !(m && m.removed); });
     rows.forEach(function (e) {
       var d = e.time.slice(0, 10), o = days[d] || (days[d] = { inc: 0 });
-      if (e.type === 'income') {
+      if (isCash(e, side)) { t.cash += e.amount; t.cashN++; }
+      else if (e.type === 'income') {
         if (e.status === 'confirmed') { o.inc += e.amount; t.conf += e.amount; } else t.unconf += e.amount;
       } else t.cost += e.amount;
     });
@@ -32,7 +38,7 @@
     var rec = series.filter(function (s) { return s.has; });
     return {
       from: from, to: to, span: span, recordDays: keys.length, series: series,
-      confirmed: t.conf, unconfirmed: t.unconf, costs: t.cost, net: t.conf - t.cost,
+      confirmed: t.conf, unconfirmed: t.unconf, cash: t.cash, cashCount: t.cashN, costs: t.cost, net: t.conf - t.cost,
       avg: t.conf / span,
       best: rec.reduce(function (a, b) { return b.v > a.v ? b : a; }),
       worst: rec.reduce(function (a, b) { return b.v < a.v ? b : a; }),
@@ -43,7 +49,7 @@
 
   function fingerprint(c) { return S.sha256(c.last + c.from + '/' + c.to); }
 
-  var api = { readAll: readAll, verify: verify, compute: compute, fingerprint: fingerprint };
+  var api = { readAll: readAll, verify: verify, compute: compute, fingerprint: fingerprint, isCash: isCash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Statement = api;
 })(typeof window !== 'undefined' ? window : globalThis);

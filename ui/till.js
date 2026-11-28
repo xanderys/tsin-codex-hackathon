@@ -234,7 +234,7 @@
       if (dt.textContent === "Net") dd.textContent = baht(v + cash);
       if (dt.textContent === "Income not confirmed") {
         dd.textContent = baht(Math.max(0, v - cash));
-        var c = document.createElement("div"); c.dataset.cash = "1"; c.innerHTML = "<dt>Cash</dt><dd>" + baht(cash) + "</dd>"; r.parentNode.insertBefore(c, r);
+        var c = document.createElement("div"); c.dataset.cash = "1"; c.innerHTML = "<dt>Cash, self-reported</dt><dd>" + baht(cash) + "</dd>"; r.parentNode.insertBefore(c, r);
       }
     });
   }

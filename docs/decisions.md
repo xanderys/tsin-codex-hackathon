@@ -20,7 +20,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 11 | The scanner is a live camera: the slip is read the moment it comes into view, with no photo step. Green and amber save the sale by themselves. | The owner's call: a vendor has no free hand and no time. |
 | 12 | The loan note headline shows the plain yearly rate (payment rate times periods in a year), with the compounded rate beside it. | The 15% legal cap is a plain yearly rate; like is compared with like. |
 | 13 | Verify is a live viewfinder that checks a slip by itself. Every scan ends red, amber or green with the checks shown as rows (slip code intact, not used before, bank). Receiver read off the slip must match the vendor's own PromptPay name (masking allowed) or it is red. Slip older than 10 minutes is amber, older than 24 hours is red. Model-read fields are labelled "Read from slip", never shown as a check. No slip code but slip fields read is amber. | The owner tested a real slip and got a form with no verdict. |
-| 14 | The vendor shows an exact-amount PromptPay QR generated in the app (Charge), so payee and amount are fixed before the slip is checked. A gateway 'paid' callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | Locks the amount without any provider. |
+| 14 | The vendor shows an exact-amount PromptPay QR generated in the Till for each order, so payee and amount are fixed before the slip is checked. A gateway 'paid' callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | Locks the amount without any provider. |
 | 15 | The bank check uses EasySlip when `EASYSLIP_API_KEY` is set (Vercel env and local .env), else the labelled demo bank. Green on a real slip is only ever EasySlip's answer. | A real check needs a real bank source, and the demo bank must never stand in for it. |
 | 16 | The checkout is a tap-grid till: dish tiles build an order, the app shows the exact-amount QR, and the order is saved before payment. A transfer of that amount closes the oldest open order. Cash is one tap. Scanning a slip is the check, not the checkout. | Nobody scans a slip per sale at 1,000 sales a day. |
 | 17 | Main tabs are Till, Verify, Ledger, More. Loan notes, the statement, the passbook and the consistency flags sit under More and Close day. | The app must read as one product a stall runs on. |
@@ -40,13 +40,12 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Loan note reader in Debts: photo of an informal loan note to the yearly rate against the 15% legal cap.
 - Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
 
-- Live camera scanning with the verdict as the screen (decisions 11 and 13). Charge page (decision 14). EasySlip wiring, off until a key exists (decision 15).
+- Live camera scanning with the verdict as the screen (decisions 11 and 13). Exact-amount QR in the Till (decision 14). EasySlip wiring, off until a key exists (decision 15).
 - Till (decisions 16, 17): dish tiles, exact-amount QR per order, open orders kept until paid, Paid saves as not confirmed, cash with change shown apart from checked income, sold out by long press. Tabs are Till, Verify, Ledger, More.
 
-## Building
-
-- Explain my account (decision 18).
-- Verify: label demo-bank confirmations as such, keep the expected amount, show the amount once.
+- Demo path rehearsed at phone size on 28 November: two-dish QR order decodes back to the exact amount, Paid, cash sale with change; the composite slip goes green and closes the matching open order with no duplicate sale; the same slip again reads already used; amount-edited and wrong-receiver slips go red; an unknown slip goes amber (not found at the demo bank); Ledger rows, Check record and Close day totals add up by hand; statement, Share with a lender, passbook change and undo; Explain my account for 90 days.
+- Cash is its own line, "Cash, self-reported", on the Ledger, Close day, statement, passbook and Explain my account, never in checked income or "not confirmed". Close day top items count each dish by quantity.
+- Explain my account (decision 18). Verify labels demo-bank confirmations as such and shows green only after the slip is read.
 
 ## Not built
 
@@ -57,6 +56,8 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - The image fingerprint compares file bytes, so a genuine slip that was re-saved or forwarded also reads as edited.
 - Camera frames are not fingerprinted (two frames of one slip never match byte for byte), so "edited" applies only to chosen photo files; from the camera a reused reference reads "Already used at HH:MM".
 - Not yet tried on a real phone camera.
+- Not re-checked in this pass: adding a cost from a receipt photo and the Thai loan note reader (both need the model and a photo).
+- Loading the sample 90 days replaces the record on the phone.
 - The passbook carries the latest 30 sales in the link, not the whole record.
 
 ## Open, for the team

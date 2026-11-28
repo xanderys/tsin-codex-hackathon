@@ -189,10 +189,14 @@
       else if (!b) row("Bank: asking", null);
       else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: confirmed (EasySlip)" : "Bank: confirmed by demo bank", "pass");
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ", expected " + baht(s.expect)); }
+      else if (b.reason === "unknown") { var src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank"; row("Bank: not found at " + src, null); amber.push("Slip reads correctly. Not found at " + src + "."); }
       else { row("Bank: not asked", null); amber.push("Slip reads correctly. Bank not asked."); }
     }
     var bankAmt = s.bank && s.bank.amount != null ? s.bank.amount : null, printed = read && read.amount != null ? Number(read.amount) : null;
     if (read) {
+      // An edited amount is the reason shown first.
+      if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + ".");
+      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) red.push("Slip says " + baht(printed) + ". You expected " + baht(s.expect) + ".");
       var mine = localStorage.getItem(MEKEY) || "";
       if (read.receiverName && mine) {
         var okName = sameName(read.receiverName, mine);
@@ -207,8 +211,6 @@
         else if (age > 10 * 60000) { row("Slip is from " + at, "fail", true); amber.push("Slip is from " + at); }
         else row("Paid at " + at, "pass", true);
       } else row("Time not read", null, true);
-      if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + ".");
-      else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) red.push("Slip says " + baht(printed) + ". You expected " + baht(s.expect) + ".");
       if (!s.slipOnly) {
         var name = s.itemName !== undefined ? s.itemName : (s.read.item && s.read.item.name) || null, price = name ? Menu.price(name) : null, amt = bankAmt != null ? bankAmt : printed;
         s.sale = { itemName: name, qty: 1, mismatch: false, menuPrice: price };
@@ -221,7 +223,8 @@
     } else if (s.read === "failed" && s.file) row("Could not read the slip image", null, true);
     else if (s.file && !s.read) row("Reading slip", null, true);
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
-    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed ? "good" : "warn";
+    // Green only once the slip has been read too, so a verdict never turns from green to red.
+    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "warn";
     var title = kind === "bad" ? "Do not hand over goods" : kind === "warn" ? (amber[0] || "Checking") : (window.Bank && Bank.source() === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank");
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.slice(1).join(". ") : "";
     return { kind: kind, title: title, sub: sub, rows: rows, amount: total, printed: printed, final: !!s.read, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed" };
@@ -241,7 +244,7 @@
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
       list(readRows) + "</dl>" : "";
     var it = $("lv-item");
-    if (s.sale && !s.order) {
+    if (s.sale && !s.order && v.kind !== "bad") {
       it.hidden = false;
       it.innerHTML = '<option value="">Item: not on the menu</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">Item: ' + esc(n) + "</option>"; }).join("");
       it.value = s.sale.itemName || "";
@@ -361,14 +364,18 @@
     var inc = sum(sales.filter(function (e) { return e.status === "confirmed"; })), unc = sum(sales.filter(function (e) { return e.status === "unconfirmed"; }));
     var out = sum(live.filter(function (e) { return e.type === "cost"; }));
     var tally = {};
-    sales.forEach(function (e) { var m = meta(e); if (m.itemName) tally[m.itemName] = (tally[m.itemName] || 0) + (m.qty || 1); });
+    // Each dish counts by its own quantity, so a multi-dish order adds to every dish in it.
+    sales.forEach(function (e) {
+      var m = meta(e), list = m.items && m.items.length ? m.items : m.itemName ? [{ name: m.itemName, qty: m.qty || 1 }] : [];
+      list.forEach(function (i) { if (i.name) tally[i.name] = (tally[i.name] || 0) + (Number(i.qty) || 1); });
+    });
     var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).slice(0, 3);
     var ex = td.filter(function (e) {
       var m = meta(e); if (e.type !== "income" || m.reviewed || m.removed) return false;
       return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
     });
     var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["Sales", String(sales.length)], ["Income confirmed", baht(inc)], ["Income not confirmed", baht(unc)], ["Costs", baht(out)], ["Net", baht(inc - out)], ["Top items", top.length ? top.map(function (n) { return esc(n) + " " + tally[n]; }).join(", ") : "None"]];
+    var rows = [["Sales", String(sales.length)], ["Checked by demo bank", baht(inc)], ["Income not confirmed", baht(unc)], ["Costs", baht(out)], ["Net", baht(inc - out)], ["Top items", top.length ? top.map(function (n) { return esc(n) + " " + tally[n]; }).join(", ") : "None"]];
     box.innerHTML = '<div class="panel-head"><h2>Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>" +
       '<div class="panel-head" style="margin-top:16px"><h2>Exceptions</h2><span>' + ex.length + "</span></div>" +
       (ex.length ? '<div class="group glass">' + ex.map(function (e) {
