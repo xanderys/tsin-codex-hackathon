@@ -150,6 +150,7 @@
     }
     // Amber and red keep the order open for the vendor; an unconfirmed entry the scanner saved is set aside so accepting it is not counted twice.
     if (r.entry && r.entry.id) { Sales.put(r.entry.id, { removed: true, replacedBy: "kiosk" }); Orders.patch(o.id, { status: "open", entryId: null }); }
+    if (r.verdict === "amber" && (!r.reason || /^not confirmed$/i.test(r.reason))) r.reason = navigator.onLine === false ? "No connection. The bank was not reached." : "The slip reads correctly. The bank has not confirmed it yet.";
     if (r.verdict === "amber") {
       Orders.patch(o.id, { kiosk: { state: "needs", reason: r.reason || "slip not confirmed", imageId: proof.imageId, rows: proof.rows, ref: proof.ref } });
       stopCam();
