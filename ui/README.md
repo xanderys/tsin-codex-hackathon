@@ -29,6 +29,7 @@ Files:
 - `menu.js`: menu, categories, sold out, menu import from a photo, per-sale details (`window.Sales`).
 - `scan.js`: Verify (camera or photo, verdict, Checks log, retry queue, manual reference) and Ledger with Close day.
 - `slip.js`: slip mini-QR parse. `bank.js`: bank check. `vision.js`: photo reading through the server.
+- `forensics.js`: how a slip looks (bank colours and code position, pasted patches, the model's eye for fonts and AI tells): `SlipForensics.check(image, {slip, payload})`.
 - `qr.js`: PromptPay QR build and check (EMVCo TLV, CRC-16/CCITT-FALSE), also in node.
 - `ledger.js`: hash-chained ledger in localStorage. `note.js`: loan note maths. `flags.js`: consistency checks. `glyphs.js`: icons.
 - `statement.html`/`statement.js`, `record.html`, `passbook.html`/`passbook.js`: income statement, income record, signed passbook.

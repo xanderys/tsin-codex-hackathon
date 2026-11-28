@@ -182,6 +182,41 @@ def read_image(kind, image, media, menu=None):
     return out
 
 
+FORENSIC = ("This image should be a Thai mobile banking transfer slip%s. Judge only how it looks. Return only a JSON object: "
+            "{\"templateMatch\": 0 to 1, how closely it matches that bank app's real slip (logo, colours, fonts, field order, "
+            "Thai and English labels), 0.5 if you cannot tell; \"flags\": [{\"id\", \"field\", \"detail\", \"severity\"}]}. "
+            "id is one of: not_a_slip (not a transfer slip at all), template_mismatch (unlike that bank's slip), font_mismatch "
+            "(fonts, weights or digit shapes differ between fields), pasted_text (a patch, halo, different background, blur or "
+            "shifted baseline around some text), ai_generated (melted logo, impossible glyphs, smeared or warped text), "
+            "garbled_text (Thai or English that is not real words), data_inconsistent (date format, reference length or "
+            "format wrong for that bank, wrong account masking, figures that disagree). field is amount, name, date, "
+            "reference, account, logo or null. detail is under 15 words. severity is amber or red. Report only what you can "
+            "see. In a photo of a phone screen, glare, moire, blur and skew are not signs of editing. With nothing wrong, "
+            "flags is [].")
+FORENSIC_IDS = ("not_a_slip", "template_mismatch", "font_mismatch", "pasted_text", "ai_generated", "garbled_text", "data_inconsistent")
+FORENSIC_FIELDS = ("amount", "name", "date", "reference", "account", "logo")
+
+
+def forensic(image, media, bank=None):
+    """The model observes the slip's look; the browser sets the verdict (ui/forensics.js)."""
+    hint = " from %s" % re.sub(r"[^\w .&-]", "", bank)[:40] if isinstance(bank, str) and bank.strip() else ""
+    text = call([{"type": "image", "source": {"type": "base64", "media_type": media, "data": image}},
+                 {"type": "text", "text": FORENSIC % hint}], max_tokens=500)
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise ValueError("No JSON in model reply")
+    out = json.loads(m.group(0))
+    tm = out.get("templateMatch")
+    tm = min(1.0, max(0.0, float(tm))) if isinstance(tm, (int, float)) and not isinstance(tm, bool) else None
+    flags = []
+    for f in out.get("flags") if isinstance(out.get("flags"), list) else []:
+        if isinstance(f, dict) and f.get("id") in FORENSIC_IDS:
+            flags.append({"id": f["id"], "field": f.get("field") if f.get("field") in FORENSIC_FIELDS else None,
+                          "detail": f.get("detail")[:120] if isinstance(f.get("detail"), str) else "",
+                          "severity": "red" if f.get("severity") == "red" else "amber"})
+    return {"templateMatch": tm, "flags": flags[:8]}
+
+
 # EasySlip v2 (https://document.easyslip.com/en/v2/verify/bank/payload), fields relied on:
 # request  POST {base}/verify/bank, Authorization: Bearer <key>, JSON {payload, matchAmount?, checkDuplicate}
 # success  {success:true, data:{isDuplicate, amountInSlip?, isAmountMatched?,
@@ -353,6 +388,10 @@ class H(SimpleHTTPRequestHandler):
                 if not d.get("image"):
                     return self.send_json(400, {"error": "Menu needs image."})
                 return self.send_json(200, read_menu(d["image"], d.get("mediaType") or "image/jpeg"))
+            if kind == "forensic":
+                if not d.get("image"):
+                    return self.send_json(400, {"error": "Forensic needs image."})
+                return self.send_json(200, forensic(d["image"], d.get("mediaType") or "image/jpeg", d.get("bank")))
             if (kind not in PROMPTS and kind != "sale") or not d.get("image"):
                 return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):
