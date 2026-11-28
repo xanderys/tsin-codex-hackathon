@@ -298,6 +298,7 @@
   });
   $("pf-check").addEventListener("click", function () {
     var o = current && current.order; if (!o) return;
+    sessionStorage.setItem("verify.order", o.id);
     var ex = $("expect"); if (ex) { ex.value = o.total; ex.dispatchEvent(new Event("input", { bubbles: true })); }
     pay.classList.remove("in"); pay.hidden = true; current = null;
     location.hash = "#verify";
