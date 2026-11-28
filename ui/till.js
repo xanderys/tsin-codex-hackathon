@@ -213,7 +213,8 @@
   var pane = $("pane"), camEl = $("cam"), current = null, last = null, PEEK = 172, paneH = 0, snapTo = "full";
   var scanner = window.Scanner, core = window.ScanCore || {};
   var RM = window.matchMedia("(prefers-reduced-motion: reduce)");
-  function fullH() { var h = camEl.clientHeight || window.innerHeight - 80; return Math.max(PEEK + 120, Math.round(h * 0.7)); }
+  // The menu gets at least two full rows of tiles above the tab bar, leaving the strip and some camera above.
+  function fullH() { var h = camEl.clientHeight || window.innerHeight - 80; return Math.min(window.innerHeight - 200, Math.max(PEEK + 120, 470, Math.round(h * 0.7))); }
   function setH(h) {
     paneH = Math.round(Math.max(PEEK, Math.min(fullH(), h)));
     pane.style.setProperty("--pane-h", paneH + "px"); camEl.style.setProperty("--pane-h", paneH + "px");
@@ -272,9 +273,11 @@
       checking: ["search", "Checking the slip"], paid: ["tick", "Paid " + baht(amt)], stopped: ["stop", "Stopped: " + (stopped || "check failed")]
     }[ph];
     var ps = $("pane-status"); ps.className = "pane-status " + ph; ps.innerHTML = G(line[0], 18) + "<span>" + esc(line[1]) + "</span>";
-    $("tx-order").textContent = ph === "new" ? "New payment" : "Order #" + n;
-    $("tx-amt").textContent = ph === "new" ? "" : baht(amt);
-    $("tx-steps").hidden = ph === "new" || ph === "choosing";
+    var choosing = ph === "new" || ph === "choosing", cnt = cartCount();
+    $("tx-order").textContent = "Order #" + n + (choosing ? (cnt ? ", " + cnt + (cnt > 1 ? " items" : " item") : ", empty") : "");
+    $("tx-amt").textContent = baht(amt);
+    $("tx-steps").hidden = choosing; $("till-qr").hidden = !choosing;
+    ps.hidden = ph === "new";
     var pay = ph === "checking" ? "spin" : ph === "paid" ? (last.kind === "good" ? "done" : "warn") : ph === "stopped" ? "fail" : "empty";
     var prod = ph !== "paid" ? "empty" : last.product ? "done" : dishBusy ? "spin" : "empty";
     stepTo($("tx-pay"), pay); stepTo($("tx-prod"), prod);
@@ -294,6 +297,9 @@
         last: last ? { id: last.entry.id, kind: last.kind, amount: last.amount, n: last.n, product: last.product || null } : null }));
     } catch (e) {}
   }
+  // The order bar lives in the strip at the top: the Show QR button moves there, and the count opens the ticket.
+  (function () { var st = $("tx-strip"), q = $("till-qr"); st.insertBefore(q, $("tx-steps")); $("till-bar").hidden = true;
+    st.querySelector(".tx-id").addEventListener("click", function () { if (!current && !last && cart.length) $("pos-sum").click(); }); })();
   var saved = (function () { try { return JSON.parse(sessionStorage.getItem(PS)) || {}; } catch (e) { return {}; } })();
   if (saved.cart && saved.cart.length) { cart = saved.cart; note = saved.note || ""; }
   // A new transaction starts clean: the strip, the tray and the centre text crossfade together.
