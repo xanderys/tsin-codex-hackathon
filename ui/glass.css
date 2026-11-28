@@ -1,90 +1,123 @@
-/* Liquid Glass layer. Load after fin.css. Glass goes on floating chrome only (tab bar, bars, sheets, buttons, pills,
-   toasts); cards, tiles and rows stay solid so figures read cleanly. */
-:root{
-  --lg-fill:rgba(28,30,34,.5);
-  --lg-fill-strong:rgba(24,26,30,.74);
-  --lg-tint:rgba(255,255,255,.07);
-  --lg-edge:rgba(255,255,255,.13);
-  --lg-spec:rgba(255,255,255,.28);
-  --lg-blur:blur(22px) saturate(185%) brightness(1.06);
-  --lg-blur-strong:blur(34px) saturate(170%);
-  --card:#141518;--card-hi:#1b1c20;--hair:rgba(255,255,255,.07);
-  --wash-g:rgba(46,150,90,.46);--wash-a:rgba(190,132,44,.36);--wash-b:rgba(36,104,196,.44);
-  --spring:cubic-bezier(.32,.72,0,1);
-  --rf:30px;
+/* Calm layer, after getlibrum.com. Load after fin.css. Green-black ground, hairline borders, small radii, lime for the
+   main action; frosted glass only on the floating bars. Verdict green, amber and red stay full colour. */
+@font-face{font-family:"Host Grotesk";src:url("fonts/host-grotesk-latin.woff2?v=1") format("woff2");font-weight:300 800;font-style:normal;font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root,:root[data-theme]{color-scheme:light;
+  --bg:#f1f3ee;--ink:#141615;--mute:#565e57;--faint:#646c65;
+  --solid:#fbfcf9;--card:#fbfcf9;--card-hi:#f6f7f3;--hair:#e1e4dc;--edge:#d6dad1;--edge-top:#d6dad1;
+  --pressed:#e8ebe4;--glass:#fbfcf9;--glass-hi:#fbfcf9;--glass-flat:#fbfcf9;--menu:#fbfcf9;
+  --accent:#b8ff3d;--on-accent:#141615;--accent-ink:#3b6600;--accent-tint:rgba(150,220,30,.2);
+  --good:#17762f;--bad:#c4281c;--bad-fill:#d92d20;--warn:#ffc233;--warn-ink:#8a5a00;
+  --font:"Host Grotesk",-apple-system,"SF Pro Text",system-ui,sans-serif;
+  --r:14px;--rs:8px;--rf:14px;--rb:7px;
+  --shadow:none;--bar-shadow:0 10px 30px rgba(20,22,21,.08);
+  --lg-fill:rgba(251,252,249,.78);--lg-fill-strong:rgba(251,252,249,.9);--lg-tint:#e8ebe4;--lg-edge:rgba(20,22,21,.08);--lg-spec:transparent;
+  --lg-blur:saturate(1.6) blur(18px);--lg-blur-strong:saturate(1.6) blur(18px);
+  --spring:cubic-bezier(.2,.7,.2,1);
 }
+/* The camera stays dark: its own tokens, and verdict fills at full brightness */
+.vf,.sc,.sg-checks,.sc-viewer{color-scheme:dark;--ink:#f1f3ee;--mute:#a2a9a1;--faint:#8a938b;--card:#161a17;--card-hi:#1b201c;--pressed:#1f2420;--hair:#262b28;--edge:#2a302b;--good:#32d75b;--bad:#ff4a3d}
+.live-verdict.good,.sc-stage.good,.ck-mark,.ks-result{--good:#32d75b}
+html{background:var(--bg)}
+body{font-weight:400;letter-spacing:0;line-height:1.4}
+body::before{content:none}
+body::after{height:calc(84px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(241,243,238,0),var(--bg) 70%)}
 
-/* Ground: dark, with a slow soft wash of the app's own green, amber and blue behind everything */
-html{background:#060708}
-body::before{content:"";position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(38vmax 30vmax at 22% 18%,var(--wash-g),transparent 70%),
-    radial-gradient(34vmax 34vmax at 84% 46%,var(--wash-b),transparent 70%),
-    radial-gradient(40vmax 28vmax at 30% 88%,var(--wash-a),transparent 72%);
-  animation:lg-drift 48s ease-in-out infinite alternate;will-change:transform}
-@keyframes lg-drift{
-  0%{transform:translate3d(0,0,0) rotate(0deg)}
-  50%{transform:translate3d(4vmax,-3vmax,0) rotate(8deg)}
-  100%{transform:translate3d(-3vmax,3vmax,0) rotate(-6deg)}}
+/* Type: medium-weight headings drawn tight, figures at 600 */
+h1{font-size:30px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+h2{font-weight:600;letter-spacing:-.02em}
+h3{font-weight:600}
+.headline{font-weight:550;letter-spacing:-.04em}
+.card-amt,.burn-big,.big-line,.detail-amt,.till-amt,.tile-name,.tk-name,.tk-amt,.pos-stall strong,.pos-sum strong,.till-sum strong,.stats dd,.sheet-title,.confirm-q,.detail-name{font-weight:600}
+.hero-label,.row .m,.row .a,.tile-price,.card-name{font-weight:400}
+.day span:first-child{font-weight:600}
+.sub,.bar-note,.hint{line-height:1.5}
 
-/* The fade under the tab bar thins so content visibly passes beneath the glass */
-body::after{height:calc(70px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(6,7,8,0),rgba(6,7,8,.55))}
-
-/* Solid surfaces: cards, panels, list groups, tiles, rows */
-.screen .panel.glass,.screen .group.glass,.screen .panel,.screen .group:not(.inset),.tile,.order-card,.card,.detail-card{
+/* Surfaces: flat, one hairline, no glass */
+.glass,.screen .glass,.screen .panel.glass,.screen .group.glass,.screen .panel,.screen .group:not(.inset),.tile,.order-card,.card,.detail-card,.act,.stats div,.pick,.tk-line,.sh-order,.pos-import{
   background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--hair)}
-.tile,.order-card{background:var(--card-hi)}
+.tile,.order-card{background:var(--card)}
+.screen .group.inset,.group.inset,.detail-card,.stats div{background:var(--card-hi)}
+.panel,.group,.card,.act,.order-card{border-radius:var(--r)}
+.tile{border-radius:12px}
+.tile .step,.order-card .step,.pos-open .order-card .step{border-radius:var(--rs);background:var(--pressed);color:var(--ink)}
+.tile-n{border-radius:var(--rs)}
+.tile.on,.ks-tile.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.pay-no{background:var(--pressed);color:var(--ink)}
+#l-list .mark{color:var(--ink);background:var(--pressed)}
+#more .group .row .m .glyph{color:var(--ink)}
+.tag.large{color:var(--warn-ink)}
+.sel-btn[data-act="group"],.m-pick[aria-pressed="true"]>.row::before,.item.sel>.row::before{box-shadow:none}
+.item + .item>.row,.group>.row + .row{border-top-color:var(--hair)}
 
-/* The glass material */
-.tabs,.till-bar,.sheet-body,.sheet-body.glass,.sheet.center .sheet-body,.pill,.pill.glass,.screen .pill.glass,.pill-act,.toast,.qa-toast,.icon-btn,.detail-top .icon-btn,.primary,.selbar,.back{
-  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
-  box-shadow:inset 0 1px 0 var(--lg-spec),inset 0 0 0 1px var(--lg-edge),inset 0 -1px 0 rgba(255,255,255,.04)}
-.pill-act,.pill,.pill.glass,.screen .pill.glass,.icon-btn,.detail-top .icon-btn,.back{
-  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));color:var(--ink)}
+/* Buttons: 7 px corners. Lime is the one main action; the rest are quiet */
+.pill-act,.primary,.back,.quiet,.apply,.pill-btn,.confirm-btns button,.opt,.sel-btn,.qa-undo,.match-pay,.sp-chip,.sc-act,.lb-pick,.only-tog,.cat-toast button,.till-tender .pill-act,.till-act,.ghost[data-glyph]{border-radius:var(--rb)}
+.pill-act,.primary,.back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;padding:10px 18px;font-weight:600}
 label.pill-act,label.primary{flex-direction:row}
-.pill-act,.primary,.back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;padding:10px 18px;border-radius:999px}
-.primary{background:linear-gradient(180deg,rgba(64,160,255,.92),rgba(22,122,240,.86));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.16)}
-.primary:disabled{background:var(--lg-tint);color:var(--mute)}
-.pill{gap:7px;min-height:38px}
-
-/* Floating chrome: large continuous radius, heavier frost so text holds over anything */
-.tabs{background:rgba(22,24,28,.66);-webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.08);backdrop-filter:blur(26px) saturate(190%) brightness(1.08);height:66px;padding:6px}
-.tabs a{gap:2px;font-size:11px;letter-spacing:.01em}
-.tabs a[aria-current]{color:var(--ink);background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
-.tabs .glyph{width:24px;height:24px}
-.till-bar{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);border-radius:var(--rf)}
-.sheet-body,.sheet-body.glass{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);border-radius:34px 34px 0 0}
-.sheet.center .sheet-body{border-radius:var(--rf)}
-.sheet.in{background:rgba(0,0,0,.5)}
-.toast,.qa-toast{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);display:inline-flex;align-items:center;gap:8px}
-.icon-btn,.detail-top .icon-btn{width:44px;height:44px}
-
-/* Back: a glass capsule with a chevron at the top left of an inner page */
+.pill-act,.back,.quiet,.icon-btn,.detail-top .icon-btn{background:var(--card-hi);color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.primary{background:var(--accent);color:var(--on-accent);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.primary:disabled{background:var(--pressed);color:var(--mute)}
+.icon-btn,.detail-top .icon-btn{width:44px;height:44px;border-radius:var(--rs)}
 .back,.pill-act[data-glyph="back"]{padding-left:12px}
+.pill,.pill.glass,.screen .pill.glass{gap:7px;min-height:36px;border-radius:var(--rs);background:var(--card-hi);color:var(--ink);font-weight:500;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.chip.on{background:var(--card-hi);box-shadow:inset 0 0 0 1px var(--edge)}
+.verdict{border-radius:var(--rs);font-weight:600}
+.tag{border-radius:6px;font-weight:600}
+input,select,.field-area{background:var(--card-hi);border-radius:var(--rs);box-shadow:inset 0 0 0 1px var(--edge)}
+input:focus-visible,select:focus-visible,.field-area:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.link,.panel-head a,.pill-btn,.grp-open{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--faint)}
+
+/* Anything filled with the accent carries dark text */
+.tile-n,.pos-n,.act-tick,.sel-btn[data-act="group"],.sp-chip[aria-pressed="true"],.qa-pill[aria-pressed="true"],.ks-tile-n,.ks-pay:not(:disabled),
+.per .pill-act[aria-pressed="true"],.lpick .pill-act[aria-pressed="true"],.ask-bar .go:not(:disabled){background:var(--accent);color:var(--on-accent);box-shadow:none}
+.m-pick[aria-pressed="true"]>.row::after,.item.sel>.row::after{border-color:var(--on-accent)}
+.opt.picked{background:var(--accent-tint);color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px var(--accent-ink)}
+.item.drop>.row,.m-pick[aria-pressed="true"]>.row,.item.sel>.row{background:var(--accent-tint)}
+@keyframes spot{0%,45%{background:var(--accent-tint)}100%{background:transparent}}
+.tag.split{background:var(--accent-tint);color:var(--accent-ink)}
+.tag.split-prog::before{background:var(--accent-tint)}
+.col-bar{background:var(--accent)}
+
+/* Red fills hold white text at 4.5:1; red text on the dark ground keeps the brighter red */
+.live-verdict.bad,.sc-stage.bad,.confirm-btns .confirm-del,.is-armed,#mic[aria-pressed="true"]{--bad:var(--bad-fill)}
+.confirm-btns .confirm-del,.is-armed{background:var(--bad-fill)!important}
+
+/* Floating bars: the only glass, one soft shadow like the reference's header */
+.tabs,.till-bar,.selbar,.toast,.qa-toast,.ask-bar,.ks-top,.ks-idle{
+  background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-edge),var(--bar-shadow)}
+.tabs{height:64px;padding:6px;border-radius:var(--rf)}
+.tabs a{gap:3px;font-size:11px;font-weight:500;letter-spacing:0;border-radius:9px;color:var(--mute)}
+.tabs a[aria-current]{color:var(--ink);background:var(--pressed);box-shadow:none}
+.tabs .glyph{width:22px;height:22px}
+.till-bar{border-radius:var(--rf)}
+.selbar,.toast,.qa-toast{border-radius:var(--rf)}
+.ks-top{box-shadow:inset 0 -1px 0 var(--hair);border-radius:0}
+
+/* Sheets: solid, a hairline on top, small corners */
+.sheet-body,.sheet-body.glass,.sheet.full .sheet-body,.qa-card{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--edge)}
+.sheet-body,.sheet-body.glass{border-radius:var(--rf) var(--rf) 0 0}
+.sheet.center .sheet-body,.sheet.center .confirm,.qa-card,.tx-menu{border-radius:var(--rf);box-shadow:inset 0 0 0 1px var(--edge)}
+.sheet.in,.qa.in{background:rgba(20,22,21,.32)}
+.grabber{background:var(--edge)}
 
 /* Glyphs */
-.glyph{flex:none;stroke-width:1.75}
+.glyph{flex:none;stroke-width:1.6}
 h1 .glyph,h2 .glyph{vertical-align:-3px;margin-right:8px;opacity:.9}
 h1 .glyph{vertical-align:-2px}
 .row .m .glyph{vertical-align:-4px;margin-right:12px;color:var(--mute)}
+.mark{box-shadow:inset 0 0 0 1px var(--hair)}
 
-/* Motion: presses respond at once, release on a bounce-free spring */
-.pill-act,.primary,.icon-btn,.tabs a,.tile,.back{transition:transform .35s var(--spring),background-color .2s,color .2s}
-.pill-act:active,.primary:active,.icon-btn:active,.back:active{transform:scale(.96);transition-duration:0s}
-
-@media(prefers-reduced-motion:reduce){body::before{animation:none}}
-@media(prefers-reduced-transparency:reduce){
-  body::before{display:none}
-  .tabs,.till-bar,.sheet-body,.sheet-body.glass,.pill,.pill.glass,.pill-act,.toast,.qa-toast,.icon-btn,.primary,.selbar,.back{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  .tabs,.till-bar,.sheet-body,.sheet-body.glass,.toast,.qa-toast,.selbar{background:#1c1d21}
-  .pill-act,.pill,.pill.glass,.icon-btn,.back{background:#2a2b30}
-  .primary{background:#167af0}
+/* Motion: presses respond at once and settle on an ease with no overshoot */
+.pill-act,.primary,.icon-btn,.tabs a,.tile,.back,.quiet,.opt,.chip,.card,.pick{transition:transform .32s var(--spring),background-color .28s ease,color .28s ease}
+.pill-act:active,.primary:active,.icon-btn:active,.back:active,.tile:active{transform:scale(.97);opacity:1;transition-duration:0s}
+.sheet.in .sheet-body{transition:transform .42s var(--spring)}
+.sheet.center.in .sheet-body,.qa.in .qa-card,.tx-menu.in,.qa-toast.in{transition:transform .42s var(--spring),opacity .2s ease}
+@media(prefers-reduced-motion:reduce){
+  .sheet-body,.sheet.center .sheet-body,.qa-card,.pos-full,.tx-menu,.qa-toast{transform:none!important;transition:opacity .2s linear!important}
+  .sheet:not(.in) .sheet-body,.qa:not(.in) .qa-card{opacity:0}
 }
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
-  --lg-fill:rgba(255,255,255,.55);--lg-fill-strong:rgba(250,250,248,.78);--lg-edge:rgba(0,0,0,.06);--lg-spec:rgba(255,255,255,.95);
-  --card:#fff;--card-hi:#fff;--hair:rgba(0,0,0,.06)}
-  :root:not([data-theme="dark"]) html,html:root:not([data-theme="dark"]){background:#eef0ee}
-  :root:not([data-theme="dark"]) .pill-act,:root:not([data-theme="dark"]) .pill,:root:not([data-theme="dark"]) .icon-btn,:root:not([data-theme="dark"]) .back{background:rgba(255,255,255,.6)}
-  :root:not([data-theme="dark"]) body::after{background:linear-gradient(to bottom,rgba(238,240,238,0),rgba(238,240,238,.55))}
+@media(prefers-reduced-transparency:reduce){
+  .tabs,.till-bar,.selbar,.toast,.qa-toast,.ask-bar,.ks-top,.ks-idle{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#fbfcf9}
 }
 @media print{body::before,body::after{display:none}}
