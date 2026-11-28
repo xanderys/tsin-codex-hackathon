@@ -1,4 +1,4 @@
-// Home, Debts and the cost form. Baht. Debts come only from loan notes the owner confirmed.
+// Tabs, Debts and the cost form. Baht. Debts come only from loan notes the owner confirmed.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var baht = function (n) { return "฿" + Math.round(n).toLocaleString("en-GB"); };
@@ -35,7 +35,7 @@
 
   // Today's takings, counted as the Ledger counts them: confirmed income, not rejected or removed.
   function takings() {
-    if (!window.Ledger) return;
+    if (!window.Ledger || !$("headline")) return;
     var today = new Date().toDateString(), side = window.Sales ? Sales.all() : {};
     var td = Ledger.all().filter(function (e) { return e.type === "income" && e.status !== "rejected" && !(side[e.id] && side[e.id].removed) && new Date(e.time).toDateString() === today; });
     var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
@@ -94,10 +94,11 @@
 
   // Tabs
   function show(name) {
-    if (!$(name)) name = "home";
+    if (!$(name) || !$(name).classList.contains("page")) name = "till";
+    var tab = name === "debts" ? "more" : name;
     document.querySelectorAll(".page").forEach(function (p) { p.hidden = p.id !== name; });
-    document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    if (name === "home") takings();
+    document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.body.dataset.page = name;
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });

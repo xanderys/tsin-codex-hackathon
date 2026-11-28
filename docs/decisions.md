@@ -41,10 +41,10 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
 
 - Live camera scanning with the verdict as the screen (decisions 11 and 13). Charge page (decision 14). EasySlip wiring, off until a key exists (decision 15).
+- Till (decisions 16, 17): dish tiles, exact-amount QR per order, open orders kept until paid, Paid saves as not confirmed, cash with change shown apart from checked income, sold out by long press. Tabs are Till, Verify, Ledger, More.
 
 ## Building
 
-- Tap-grid till with order queue and cash; new tabs (decisions 16, 17).
 - Explain my account (decision 18).
 - Verify: label demo-bank confirmations as such, keep the expected amount, show the amount once.
 

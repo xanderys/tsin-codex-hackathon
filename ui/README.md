@@ -6,8 +6,9 @@ Open `ui/index.html` straight from the file system. No build step, no dependenci
 
 - `fin.css`: fin's design system (Satoshi, dark first, light theme via `prefers-color-scheme`), plus a short kit block at the end that removes shadows.
 - `fonts/`: Satoshi 400, 500 and 700.
-- `index.html`: phone-first shell with four tabs (Home, Debts, Verify, Ledger) and fictional sample data.
+- `index.html`: phone-first shell with four tabs (Till, Verify, Ledger, More) and fictional sample data.
 - `app.js`: sample data, effective rate maths, tabs, detail sheet, Verify tab wiring.
+- `till.js`: tile grid, orders (`window.Orders`, `matchPaid`), QR and cash sheet, Ledger rows with cash apart.
 - `qr.js`: PromptPay QR check (EMVCo TLV parse and CRC-16/CCITT-FALSE). Works in a browser and in node: `PromptPay.parse(string)`.
 
 Class names for the main pieces:

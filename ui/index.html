@@ -13,25 +13,23 @@
 <!-- All figures and names below are fictional sample data. -->
 <main class="screen">
 
-  <!-- HOME: headline, account-style cards, day-grouped list -->
-  <section class="page" id="home" data-page="home">
-    <header class="hero">
-      <p class="hero-label">Takings today <span class="tag later">demo bank</span></p>
-      <h1 class="headline" id="headline">฿0</h1>
-      <div class="pill-row"><span class="pill glass" id="headline-note"></span></div>
-    </header>
-    <div id="upcoming" class="list"></div>
-    <div class="panel glass">
-      <div class="panel-head"><h2>Menu</h2></div>
-      <div id="menu-rows"></div>
-      <button class="pill-act" id="menu-add" type="button">Add item</button>
-    </div>
-    <p style="text-align:center;margin-top:24px"><button class="ghost" id="reset" type="button">Reset demo</button></p>
+  <!-- TILL: tap dishes into an order, then QR or cash -->
+  <section class="page" id="till" data-page="till">
+    <div class="cards" id="open-orders" hidden></div>
+    <div class="till-grid" id="tiles"></div>
   </section>
+  <div class="till-bar glass" id="till-bar" hidden>
+    <div class="till-sum"><span id="till-count"></span><strong id="till-total">฿0</strong></div>
+    <button class="pill-act" id="till-clear" type="button" aria-label="Clear order"><svg class="till-ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="pill-act till-act" id="till-cash" type="button">Cash</button>
+    <button class="primary till-act" id="till-qr" type="button">QR</button>
+  </div>
 
   <!-- DEBTS: every debt as a row, tap for the sheet -->
   <section class="page" id="debts" data-page="debts" hidden>
+    <p style="margin:6px 0 0"><a class="pill-act" href="#more">More</a></p>
     <h1>Debts</h1>
+    <div id="upcoming" class="list"></div>
     <div class="group glass" id="debt-list"></div>
     <div class="detail-acts" style="margin-top:10px">
       <label class="pill-act" for="n-photo" style="flex:1;text-align:center">Read a loan note</label>
@@ -98,7 +96,7 @@
   <!-- LEDGER: standing record of every checked payment -->
   <section class="page" id="ledger" data-page="ledger" hidden>
     <header class="hero">
-      <p class="hero-label">Net today</p>
+      <p class="hero-label">Net today <span class="tag later">demo bank</span></p>
       <h1 class="headline" id="l-net">฿0</h1>
       <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-out"></span></div>
     </header>
@@ -122,13 +120,37 @@
       </div>
     </div>
   </section>
+  <!-- MORE: settings, records and tools -->
+  <section class="page" id="more" data-page="more" hidden>
+    <h1>More</h1>
+    <div class="group glass">
+      <a class="row" href="statement.html"><div class="m">Income statement</div><div class="a"></div></a>
+      <a class="row" href="passbook.html"><div class="m">Share with a lender</div><div class="a"></div></a>
+      <a class="row" href="explain.html"><div class="m">Explain my account</div><div class="a"></div></a>
+      <label class="row" for="n-photo" id="more-note"><div class="m">Read a loan note</div><div class="a"></div></label>
+      <a class="row" href="#debts"><div class="m">My debts</div><div class="a"></div></a>
+    </div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Menu</h2></div>
+      <div id="menu-rows"></div>
+      <button class="pill-act" id="menu-add" type="button">Add item</button>
+    </div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>PromptPay</h2></div>
+      <div class="detail-acts" style="flex-direction:column;align-items:stretch">
+        <input id="pp-num" type="text" inputmode="tel" placeholder="Mobile number" aria-label="PromptPay mobile number" autocomplete="off">
+        <input id="pp-name" type="text" placeholder="Name as shown on slips" aria-label="PromptPay name" autocomplete="off">
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:24px"><button class="ghost" id="reset" type="button">Reset demo</button></p>
+  </section>
 </main>
 
 <nav class="tabs glass" aria-label="Sections">
-  <a href="#home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
-  <a href="#debts" data-tab="debts"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="2.5"/><path d="M3.5 10.5h17"/></svg><span>Debts</span></a>
+  <a href="#till" data-tab="till" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Till</span></a>
   <a href="#verify" data-tab="verify"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verify</span></a>
   <a href="#ledger" data-tab="ledger"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg><span>Ledger</span></a>
+  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.4"/></svg><span>More</span></a>
 </nav>
 
 <!-- Detail sheet: opened from any row, filled by openSheet() in app.js -->
@@ -138,6 +160,32 @@
     <div class="detail-top"><span class="mark" id="sheet-mark"></span><button class="icon-btn" id="sheet-close" type="button" aria-label="Close" style="display:inline-flex"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="detail-head"><p class="detail-amt" id="sheet-amt"></p><p class="detail-name" id="sheet-name"></p><p class="detail-when" id="sheet-when"></p></div>
     <div class="detail-card"><dl class="detail-rows" id="sheet-rows"></dl></div>
+  </div>
+</div>
+
+<!-- Payment sheet: QR or cash for one order, filled by till.js -->
+<div class="sheet detail" id="pay" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="pay-amt">
+    <div class="grabber"></div>
+    <div class="detail-top"><span class="pay-no" id="pay-no"></span><button class="icon-btn" id="pay-close" type="button" aria-label="Close" style="display:inline-flex"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="detail-amt till-amt" id="pay-amt"></p>
+    <p class="sub" id="pay-items" style="text-align:center;margin:0"></p>
+    <div id="pay-qr-box">
+      <canvas id="pay-qr" class="chg-qr" width="320" height="320" aria-label="PromptPay QR"></canvas>
+      <p class="sub" id="pay-payee" style="text-align:center;margin:8px 0 0"></p>
+    </div>
+    <div id="pay-qr-acts" class="detail-acts">
+      <button class="pill-act till-act" id="pay-check" type="button" style="flex:1">Check slip</button>
+      <button class="primary till-act" id="pay-paid" type="button" style="flex:1">Paid</button>
+    </div>
+    <div id="pay-cash" hidden>
+      <div class="till-tender" id="pay-tender"></div>
+    </div>
+    <div id="pay-change" hidden>
+      <p class="hero-label" style="text-align:center">Change</p>
+      <p class="headline" id="pay-change-amt" style="text-align:center;margin:4px 0 14px"></p>
+      <div class="detail-acts"><button class="primary" id="pay-next" type="button" style="flex:1">Next order</button></div>
+    </div>
   </div>
 </div>
 
@@ -151,5 +199,7 @@
 <script src="vendor/jsQR.js"></script>
 <script src="scan.js"></script>
 <script src="vision.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="till.js"></script>
 </body>
 </html>

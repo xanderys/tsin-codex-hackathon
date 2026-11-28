@@ -72,6 +72,21 @@
     return out;
   }
 
-  var api = { crc16: crc16, tlv: tlv, parse: parse, TEST_VECTOR: "00020101021229370016A000000677010111011300668123456785802TH53037645406100.006304BB8A" };
+  // Builds a PromptPay payload. { mobile | nationalId, amount }. An amount makes it dynamic. Field order follows TEST_VECTOR.
+  function field(tag, value) { return tag + String(value.length).padStart(2, "0") + value; }
+  function build(o) {
+    o = o || {};
+    var acct = field("00", "A000000677010111");
+    if (o.mobile) {
+      var m = String(o.mobile).replace(/\D/g, "").replace(/^0066/, "").replace(/^66/, "").replace(/^0/, "");
+      acct += field("01", "0066" + m);
+    } else if (o.nationalId) acct += field("02", String(o.nationalId).replace(/\D/g, ""));
+    else throw new Error("mobile or nationalId needed");
+    var amt = Number(o.amount), dyn = amt > 0;
+    var s = field("00", "01") + field("01", dyn ? "12" : "11") + field("29", acct) + field("58", "TH") + field("53", "764") + (dyn ? field("54", amt.toFixed(2)) : "") + "6304";
+    return s + crc16(s);
+  }
+
+  var api = { crc16: crc16, tlv: tlv, parse: parse, build: build, TEST_VECTOR: "00020101021229370016A000000677010111011300668123456785802TH53037645406100.006304BB8A" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PromptPay = api;
 })(this);
