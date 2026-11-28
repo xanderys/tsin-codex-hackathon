@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Debt check</title>
+<link rel="preload" href="fonts/satoshi-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fin.css">
+</head>
+<body>
+<!-- All figures and names below are fictional sample data. -->
+<main class="screen">
+
+  <!-- HOME: headline, account-style cards, day-grouped list -->
+  <section class="page" id="home" data-page="home">
+    <header class="hero">
+      <p class="hero-label">True yearly cost of your debts</p>
+      <h1 class="headline bad" id="headline">฿0</h1>
+      <div class="pill-row"><span class="pill glass" id="headline-note"></span></div>
+    </header>
+    <div class="cards" id="cards"></div>
+    <div id="upcoming" class="list"></div>
+  </section>
+
+  <!-- DEBTS: every debt as a row, tap for the sheet -->
+  <section class="page" id="debts" data-page="debts" hidden>
+    <h1>Debts</h1>
+    <p class="sub">Effective yearly rate worked out from what you actually repay.</p>
+    <div class="group glass" id="debt-list"></div>
+  </section>
+
+  <!-- VERIFY: PromptPay QR string check -->
+  <section class="page" id="verify" data-page="verify" hidden>
+    <h1>Verify</h1>
+    <p class="sub">Paste the text inside a PromptPay QR code.</p>
+    <textarea class="field-area" id="qr-input" spellcheck="false" autocomplete="off" aria-label="PromptPay QR string"></textarea>
+    <div class="detail-acts" style="margin-top:10px">
+      <button class="primary" id="qr-check" type="button" style="flex:1">Check</button>
+      <button class="pill-act" id="qr-sample" type="button">Use sample</button>
+    </div>
+    <div class="panel glass" id="qr-result" hidden>
+      <div class="panel-head"><h2>Result</h2><span class="verdict" id="qr-verdict"></span></div>
+      <dl class="detail-rows" id="qr-rows"></dl>
+      <p class="bar-note bad" id="qr-errors"></p>
+    </div>
+  </section>
+
+  <!-- PLAN: order to pay -->
+  <section class="page" id="plan" data-page="plan" hidden>
+    <h1>Plan</h1>
+    <p class="sub">Pay the most expensive debt first. Pay the minimum on the rest.</p>
+    <div class="group glass" id="plan-list"></div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Saving</h2></div>
+      <div class="burn-row">
+        <div class="burn-big pos" id="plan-save">฿0<small>a year, if the first debt is cleared</small></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs glass" aria-label="Sections">
+  <a href="#home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#debts" data-tab="debts"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="2.5"/><path d="M3.5 10.5h17"/></svg><span>Debts</span></a>
+  <a href="#verify" data-tab="verify"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verify</span></a>
+  <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg><span>Plan</span></a>
+</nav>
+
+<!-- Detail sheet: opened from any row, filled by openSheet() in app.js -->
+<div class="sheet detail" id="sheet" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true">
+    <div class="grabber"></div>
+    <div class="detail-top"><span class="mark" id="sheet-mark"></span><button class="icon-btn" id="sheet-close" type="button" aria-label="Close" style="display:inline-flex"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="detail-head"><p class="detail-amt" id="sheet-amt"></p><p class="detail-name" id="sheet-name"></p><p class="detail-when" id="sheet-when"></p></div>
+    <div class="detail-card"><dl class="detail-rows" id="sheet-rows"></dl></div>
+  </div>
+</div>
+
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
