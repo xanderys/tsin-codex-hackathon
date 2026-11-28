@@ -258,6 +258,46 @@ def confirm(d):
                      receiverBank=_bank(rcv.get("bank")), ref=raw.get("transRef"))
 
 
+MENU = ("This is a photo of a food stall's menu board or printed menu, in Thai, English or both. Return only a JSON object: "
+        "{\"items\": [{\"name\", \"nameEn\", \"price\", \"category\"}], \"currency\", \"unreadable\": [names]}. "
+        "Read every dish with its price. Keep name exactly as printed; when the name is in Thai also give a short English "
+        "name in nameEn, otherwise nameEn is null. price is a number in baht. Where an item has sizes or options, make one "
+        "item per priced option, for example \"Iced tea, large\". Skip headings, phone numbers and promotions. category is "
+        "one of Mains, Drinks, Sweets, Sides, Other. Never invent a price: list any item without a readable price by name "
+        "under unreadable.")
+MENU_CATS = ("Mains", "Drinks", "Sweets", "Sides", "Other")
+
+
+def read_menu(image, media):
+    text = call([{"type": "image", "source": {"type": "base64", "media_type": media, "data": image}},
+                 {"type": "text", "text": MENU}], max_tokens=6000)
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise ValueError("No JSON in model reply")
+    out = json.loads(m.group(0))
+    items = []
+    for x in out.get("items") or []:
+        if not isinstance(x, dict):
+            continue
+        name, price = x.get("name"), x.get("price")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        if isinstance(price, str):
+            try:
+                price = float(price.replace(",", "").replace("\u0e3f", "").strip())
+            except ValueError:
+                price = None
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not price > 0:
+            continue
+        en = x.get("nameEn")
+        items.append({"name": name.strip()[:60], "nameEn": en.strip()[:60] if isinstance(en, str) and en.strip() else None,
+                      "price": round(float(price), 2), "category": x.get("category") if x.get("category") in MENU_CATS else "Other"})
+        if len(items) >= 80:
+            break
+    un = [u.strip()[:60] for u in (out.get("unreadable") or []) if isinstance(u, str) and u.strip()][:40]
+    return {"items": items, "currency": out.get("currency") if isinstance(out.get("currency"), str) else "THB", "unreadable": un}
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=os.path.join(ROOT, "ui"), **k)
@@ -294,6 +334,10 @@ class H(SimpleHTTPRequestHandler):
                 if not valid_ask(d):
                     return self.send_json(400, {"error": "Ask needs question and facts."})
                 return self.send_json(200, ask(d["question"], d["facts"], d.get("history")))
+            if kind == "menu":
+                if not d.get("image"):
+                    return self.send_json(400, {"error": "Menu needs image."})
+                return self.send_json(200, read_menu(d["image"], d.get("mediaType") or "image/jpeg"))
             if (kind not in PROMPTS and kind != "sale") or not d.get("image"):
                 return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):

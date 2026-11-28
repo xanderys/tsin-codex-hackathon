@@ -1,0 +1,152 @@
+/* Till: point of sale. Loads after glass.css. */
+body[data-page="till"] .screen{padding-bottom:calc(var(--tabh) + 118px)}
+.pos-head{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.pos-stall{flex:1;min-width:0;display:flex;flex-direction:column}
+.pos-stall span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-stall strong{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.pos-head .pill-act{min-height:44px;padding:0 14px}
+.pos-n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+
+/* Categories */
+.pos-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+.pos-chips::-webkit-scrollbar{display:none}
+.pos-chip{flex:0 0 auto;min-height:44px;padding:0 18px;border:0;border-radius:999px;font:inherit;font-size:15px;font-weight:700;color:var(--mute);
+  background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 1px 0 var(--lg-spec),inset 0 0 0 1px var(--lg-edge)}
+.pos-chip[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,rgba(64,160,255,.92),rgba(22,122,240,.86))}
+
+/* Tiles */
+.tile.out{opacity:1;background:var(--card)}
+.tile.out .tile-name{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1.5px}
+.tile.out .tile-price{color:var(--bad)}
+.tile-custom{align-items:flex-start;color:var(--mute);background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--hair),inset 0 0 0 1px rgba(255,255,255,.14)!important}
+.tile-custom .tile-name{color:var(--ink)}
+.tile-custom .glyph{width:24px;height:24px}
+
+/* Order bar: always shown on the Till so nothing shifts */
+.till-bar{padding:8px;gap:8px}
+.pos-sum{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:52px;padding:0 10px;border:0;border-radius:20px;background:none;color:var(--ink);font:inherit;text-align:left}
+.pos-sum:active{background:var(--pressed)}
+.pos-sum span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pos-sum strong{font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.till-bar .till-act{min-width:0;padding:0 16px}
+.till-bar .till-act:disabled{opacity:.4}
+
+/* Ticket */
+.tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}
+.tk-head h2{margin:0;font-size:22px}
+.tk-lines{display:flex;flex-direction:column;gap:6px}
+.tk-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 12px;border-radius:var(--rs);background:var(--card);box-shadow:inset 0 0 0 1px var(--hair)}
+.tk-name{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-name small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.tk-amt{font-weight:700;font-size:17px;text-align:right}
+.tk-ctl{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.tk-step{width:48px;height:48px;border:0;border-radius:999px;display:grid;place-items:center;background:var(--pressed);color:var(--ink);padding:0}
+.tk-qty{min-width:36px;text-align:center;font-size:19px;font-weight:700}
+.tk-del{margin-left:auto;width:48px;height:48px;border:0;border-radius:999px;display:grid;place-items:center;background:none;color:var(--mute);padding:0}
+.tk-empty{color:var(--mute);text-align:center;margin:18px 0}
+.tk-sum{margin:4px 0 0}
+.tk-sum div{display:flex;justify-content:space-between;padding:4px 2px;font-size:15px}
+.tk-sum dt{color:var(--mute)}.tk-sum dd{margin:0;font-weight:700}
+.tk-sum .tk-total{font-size:22px}.tk-sum .tk-total dt{color:var(--ink)}
+.tk-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tk-acts button{min-height:52px}
+.is-armed{background:var(--bad)!important;color:#fff!important}
+
+/* Full-screen pay surface, shown to the customer */
+.pos-full{position:fixed;inset:0;z-index:50;background:#060708;display:flex;flex-direction:column;overflow-y:auto;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));opacity:0;transform:translateY(24px);
+  transition:opacity .2s linear,transform .4s var(--spring)}
+.pos-full.in{opacity:1;transform:none}
+.pos-full[hidden]{display:none}
+.pf-view{display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;width:100%;max-width:480px;margin:0 auto;text-align:center}
+.pf-view[hidden]{display:none}
+.pf-stall{margin:4px 0 0;font-size:17px;font-weight:700;color:var(--mute)}
+.pf-total{margin:2px 0 8px;font-size:72px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.pf-qr-box{background:#fff;border-radius:18px;padding:10px;width:min(100%,calc(100dvh - 420px),420px);aspect-ratio:1;min-width:220px}
+.pf-qr{display:block;width:100%;height:100%;image-rendering:pixelated}
+.pf-cap{margin:10px 0 2px;font-size:17px;font-weight:700}
+.pf-meta{margin:0 0 10px;font-size:14px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pf-acts{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pf-acts button{min-height:56px;font-size:16px;padding:0 10px}
+.pf-acts .pf-wide{grid-column:1/-1}
+
+/* Cash and keypads */
+.pf-label{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.pf-given{margin:0;font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1;min-height:50px}
+.pf-change{margin:2px 0 10px;font-size:19px;font-weight:700;min-height:26px}
+.pf-tenders{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.pf-tenders button{min-height:52px;padding:0 4px;font-size:16px}
+.keypad{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.keypad button{height:56px;border:0;border-radius:18px;background:var(--card-hi);box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink);font:inherit;font-size:24px;font-weight:700}
+.keypad button:active{background:var(--pressed);transition-duration:0s}
+.keypad .glyph{width:24px;height:24px}
+
+/* Paid confirmation */
+.pf-done-mark{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;margin:auto 0 18px;background:rgba(50,215,91,.16);color:var(--good)}
+.pf-done-mark .glyph{width:48px;height:48px}
+.pf-done-title{margin:0;font-size:30px}
+.pf-done-amt{margin:6px 0 0;font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.pf-done-sub{margin:8px 0 0;font-size:16px;color:var(--mute)}
+.pf-done-change{margin:14px 0 0;font-size:24px;font-weight:700}
+.pf-done-change:empty{display:none}
+.pf-view[data-view="done"] .pf-acts{margin-top:auto}
+
+/* Receipt: plain paper the customer can photograph */
+.receipt{width:100%;background:#fff;color:#111;border-radius:6px;padding:20px 18px;text-align:left;font-size:15px;line-height:1.4;margin:4px 0 12px}
+.receipt h2{margin:0;text-align:center;font-size:20px;color:#111}
+.receipt .r-sub{text-align:center;color:#555;margin:2px 0 12px;font-size:13.5px}
+.receipt .r-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.receipt .r-row span:first-child{min-width:0;overflow-wrap:anywhere}
+.receipt .r-row span:last-child{white-space:nowrap}
+.receipt hr{border:0;border-top:1px dashed #999;margin:10px 0}
+.receipt .r-total{font-weight:700;font-size:19px}
+.receipt .r-note{color:#555;font-size:13.5px}
+
+/* Open orders strip */
+.pos-open{margin:0 -16px 6px;padding:4px 16px 10px}
+.pos-open .order-card{flex:0 0 176px;min-height:104px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pos-open .order-card .card-name{font-size:13px;color:var(--mute);padding-right:40px}
+.pos-open .order-card .card-amt{font-size:22px;font-weight:700}
+.pos-open .order-card .oc-items{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-open .order-card .step{width:44px;height:44px;top:2px;right:2px}
+
+/* Custom amount and shift sheets */
+.cu-amt{margin:0;text-align:center;font-size:48px;font-weight:700;letter-spacing:-.03em}
+.sh-big{margin:4px 0 0;font-size:44px;font-weight:700;letter-spacing:-.03em}
+.sh-rows{margin:0}
+.sh-rows div{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--hair);font-size:15.5px}
+.sh-rows dt{color:var(--mute)}.sh-rows dd{margin:0;font-weight:700;text-align:right}
+.sh-h{margin:14px 0 4px;font-size:15px;color:var(--mute)}
+.sh-order{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:var(--rs);background:var(--card);color:var(--ink);font:inherit;font-size:15px;margin-bottom:6px;text-align:left}
+.sh-order span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Menu editor */
+.me-row{padding:10px 0;border-bottom:1px solid var(--hair)}
+.me-row .detail-acts{flex-wrap:nowrap;margin:0}
+.me-row .me-sub{margin-top:8px;align-items:center}
+.me-row select{flex:1;min-width:0;min-height:44px;padding:8px 12px}
+.me-out{min-height:44px;flex:0 0 auto}
+.me-out[aria-pressed="true"]{background:rgba(255,74,61,.22);color:var(--bad)}
+
+@media(prefers-reduced-motion:reduce){.pos-full{transform:none;transition:opacity .2s linear}}
+
+body[data-page="till"] .toast{bottom:calc(var(--tabh) + 96px)}
+.tile-name small{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:2px}
+.pos-import{flex-direction:row;align-items:center;gap:10px;min-height:56px;padding:0 16px;margin:0 0 10px;border-radius:var(--rs);background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink);font-size:16px;font-weight:700}
+.mi-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mi-acts .pill-act{min-height:44px;flex:1 1 auto}
+#mi-box{margin-top:14px}
+.mi-state{margin:0 0 8px;font-size:15px;color:var(--ink);font-weight:700}
+.mi-un{font-size:13.5px;color:var(--mute);margin:8px 0}
+.mi-un:empty{display:none}
+.mi-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--hair)}
+.mi-row.off .mi-fields{opacity:.45}
+.mi-tick{flex:0 0 44px;height:50px;display:flex;align-items:center;justify-content:center}
+.mi-tick input{width:24px;height:24px;min-height:0;padding:0;accent-color:var(--accent)}
+.mi-fields{flex:1;min-width:0}
+.mi-fields .detail-acts{flex-wrap:nowrap;margin:0}
+.mi-fields .me-sub{margin-top:8px;align-items:center;flex-wrap:wrap}
+.mi-fields select{flex:0 1 140px;min-height:44px;padding:8px 12px}
+.mi-en{font-size:13.5px;color:var(--mute)}
+#mi-retry{margin:0 0 8px}
