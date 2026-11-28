@@ -40,7 +40,7 @@
   }
 
   function amount() { var v = parseFloat(String($("expect").value).replace(/,/g, "")); return v > 0 ? v : null; }
-  function note(t) { $("scan-note").textContent = t || ""; }
+  function note(t) { $("scan-note").innerHTML = t ? (window.Glyph ? Glyph.svg("qr", 20) : "") + "<span>" + esc(t) + "</span>" : ""; }
 
   // When the slip was paid and who sent it, kept for the consistency checks. The demo bank holds both for its own slips.
   function recent(hm) {
@@ -89,21 +89,93 @@
     return Promise.resolve(s);
   }
 
-  // Styles the shared sheet lacks: contrast on a white slip, a waiting screen, larger verdict text.
+  // Glyphs come from glyphs.js when it is loaded; without it the page shows words only.
+  function G(name, size) { try { return window.Glyph && Glyph.svg ? Glyph.svg(name, size || 20) : ""; } catch (e) { return ""; } }
+  function withGlyph(el, name) { if (el && !el.querySelector(".glyph") && !el.hasAttribute("data-glyph") && G(name)) el.insertAdjacentHTML("afterbegin", G(name)); }
+  var LIGHT = '<svg class="glyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>';
+  var GLASS = "-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);";
+  var DARKG = "background:rgba(28,28,32,.58);color:#fff;" + GLASS + "box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.1);";
+  var LIGHTG = "background:rgba(255,255,255,.62);color:#000;" + GLASS + "box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.12);";
+  var REDG = "background:rgba(0,0,0,.34);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.18);";
+
+  // Styles for this file's own screens: camera controls, errors, verdict, Close day.
   var css = document.createElement("style");
-  css.textContent = ".vf-frame{mix-blend-mode:difference}.vf-badge,.vf-note{background:rgba(0,0,0,.72);color:#fff}.vf-note{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:var(--rs);top:calc(42% + 190px)}" +
-    ".vf-tools .pill-act{background:#1c1c1e;color:#fff;min-height:48px}.live-verdict{overflow:auto;-webkit-overflow-scrolling:touch}.live-verdict.wait{background:#1c1c1e;color:#fff}" +
-    ".live-verdict .lv-title{font-size:48px;letter-spacing:-.02em}.live-verdict .lv-sub{font-size:20px;font-weight:600}.lv-extra{font-size:20px;font-weight:600}" +
-    "body.verdict-on::after{display:none}.live-verdict{justify-content:safe center}.live-verdict .lv-rows div{font-size:18px;font-weight:600;min-height:44px;align-items:baseline}.live-verdict .lv-rows dd{white-space:nowrap;flex:none}.live-verdict .lv-label{opacity:1;font-size:13px}#lv-item{min-height:48px;font-size:17px}";
+  css.textContent =
+    ".vf-frame{mix-blend-mode:difference}.vf-frame i{width:36px;height:36px;border-width:4px}" +
+    ".vf-frame i:nth-child(1){border-top-left-radius:18px}.vf-frame i:nth-child(2){border-top-right-radius:18px}.vf-frame i:nth-child(3){border-bottom-left-radius:18px}.vf-frame i:nth-child(4){border-bottom-right-radius:18px}" +
+    ".vf-badge{" + DARKG + "margin:0;height:32px;display:inline-flex;align-items:center;padding:0 14px;font-size:13px}" +
+    ".vf-note{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);top:calc(42% + 190px);min-height:44px;padding:0 18px;border-radius:999px;display:flex;align-items:center;gap:8px;font-weight:600;" + DARKG + "}" +
+    ".vf-tools .detail-acts{gap:10px}.vf-tools .pill-act,.sg-btn{min-height:48px;height:48px;padding:0 18px;gap:8px;font-weight:700;" + DARKG + "}" +
+    ".sg-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;font:inherit;font-size:15px}" +
+    "#sg-torch{position:absolute;top:calc(8px + env(safe-area-inset-top));right:16px;width:48px;padding:0;z-index:1}#sg-torch[aria-pressed=true]{background:#fff;color:#000}" +
+    "#slip-only{margin-bottom:10px}" +
+    ".sg-err{position:absolute;left:16px;right:16px;top:50%;max-width:400px;margin:0 auto;transform:translateY(-50%);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;font-size:18px;font-weight:600;" + DARKG + "}" +
+    ".sg-err[hidden]{display:none}.sg-err .glyph{width:36px;height:36px}.sg-err .sg-btn{width:100%;background:#fff;color:#000;box-shadow:none}" +
+    ".sg-prog{display:block;position:relative;width:56px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}.sg-prog::after{content:'';position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:#fff;animation:sg-run 1.1s cubic-bezier(.4,0,.2,1) infinite}" +
+    "@keyframes sg-run{from{left:-40%}to{left:100%}}" +
+    ".live-verdict{padding:0;justify-content:flex-start;overflow:hidden}.live-verdict.wait{background:transparent;color:#fff;align-items:center;justify-content:center;pointer-events:none}.live-verdict.wait .lv-body,.live-verdict.wait .lv-bar{display:none}" +
+    ".lv-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(20px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:safe center}" +
+    ".lv-glyph{display:block;height:72px;margin:0 0 8px}.lv-glyph .glyph{width:72px;height:72px;stroke-width:2.2}.lv-glyph:empty{display:none}" +
+    ".lv-glyph.pop{animation:lv-pop .5s both;animation-timing-function:linear(0,.173,.441,.656,.8,.887,.938,.967,.982,.991,.995,.998,1)}" +
+    "@keyframes lv-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes lv-fade{from{opacity:0}to{opacity:1}}" +
+    "@media(prefers-reduced-motion:reduce){.lv-glyph.pop{animation:lv-fade .15s linear both}.sg-prog::after{animation:none;left:0;width:100%}}" +
+    ".live-verdict .lv-amt{font-size:56px;margin:0 0 6px}.live-verdict .lv-title{font-size:44px;letter-spacing:-.02em;margin:0 0 6px}.live-verdict .lv-sub{font-size:20px;font-weight:600;margin:0 0 12px;max-width:420px}.lv-extra{font-size:18px;font-weight:600;margin:0}" +
+    ".lv-card{width:100%;max-width:440px;margin:6px 0 0;border-radius:var(--r);padding:4px 14px 10px;text-align:left;" + LIGHTG + "}.live-verdict.bad .lv-card,.live-verdict.bad .lv-bar{" + REDG + "}" +
+    ".lv-card .lv-rows{padding:0;margin:0;max-width:none}.lv-card .lv-rows div{font-size:17px;font-weight:600;min-height:48px;align-items:center;gap:10px;border-color:rgba(0,0,0,.2)}.live-verdict.bad .lv-card .lv-rows div{border-color:rgba(255,255,255,.3)}" +
+    ".lv-card dt{display:flex;align-items:center;gap:10px;min-width:0}.lv-card dd{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none;font-weight:700}" +
+    ".lv-card .lv-label{font-size:13px;font-weight:700;opacity:1;margin:10px 0 0;letter-spacing:.02em}" +
+    ".lv-bar{flex:none;margin:0 12px 12px;border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;" + LIGHTG + "}" +
+    ".lv-bar #lv-item{min-height:48px;font-size:17px;border:1px solid currentColor;border-radius:var(--rs);background:rgba(255,255,255,.4);color:inherit;padding:0 12px;width:100%;max-width:none;margin:0}.live-verdict.bad .lv-bar #lv-item{background:transparent}" +
+    ".lv-bar .lv-extra{text-align:center}.lv-btns{display:flex;align-items:center;gap:10px}.lv-saved{flex:1;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;min-height:48px}.lv-saved:empty{display:none}" +
+    ".lv-done{min-width:132px;min-height:52px;border:0;border-radius:999px;background:#000;color:#fff;font:inherit;font-size:17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-left:auto}.live-verdict.bad .lv-done{background:#fff;color:#000}" +
+    ".live-verdict:not(.wait) #lv-pill{display:none}body.verdict-on::after{display:none}" +
+    "#l-close{display:inline-flex;align-items:center;justify-content:center;gap:8px}" +
+    "#close-day .panel-head h2{display:flex;align-items:center;gap:10px;font-size:20px}#close-day .detail-rows{padding:0}#close-day .detail-rows div{min-height:48px;gap:12px}#close-day dt{display:flex;align-items:center;gap:10px;color:var(--ink)}#close-day dd{font-weight:700;font-size:17px}" +
+    ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}" +
+    "#close-day .pill-act{height:48px;min-width:48px;padding:0 18px;gap:8px;font-size:15px;flex:1}#close-day .pill-act[data-drop]{color:var(--bad)}";
   document.head.appendChild(css);
-  $("lv-title").after($("lv-demo"));
+
+  // Verdict markup, built here so the shared page stays untouched. The ids are the ones the code below fills in.
+  var LV = $("live-verdict");
+  LV.innerHTML = '<div class="lv-body"><span class="lv-glyph" id="lv-glyph"></span><p class="lv-amt" id="lv-amt"></p><h1 class="lv-title" id="lv-title"></h1>' +
+    '<p class="lv-extra" id="lv-demo" hidden></p><p class="lv-sub" id="lv-sub"></p>' +
+    '<div class="lv-card" id="lv-card"><dl class="detail-rows lv-rows" id="lv-checks"></dl><div id="lv-read"></div></div></div>' +
+    '<div class="lv-bar" id="lv-bar"><select id="lv-item" aria-label="Item" hidden></select><p class="lv-extra" id="lv-order" hidden></p>' +
+    '<div class="lv-btns"><span class="lv-saved" id="lv-saved"></span><button class="lv-done" id="lv-done" type="button">' + G("tick") + 'Done</button></div></div>' +
+    '<div class="vf-note" id="lv-pill" style="position:static;transform:none;top:auto"><span>Checking</span><i class="sg-prog"></i></div>';
+
+  // Camera controls: a glyph on each, a torch when the camera has one, one card for every error.
+  withGlyph($("slip-only-toggle"), "receipt"); withGlyph($("l-close"), "close-day");
+  document.querySelectorAll(".vf-tools label.pill-act[for=sale-photo],.vf-tools label.pill-act[for=scan-photo]").forEach(function (l) { withGlyph(l, "photo"); });
+  var torchBtn = document.createElement("button"), torchOn = false;
+  torchBtn.id = "sg-torch"; torchBtn.className = "sg-btn"; torchBtn.type = "button"; torchBtn.hidden = true; torchBtn.setAttribute("aria-label", "Torch"); torchBtn.setAttribute("aria-pressed", "false");
+  torchBtn.innerHTML = LIGHT; $("cam").appendChild(torchBtn);
+  torchBtn.addEventListener("click", function () {
+    var tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
+    torchOn = !torchOn;
+    tr.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () { torchBtn.setAttribute("aria-pressed", String(torchOn)); }).catch(function () { torchOn = !torchOn; });
+  });
+  var errBox = document.createElement("div");
+  errBox.className = "sg-err"; errBox.hidden = true; errBox.setAttribute("role", "alert"); $("cam").appendChild(errBox);
+  function hideErr() { errBox.hidden = true; }
+  // One glyph, one line, one action: "photo" opens the photo picker, "ok" closes the card.
+  function showErr(glyph, text, action) {
+    note("");
+    errBox.innerHTML = G(glyph, 36) + "<span>" + esc(text) + "</span>" +
+      (action === "ok" ? '<button class="sg-btn" type="button" id="sg-err-ok">' + G("tick") + "Keep scanning</button>" : '<label class="sg-btn" for="sale-photo">' + G("photo") + "Choose a photo</label>");
+    errBox.hidden = false;
+    var ok = $("sg-err-ok"); if (ok) ok.addEventListener("click", hideErr);
+  }
+  window.addEventListener("offline", function () { if (location.hash === "#verify" && errBox.hidden) showErr("link", "Offline. Bank check unavailable.", "ok"); });
+  window.addEventListener("online", function () { if (errBox.querySelector("#sg-err-ok")) hideErr(); });
   var hint = 0, seenAt = 0;
-  function hintOn() { clearTimeout(hint); note("Hold the slip code in the frame"); hint = setTimeout(function () { if (stream && !busy) note(Date.now() - seenAt < 6000 ? "" : "No code found. Choose a photo."); }, 9000); }
+  function hintOn() { clearTimeout(hint); if (errBox.hidden) note("Hold the slip code in the frame"); hint = setTimeout(function () { if (stream && !busy) { if (Date.now() - seenAt < 6000) note(""); else showErr("search", "No code found", "photo"); } }, 9000); }
 
   function start() {
     wanted = true;
     if (stream || document.hidden || location.hash !== "#verify") return;
-    note("");
+    note(""); hideErr();
+    if (navigator.onLine === false) showErr("link", "Offline. Bank check unavailable.", "ok");
     var get = fake ? fakeStream() : (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ?
       navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }) :
       Promise.reject(new Error("none")));
@@ -111,12 +183,13 @@
       if (!wanted || location.hash !== "#verify" || document.hidden) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s; video.srcObject = s; video.play().catch(function () {});
       raf = requestAnimationFrame(tick); hintOn();
-    }).catch(function (e) { note(e && e.name === "NotAllowedError" ? "Camera is blocked. Allow it, or choose a photo." : "No camera. Choose a photo."); });
+      try { var cp = s.getVideoTracks()[0].getCapabilities(); torchBtn.hidden = !(cp && cp.torch); } catch (e) { torchBtn.hidden = true; }
+    }).catch(function (e) { showErr("camera", e && e.name === "NotAllowedError" ? "Camera is blocked" : "No camera found", "photo"); });
   }
   function stop() {
     wanted = false; cancelAnimationFrame(raf); clearTimeout(hint);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    stream = null; video.srcObject = null;
+    stream = null; video.srcObject = null; torchBtn.hidden = true; torchOn = false; torchBtn.setAttribute("aria-pressed", "false");
   }
 
   // Each try: the full frame, then one crop at up to 2x, starting with the centre and rotating on failure.
@@ -160,7 +233,7 @@
 
   function found(text) {
     busy = true; window.decodedAt = performance.now();
-    note(""); if (navigator.vibrate) navigator.vibrate(40);
+    note(""); hideErr(); if (navigator.vibrate) navigator.vibrate(40);
     var full = document.createElement("canvas"); full.width = video.videoWidth; full.height = video.videoHeight;
     full.getContext("2d").drawImage(video, 0, 0);
     full.toBlob(function (bl) { run(text, null, bl, true); }, "image/jpeg", 0.9);
@@ -179,7 +252,7 @@
       busy = true;
       hashFile(f).catch(function () { return null; }).then(function (fp) { run(q && q.data ? q.data : "", fp, f, false, slipOnly); });
     };
-    img.onerror = function () { URL.revokeObjectURL(url); note("Could not read that photo."); };
+    img.onerror = function () { URL.revokeObjectURL(url); showErr("warning", "Could not read that photo", "photo"); };
     img.src = url;
   }
   $("sale-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) fromPhoto(f, false); });
@@ -254,7 +327,9 @@
     $("lv-amt").textContent = v.amount != null ? baht(v.amount) : "";
     $("lv-title").textContent = v.title; $("lv-sub").textContent = v.sub || "";
     var mark = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : x.text || "Unknown"; };
-    var list = function (a) { return a.map(function (x) { return "<div><dt>" + esc(x.label) + "</dt><dd>" + esc(mark(x)) + "</dd></div>"; }).join(""); };
+    var rowGlyph = function (l) { return /^Slip code/.test(l) ? "shield" : /used before|Same image/i.test(l) ? "check" : /^Bank/.test(l) ? "bank" : /^Paid to|^Receiver/.test(l) ? "person" : /^Paid at|^Slip is from|^Old slip|^Time/.test(l) ? "clock" : /^Slip ฿|^Slip /.test(l) ? "receipt" : "info"; };
+    var stateGlyph = function (x) { return x.state === "pass" ? "check" : x.state === "fail" ? "stop" : x.state === "warn" ? "warning" : "info"; };
+    var list = function (a) { return a.map(function (x) { return '<div><dt>' + G(rowGlyph(x.label)) + "<span>" + esc(x.label) + "</span></dt><dd>" + G(stateGlyph(x)) + esc(mark(x)) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
     var readRows = v.rows.filter(function (x) { return x.fromSlip; });
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
@@ -272,7 +347,13 @@
     document.body.classList.add("verdict-on");
     if (el.hidden) { el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); window.verdictAt = performance.now(); }
     window.lastVerdict = { kind: v.kind, title: v.title, sub: v.sub, final: v.final };
+    var gl = $("lv-glyph"), gname = v.kind === "good" ? "tick" : v.kind === "warn" ? "pause" : v.kind === "bad" ? "stop" : "";
+    if (el._k !== v.kind && gname) { gl.innerHTML = G(gname, 72); gl.classList.remove("pop"); void gl.offsetWidth; gl.classList.add("pop"); }
+    if (!gname) gl.innerHTML = "";
+    el._k = v.kind;
     if (v.final && !s.saved) save(s, v);
+    var sv = $("lv-saved");
+    sv.innerHTML = v.final && s.saved ? G(v.amount == null ? "warning" : "check") + (v.amount == null ? "Not saved" : v.kind === "bad" ? "Kept as rejected" : "Saved") : "";
     if (v.final && !closeTimer) closeTimer = setTimeout(dismiss, 4000);
     return v;
   }
@@ -281,9 +362,10 @@
     var el = $("live-verdict"); el.classList.remove("in");
     if (shown) { done[shown.text] = inView[shown.text] = Date.now(); }
     shown = null;
-    setTimeout(function () { el.hidden = true; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); }, 150);
+    setTimeout(function () { el.hidden = true; el._k = null; document.body.classList.remove("verdict-on"); busy = false; if (stream) hintOn(); }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
+  $("lv-item").addEventListener("click", function (e) { e.stopPropagation(); clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 4000); });
   $("lv-item").addEventListener("change", function () {
     if (!shown) return;
     clearTimeout(closeTimer); closeTimer = setTimeout(dismiss, 4000);
@@ -395,19 +477,20 @@
       return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
     });
     var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["Sales", String(sales.length)], ["Checked by demo bank", baht(inc)], ["Income not confirmed", baht(unc)], ["Costs", baht(out)], ["Net", baht(inc - out)]];
-    if (top.length) { rows.push(["Top items", ""]); top.forEach(function (n) { rows.push([esc(n), "x" + tally[n]]); }); } else rows.push(["Top items", "None"]);
-    box.innerHTML = '<div class="panel-head"><h2>Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>" +
-      '<div class="panel-head" style="margin-top:16px"><h2>Exceptions</h2><span>' + ex.length + "</span></div>" +
+    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by demo bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
+    if (top.length) { rows.push(["dish", "Top items", ""]); top.forEach(function (n) { rows.push(["dish", esc(n), "x" + tally[n]]); }); } else rows.push(["dish", "Top items", "None"]);
+    box.innerHTML = '<div class="panel-head"><h2>' + G("close-day", 24) + 'Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + G(r[0]) + "<span>" + r[1] + "</span></dt><dd>" + r[2] + "</dd></div>"; }).join("") + "</dl>" +
+      '<div class="panel-head" style="margin-top:16px"><h2>' + G("warning", 24) + 'Exceptions</h2><span>' + ex.length + "</span></div>" +
       (ex.length ? '<div class="group glass">' + ex.map(function (e) {
         var m = meta(e);
-        return '<div class="item"><div class="row"><div class="m">' + baht(e.amount) + " " + esc(m.itemName || "") + "<small>" + hhmm(e.time) + '<span class="tag over">' + why(e) + '</span></small></div>' +
-          '<div class="a"><button class="pill-act" data-keep="' + e.id + '" type="button">Keep</button> <button class="pill-act" data-drop="' + e.id + '" type="button">Remove</button></div></div></div>';
-      }).join("") + "</div>" : '<p class="empty">None</p>');
+        return '<div class="cd-ex"><div class="cd-ex-top">' + G("receipt", 24) + "<div>" + baht(e.amount) + " " + esc(m.itemName || "") + "<small>" + hhmm(e.time) + '<span class="tag over">' + why(e) + '</span></small></div></div>' +
+          '<div class="detail-acts"><button class="pill-act" data-keep="' + e.id + '" type="button">' + G("check") + 'Keep</button><button class="pill-act" data-drop="' + e.id + '" type="button">' + G("trash") + 'Remove</button></div></div>';
+      }).join("") + "</div>" : '<p class="empty">' + G("check", 24) + ' None</p>');
   }
   $("l-close").addEventListener("click", function () { var b = $("close-day"); b.hidden = !b.hidden; if (!b.hidden) { renderClose(); b.scrollIntoView({ block: "start" }); } });
   $("close-day").addEventListener("click", function (e) {
-    var k = e.target.getAttribute("data-keep"), d = e.target.getAttribute("data-drop");
+    var bt = e.target.closest("[data-keep],[data-drop]"); if (!bt) return;
+    var k = bt.getAttribute("data-keep"), d = bt.getAttribute("data-drop");
     if (k) Sales.put(k, { reviewed: true }); else if (d) Sales.put(d, { removed: true }); else return;
     renderLedger();
   });
