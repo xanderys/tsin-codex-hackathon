@@ -778,3 +778,4 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 .verdict{display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:700;background:var(--pressed)}
 .verdict.pass{color:var(--good)}.verdict.fail{color:var(--bad)}
 .page[hidden]{display:none}
+.chg-qr{display:block;width:100%;max-width:320px;margin:0 auto;border-radius:var(--rs);background:#fff;image-rendering:pixelated}

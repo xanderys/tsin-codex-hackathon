@@ -20,6 +20,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 11 | The scanner is a live camera: the slip is read the moment it comes into view, with no photo step. Green and amber save the sale by themselves. | The owner's call: a vendor has no free hand and no time. |
 | 12 | The loan note headline shows the plain yearly rate (payment rate times periods in a year), with the compounded rate beside it. | The 15% legal cap is a plain yearly rate; like is compared with like. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
+| 14 | The vendor shows an exact-amount PromptPay QR generated in the app, so payee and amount are fixed before the slip is checked. A gateway "paid" callback (Omise, Stripe) needs a Thai-registered merchant and is not built. | A stall cannot register as a merchant; the slip check stays the proof of payment. |
 
 ## Submission (from the Drive event guide)
 
