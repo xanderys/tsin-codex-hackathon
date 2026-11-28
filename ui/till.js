@@ -1,7 +1,7 @@
 // Till: point of sale. Tiles build an order, the pay screen takes it by PromptPay QR or cash. Orders sit in localStorage (decision 16).
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var OK = "orders", NUM = "vendor.promptpay", NAME = "vendor.name.v1", DEFAULT_NUM = "0812345678", JUST = "till.justPaid";
+  var OK = "orders", NUM = "vendor.promptpay", NAME = "vendor.name.v1", DEFAULT_NUM = "0952492302", JUST = "till.justPaid";
   if (localStorage.getItem("vendor.name.v1") === null) localStorage.setItem("vendor.name.v1", "Malee Demo");
   var baht = function (n) { n = Math.round(Number(n) * 100) / 100; return "฿" + n.toLocaleString("en-GB", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -54,7 +54,7 @@
   }
   function itemsLine(items) { return items.map(function (i) { return (i.qty > 1 ? i.qty + " " : "") + i.name; }).join(", "); }
   function age(t) { var m = Math.floor((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
-  function payee() { return { num: localStorage.getItem(NUM) || DEFAULT_NUM, name: localStorage.getItem(NAME) || "" }; }
+  function payee() { if (localStorage.getItem(NUM) === "0812345678") localStorage.setItem(NUM, DEFAULT_NUM); return { num: localStorage.getItem(NUM) || DEFAULT_NUM, name: localStorage.getItem(NAME) || "" }; }
   function stall() { return payee().name || "My stall"; }
 
   // The order being built: lines keyed by dish name, or a custom key for an unlisted amount.

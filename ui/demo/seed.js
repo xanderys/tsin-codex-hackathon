@@ -145,7 +145,7 @@
     ls.setItem('orders', JSON.stringify(rows.orders));
     ls.setItem('debts.notes', JSON.stringify(rows.debts));
     ls.setItem('vendor.name.v1', 'Malee Demo');
-    ls.setItem('vendor.promptpay', '0812345678');
+    ls.setItem('vendor.promptpay', '0952492302');
     ls.removeItem('demo.empty');
     return rows.length;
   }
