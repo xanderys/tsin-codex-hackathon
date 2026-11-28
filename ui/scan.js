@@ -69,13 +69,33 @@
     img.src = url;
   });
 
+  // When the slip was paid and who sent it, kept for the consistency checks. The demo bank holds both for its own slips.
+  function recent(hm) {
+    var d = new Date(), p = hm.split(":"); d.setHours(+p[0], +p[1], 0, 0);
+    if (d > Date.now()) d = new Date(d.getTime() - 864e5);
+    return d.toISOString();
+  }
+  function slipTime(date, time) {
+    if (!/^\d{1,2}:\d{2}$/.test(time || "")) return null;
+    if (!date) return recent(time);
+    var d = new Date(date + "T" + (time.length < 5 ? "0" : "") + time + ":00");
+    return !isNaN(d) && d <= Date.now() && Date.now() - d < 3 * 864e5 ? d.toISOString() : null;
+  }
+  function demoFacts(r) {
+    if (!confirmSlip.demo) return Promise.resolve({});
+    return fetch("demo-bank.json", { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (list) {
+      return list.filter(function (x) { return x.bank === r.bank && x.ref === r.ref; })[0] || {};
+    }).catch(function () { return {}; });
+  }
+
   // Decide and record
   function handle(text, fp, file, sale) {
     busy = true;
-    var amt = sale ? sale.amount : amount(), r = Slip.parse(text), rec = function (status) {
+    var amt = sale ? sale.amount : amount(), r = Slip.parse(text), meta = {}, rec = function (status) {
       if (fp && r.ref && status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
-      return Ledger.add({ type: "income", amount: amt, bank: r.bank || null, ref: r.ref || null, status: status }).then(function (entry) {
-        if (sale) Sales.put(entry.id, { itemName: sale.itemName, qty: sale.qty, mismatch: sale.mismatch, paidAt: sale.paidAt, stale: sale.stale, receiver: sale.receiver });
+      return Ledger.add({ type: "income", amount: amt, bank: r.bank || null, ref: r.ref || null, status: status, time: meta.time }).then(function (entry) {
+        if (sale) Sales.put(entry.id, { itemName: sale.itemName, qty: sale.qty, mismatch: sale.mismatch, paidAt: sale.paidAt, stale: sale.stale, receiver: sale.receiver, senderName: sale.sender, menuPrice: sale.menuPrice });
+        else if (meta.sender) Sales.put(entry.id, { senderName: meta.sender });
         renderLedger();
       });
     };
@@ -87,7 +107,7 @@
     if (fp && seen && seen !== fp) return bad("Same payment reference, different image. This slip has been edited.");
     if (used) return bad("Already used at " + hhmm(used.time));
     confirmSlip({ bank: r.bank, ref: r.ref, amount: amt }).then(function (b) {
-      if (b.confirmed) return { status: "confirmed", kind: "good", title: "Bank confirmed", sub: baht(amt), bank: b.amount };
+      if (b.confirmed) return demoFacts(r).then(function (f) { return { status: "confirmed", kind: "good", title: "Bank confirmed", sub: baht(amt), bank: b.amount, sender: f.sender, time: f.time ? recent(f.time) : null }; });
       if (b.reason === "amount") return { status: "rejected", kind: "bad", title: "Do not hand over goods", sub: "Bank shows " + baht(b.amount) + ", expected " + baht(amt), bank: b.amount };
       return { status: "unconfirmed", kind: "warn", title: "Slip reads correctly. Not confirmed by the bank", sub: baht(amt) };
     }).catch(function () {
@@ -99,6 +119,8 @@
         var p = v.read && v.read.amount != null ? Number(v.read.amount) : null, x = v.read || {};
         var parts = [p != null ? baht(p) : null, x.date, x.senderName, x.bankName].filter(Boolean);
         o.extra = parts.join(" / ");
+        if (x.senderName) o.sender = x.senderName;
+        o.time = slipTime(x.date, x.time) || o.time;
         if (p != null && o.kind !== "bad") {
           var bk = o.bank != null ? o.bank : null;
           if (bk != null && Math.abs(p - bk) > 0.004) { o.status = "rejected"; o.kind = "bad"; o.title = "Do not hand over goods"; o.sub = "Slip says " + baht(p) + ". Bank says " + baht(bk) + "."; }
@@ -111,6 +133,7 @@
         o.extra = [sale.itemName ? sale.itemName + (sale.qty > 1 ? " x" + sale.qty : "") : "No item named", sale.stale ? "Slip is from " + sale.paidAt : "Paid at " + sale.paidAt, sale.receiver].filter(Boolean).join(" / ");
         if (sale.mismatch && o.kind !== "bad") { o.kind = "warn"; o.title = "Price does not match the menu"; o.sub = sale.why; }
       }
+      meta.time = o.time || undefined; meta.sender = o.sender || null;
       return rec(o.status).then(function () { result(o.kind, o.title, o.sub, o.extra); });
     });
   }
@@ -131,7 +154,7 @@
     var d = s.time ? new Date((s.date || new Date().toLocaleDateString("sv-SE")) + "T" + s.time + ":00") : null;
     var okd = d && !isNaN(d), stale = !okd || Math.abs(Date.now() - d) > 10 * 60000;
     var paidAt = okd ? s.time : "unknown";
-    return { amount: amtv, slip: s, itemName: name || null, qty: qty, mismatch: mismatch, why: why, paidAt: paidAt, stale: stale, receiver: s.receiverName || null };
+    return { amount: amtv, slip: s, itemName: name || null, qty: qty, mismatch: mismatch, why: why, paidAt: paidAt, stale: stale, receiver: s.receiverName || null, sender: s.senderName || null, menuPrice: price };
   }
   function drawReview() {
     var c = check(pending), tag = function (cls, t) { return '<span class="tag ' + cls + '">' + esc(t) + "</span>"; };

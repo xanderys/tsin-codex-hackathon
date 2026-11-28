@@ -17,6 +17,8 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 7 | Sovereign AI is one line in the pitch: the record is the merchant's, portable under Your Data. Not a theme. | Unprovable in this demo. |
 | 8 | Seller fraud: rules measured against the stall's own history flag income unlike its trade; the model only words the reason. Flagged income is still counted, with a warning. Shown only if a judge asks. Never called fraud detection, AML or KYC. | The app sees money arriving, never leaving, so it cannot see a friend being repaid. |
 | 9 | Payer is the lender, per checked statement. Pilot to name: GSB. Fallback: CLICX. | GSB already wrote the rule: three months of sales at 10,000 baht or more. |
+| 11 | The scanner is a live camera: the slip is read the moment it comes into view, with no photo step. Green and amber save the sale by themselves. | The owner's call: a vendor has no free hand and no time. |
+| 12 | The loan note headline shows the plain yearly rate (payment rate times periods in a year), with the compounded rate beside it. | The 15% legal cap is a plain yearly rate; like is compared with like. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
@@ -28,10 +30,12 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Income statement, printable, with sample 90 days.
 - Passbook by QR: a lender opens the record on their own phone and the browser checks the signature and chain.
 
+- Loan note reader in Debts: photo of an informal loan note to the yearly rate against the 15% legal cap.
+- Seller-fraud flags on the statement (decision 8): ticket size, off-hours, payer concentration, step-up, no stock. Silent until 30 sales exist.
+
 ## Building
 
-- Seller-fraud flags on the statement (decision 8).
-- Loan note reader in Debts: photo of an informal loan note to the true yearly rate against the 15% legal cap.
+- Live camera scanning (decision 11).
 
 ## Not built
 

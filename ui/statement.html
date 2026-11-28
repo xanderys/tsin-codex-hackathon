@@ -36,6 +36,13 @@
       <h1 class="headline" id="conf"></h1>
       <div class="pill-row"><span class="pill glass" id="period"></span></div>
     </header>
+    <div class="panel glass" id="flagbox" hidden>
+      <div class="panel-head"><h2 id="flaghead"></h2><span id="flagn"></span></div>
+      <div class="group glass" id="flaglist"></div>
+      <div id="flagnotes"></div>
+      <p class="bar-note" id="flagwhy" hidden></p>
+      <p class="bar-note">These are consistency checks against this stall's own record. They are not fraud detection, and the app cannot see money leaving the account.</p>
+    </div>
     <dl class="stats">
       <div><dt>Costs</dt><dd id="costs"></dd></div>
       <div><dt>Net</dt><dd id="net"></dd></div>
@@ -66,12 +73,37 @@
 <script src="vendor/qrcode.js"></script>
 <script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
+<script src="menu.js"></script>
+<script src="flags.js"></script>
 <script src="statement.js"></script>
 <script src="passbook.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
   var baht=function(n){return '฿'+Math.round(n).toLocaleString('en-GB')};
+  var hm=function(iso){return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+  var dm=function(iso){return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  var asked=0;
+  function flagPanel(rows){
+    var f=Flags.run(rows,Sales.all(),null,{menu:Menu.get().map(function(m){return m.price})}), box=$('flagbox'), tok=++asked;
+    box.hidden=!(f.flags.length||f.notes.length);
+    if(box.hidden) return;
+    var by={}; rows.forEach(function(e){by[e.id]=e});
+    var ids=[], seen={}; f.flags.forEach(function(x){if(!seen[x.id]){seen[x.id]=1;ids.push(x.id)}});
+    ids.sort(function(a,b){return by[b].amount-by[a].amount});
+    $('flaghead').textContent=f.summary.count?baht(f.summary.flagged)+' of this income ('+Math.round(f.summary.share*100)+'%) is unlike this stall\'s usual trade':'Unlike this stall\'s usual trade';
+    $('flagn').textContent=f.summary.count?f.summary.count+(f.summary.count>1?' entries':' entry'):'';
+    $('flaglist').hidden=!ids.length;
+    $('flaglist').innerHTML=ids.slice(0,8).map(function(id){var e=by[id];
+      return '<div class="item"><div class="row"><div class="m">'+dm(e.time)+' '+hm(e.time)+'<small>'+f.flags.filter(function(x){return x.id===id}).map(function(x){return '<span class="tag over">'+esc(x.rule)+'</span> '+esc(x.detail)}).join('<br>')+'</small></div><div class="a">'+baht(e.amount)+'</div></div></div>';
+    }).join('')+(ids.length>8?'<div class="item"><div class="row"><div class="m">'+(ids.length-8)+' more</div></div></div>':'');
+    $('flagnotes').innerHTML=f.notes.map(function(x){return '<p class="bar-note"><span class="tag over">'+esc(x.rule)+'</span> '+esc(x.detail)+'</p>'}).join('');
+    $('flagwhy').hidden=true;
+    var dup={}, list=f.flags.concat(f.notes).filter(function(x){var k=x.rule+x.detail;return dup[k]?false:(dup[k]=1)}).slice(0,8).map(function(x){return{rule:x.rule,detail:x.detail}});
+    fetch('/api/read',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'explain',flags:list})})
+      .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.text&&tok===asked){$('flagwhy').textContent=j.text;$('flagwhy').hidden=false}}).catch(function(){});
+  }
   function render(){
     var rows=Statement.readAll(), c=rows.length&&Statement.compute(rows);
     $('empty').hidden=!!c; $('body').hidden=!c;
@@ -86,6 +118,7 @@
     $('avg').textContent=baht(c.avg);
     $('best').textContent=baht(c.best.v); $('best').title=c.best.d;
     $('worst').textContent=baht(c.worst.v); $('worst').title=c.worst.d;
+    flagPanel(rows);
     $('steady').textContent=Math.round(c.steadiness*100)+'%';
     $('unconf').textContent=baht(c.unconfirmed);
     var max=Math.max.apply(null,c.series.map(function(s){return s.v}))||1, n=c.series.length, w=1000, h=90, bw=w/n, out='';
