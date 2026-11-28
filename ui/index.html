@@ -36,26 +36,9 @@
 <!-- All figures and names below are fictional sample data. -->
 <main class="screen">
 
-  <!-- TILL: point of sale. Tiles build an order; the pay screen takes it. -->
-  <section class="page" id="till" data-page="till">
-    <div class="pos-head">
-      <div class="pos-stall"><span id="pos-stall"></span><strong id="pos-no"></strong></div>
-      <button class="pill-act" id="pos-shift-btn" type="button" data-glyph="chart">Shift</button>
-    </div>
-    <div class="cards pos-open" id="open-orders" hidden></div>
-    <div class="pos-chips" id="pos-cats" role="tablist" aria-label="Categories"></div>
-    <div class="till-grid" id="tiles"></div>
-  </section>
-  <div class="till-bar glass" id="till-bar" hidden>
-    <button class="pos-sum" id="pos-sum" type="button" aria-label="Show order"><span id="till-count"></span><strong id="till-total">฿0</strong></button>
-    <button class="pill-act till-act" id="till-cash" type="button" data-glyph="cash">Cash</button>
-    <a class="pill-act till-act" id="till-kiosk" href="kiosk.html" data-glyph="kiosk" aria-label="Hand to customer" title="Hand to customer"></a>
-    <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">QR</button>
-  </div>
-
   <!-- DEBTS: every debt as a row, tap for the sheet -->
   <section class="page" id="debts" data-page="debts" hidden>
-    <p style="margin:6px 0 0"><a class="pill-act" href="#more" data-glyph="back">More</a></p>
+    <p style="margin:6px 0 0"><a class="pill-act" href="#settings" data-glyph="back">Settings</a></p>
     <h1 data-glyph="debts" data-glyph-size="28">Debts</h1>
     <div id="upcoming" class="list"></div>
     <p class="empty" id="debt-empty">No debts yet</p>
@@ -88,8 +71,8 @@
     </div>
   </section>
 
-  <!-- VERIFY: live viewfinder; a slip in view is checked by itself -->
-  <section class="page" id="verify" data-page="verify" hidden>
+  <!-- PAYMENTS: the camera is the ground; the pane builds the order, shows the QR, then the result -->
+  <section class="page" id="payments" data-page="payments">
     <div class="vf" id="cam">
       <video id="video" playsinline muted autoplay></video>
       <div class="vf-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -121,10 +104,47 @@
         <p class="lv-extra" id="lv-demo" hidden></p>
       </div>
     </div>
+    <input id="pay-photo" type="file" accept="image/*" hidden>
+    <input id="dish-photo" type="file" accept="image/*" hidden>
+    <div class="pane" id="pane" data-view="menu">
+      <div class="pane-top" id="pane-top">
+        <span class="grabber" aria-hidden="true"></span>
+        <div class="pane-head">
+          <div class="pos-stall"><span id="pos-stall"></span><strong id="pos-no"></strong></div>
+          <button class="pane-chip" id="po-chip" type="button" data-glyph="clock" hidden></button>
+          <button class="icon-btn" id="pos-shift-btn" type="button" aria-label="Shift today" title="Shift today" data-glyph="chart"></button>
+          <a class="icon-btn" id="till-kiosk" href="kiosk.html" aria-label="Hand to customer" title="Hand to customer" data-glyph="kiosk"></a>
+        </div>
+      </div>
+      <div class="pane-view" data-view="menu">
+        <div class="pane-scroll">
+          <div class="pos-chips" id="pos-cats" role="tablist" aria-label="Categories"></div>
+          <div class="till-grid" id="tiles"></div>
+        </div>
+        <div class="pane-bar" id="till-bar">
+          <button class="pos-sum" id="pos-sum" type="button" aria-label="Show order"><span id="till-count"></span><strong id="till-total">฿0</strong></button>
+          <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">Show QR</button>
+        </div>
+      </div>
+      <div class="pane-view" data-view="qr" hidden>
+        <div class="pf-qr-box"><canvas id="pay-qr" class="pf-qr" aria-label="PromptPay QR"></canvas></div>
+        <p class="pf-total" id="pf-total"></p>
+        <p class="pf-meta" id="pf-meta"></p>
+        <button class="pill-act" id="pf-back" type="button" data-glyph="back">Change order</button>
+      </div>
+      <div class="pane-view" data-view="done" hidden>
+        <div class="rs-card" id="rs-card"><span class="rs-glyph" id="rs-glyph"></span><div><h2 id="rs-title"></h2><p id="rs-bank"></p></div></div>
+        <div class="rs-acts">
+          <button class="pill-act" id="rs-photo" type="button" data-glyph="camera">Photo of what was sold</button>
+          <button class="pill-act" id="rs-open" type="button" data-glyph="ledger">Open transaction</button>
+          <button class="primary" id="rs-next" type="button" data-glyph="add">Next payment</button>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- LEDGER: standing record of every checked payment -->
-  <section class="page" id="ledger" data-page="ledger" hidden>
+  <!-- TRANSACTIONS: standing record of every checked payment -->
+  <section class="page" id="transactions" data-page="transactions" hidden>
     <header class="hero">
       <p class="hero-label" data-glyph="ledger" data-glyph-size="18">Net today</p>
       <h1 class="headline" id="l-net">฿0</h1>
@@ -150,9 +170,9 @@
     </div>
     <div id="l-list" class="list"></div>
   </section>
-  <!-- MORE: settings, records and tools -->
-  <section class="page" id="more" data-page="more" hidden>
-    <h1 data-glyph="more" data-glyph-size="28">More</h1>
+  <!-- SETTINGS: records, menu, payment details -->
+  <section class="page" id="settings" data-page="settings" hidden>
+    <h1 data-glyph="more" data-glyph-size="28">Settings</h1>
     <div class="group glass">
       <a class="row" href="record.html"><div class="m" data-glyph="record" data-glyph-size="22">Income record</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="kiosk.html"><div class="m" data-glyph="kiosk" data-glyph-size="22">Customer screen</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
@@ -189,10 +209,9 @@
 </main>
 
 <nav class="tabs glass" aria-label="Sections">
-  <a href="#till" data-tab="till" aria-current="page" data-glyph="till" data-glyph-size="24"><span>Till</span></a>
-  <a href="#verify" data-tab="verify" data-glyph="verify" data-glyph-size="24"><span>Verify</span></a>
-  <a href="#ledger" data-tab="ledger" data-glyph="ledger" data-glyph-size="24"><span>Ledger</span></a>
-  <a href="#more" data-tab="more" data-glyph="more" data-glyph-size="24"><span>More</span></a>
+  <a href="#payments" data-tab="payments" aria-current="page" data-glyph="qr" data-glyph-size="24"><span>Payments</span></a>
+  <a href="#transactions" data-tab="transactions" data-glyph="ledger" data-glyph-size="24"><span>Transactions</span></a>
+  <a href="#settings" data-tab="settings" data-glyph="more" data-glyph-size="24"><span>Settings</span></a>
 </nav>
 
 <!-- Detail sheet: opened from any row, filled by openSheet() in app.js -->
@@ -215,8 +234,7 @@
     <dl class="tk-sum"><div><dt>Subtotal</dt><dd id="tk-sub"></dd></div><div class="tk-total"><dt>Total</dt><dd id="tk-total"></dd></div></dl>
     <div class="tk-acts">
       <button class="pill-act" id="tk-clear" type="button" data-glyph="trash">Clear</button>
-      <button class="pill-act" id="tk-cash" type="button" data-glyph="cash">Cash</button>
-      <button class="primary" id="tk-qr" type="button" data-glyph="qr">QR</button>
+      <button class="primary" id="tk-qr" type="button" data-glyph="qr">Show QR</button>
     </div>
   </div>
 </div>
@@ -225,7 +243,7 @@
 <div class="sheet detail" id="pos-custom" hidden>
   <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="cu-title">
     <div class="grabber"></div>
-    <div class="tk-head"><h2 id="cu-title">Custom amount</h2><button class="icon-btn" id="cu-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <div class="tk-head"><h2 id="cu-title" data-glyph="add">Custom amount</h2><button class="icon-btn" id="cu-close" type="button" aria-label="Close" data-glyph="close"></button></div>
     <input id="cu-name" type="text" autocomplete="off" placeholder="Item name (optional)" aria-label="Item name" maxlength="40">
     <p class="cu-amt" id="cu-amt">฿0</p>
     <div class="keypad" id="cu-keys"></div>
@@ -237,55 +255,26 @@
 <div class="sheet detail" id="pos-shift" hidden>
   <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="sh-title">
     <div class="grabber"></div>
-    <div class="tk-head"><h2 id="sh-title">Shift today</h2><button class="icon-btn" id="sh-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <div class="tk-head"><h2 id="sh-title" data-glyph="chart">Shift today</h2><button class="icon-btn" id="sh-close" type="button" aria-label="Close" data-glyph="close"></button></div>
     <div id="sh-body"></div>
   </div>
 </div>
 
-<!-- Pay screen: the customer sees this -->
-<div class="pos-full" id="pos-pay" hidden role="dialog" aria-modal="true" aria-labelledby="pf-total">
-  <div class="pf-view" data-view="qr">
-    <p class="pf-stall" id="pf-stall"></p>
-    <p class="pf-total" id="pf-total"></p>
-    <div class="pf-qr-box"><canvas id="pay-qr" class="pf-qr" aria-label="PromptPay QR"></canvas></div>
-    <p class="pf-cap">Scan with any Thai bank app</p>
-    <p class="pf-meta" id="pf-meta"></p>
-    <div class="pf-acts">
-      <button class="primary pf-wide" id="pf-check" type="button" data-glyph="verify">Check slip</button>
-      <button class="pill-act" id="pf-cash" type="button" data-glyph="cash">Cash</button>
-      <button class="pill-act" id="pf-paid" type="button" data-glyph="paid">Paid without check</button>
-      <button class="pill-act pf-wide" id="pf-back" type="button" data-glyph="back">Back to order</button>
-    </div>
+<!-- Open orders -->
+<div class="sheet detail" id="pos-open" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="po-title">
+    <div class="grabber"></div>
+    <div class="tk-head"><h2 id="po-title" data-glyph="clock">Open orders</h2><button class="icon-btn" id="po-close" type="button" aria-label="Close" data-glyph="close"></button></div>
+    <div class="po-list" id="open-orders"></div>
   </div>
-  <div class="pf-view" data-view="cash" hidden>
-    <p class="pf-stall" id="pc-no"></p>
-    <p class="pf-total" id="pc-total" style="font-size:52px"></p>
-    <p class="pf-label">Cash given</p>
-    <p class="pf-given" id="pc-given">฿0</p>
-    <p class="pf-change" id="pc-change"></p>
-    <div class="pf-tenders" id="pc-tenders"></div>
-    <div class="keypad" id="pc-keys"></div>
-    <div class="pf-acts">
-      <button class="pill-act" id="pc-back" type="button" data-glyph="back">Back</button>
-      <button class="primary" id="pc-take" type="button" data-glyph="check" disabled>Take cash</button>
-    </div>
-  </div>
-  <div class="pf-view" data-view="done" hidden>
-    <div class="pf-done-mark" data-glyph="check"></div>
-    <h1 class="pf-done-title" id="pd-title">Paid</h1>
-    <p class="pf-done-amt" id="pd-amt"></p>
-    <p class="pf-done-sub" id="pd-sub"></p>
-    <p class="pf-done-change" id="pd-change"></p>
-    <div class="pf-acts">
-      <button class="pill-act" id="pd-receipt" type="button" data-glyph="receipt">Receipt</button>
-      <button class="primary" id="pd-next" type="button" data-glyph="add">New order</button>
-    </div>
-  </div>
-  <div class="pf-view" data-view="receipt" hidden>
+</div>
+
+<!-- Receipt: plain paper the customer can photograph -->
+<div class="sheet detail" id="pos-receipt" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="rc-title">
+    <div class="grabber"></div>
+    <div class="tk-head"><h2 id="rc-title" data-glyph="receipt">Receipt</h2><button class="icon-btn" id="pr-done" type="button" aria-label="Close" data-glyph="close"></button></div>
     <div class="receipt" id="pr-paper"></div>
-    <div class="pf-acts">
-      <button class="primary pf-wide" id="pr-done" type="button" data-glyph="check">Done</button>
-    </div>
   </div>
 </div>
 

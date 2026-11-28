@@ -1,4 +1,4 @@
-// Tabs, Debts and the cost form. Baht. Debts come only from loan notes the owner confirmed.
+// Tabs (Payments, Transactions, Settings), Debts and the cost form. Baht. Debts come only from loan notes the owner confirmed.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var baht = function (n) { return "฿" + Math.round(n).toLocaleString("en-GB"); };
@@ -84,9 +84,13 @@
   });
 
   // Tabs
+  // Old addresses (record.html Back, the sample slips page, saved links) land on the tab that replaced them.
+  var OLD = { till: "payments", verify: "payments", ledger: "transactions", more: "settings" };
   function show(name) {
-    if (!$(name) || !$(name).classList.contains("page")) name = "till";
-    var tab = name === "debts" ? "more" : name;
+    if (OLD[name]) name = OLD[name];
+    if (!$(name) || !$(name).classList.contains("page")) name = "payments";
+    if (location.hash !== "#" + name) history.replaceState(null, "", location.pathname + location.search + "#" + name);
+    var tab = name === "debts" ? "settings" : name;
     document.querySelectorAll(".page").forEach(function (p) { p.hidden = p.id !== name; });
     document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.dataset.page = name;

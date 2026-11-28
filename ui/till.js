@@ -1,4 +1,4 @@
-// Till: point of sale. Tiles build an order, the pay screen takes it by PromptPay QR or cash. Orders sit in localStorage (decision 16).
+// Payments pane: tiles build an order, the pane shows its PromptPay QR, the camera checks the slip, then three options. Orders sit in localStorage (decision 16).
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var OK = "orders", NUM = "vendor.promptpay", NAME = "vendor.name.v1", DEFAULT_NUM = "0952492302", JUST = "till.justPaid";
@@ -13,8 +13,7 @@
   var G = function (n, z) { return window.Glyph ? Glyph.svg(n, z || 20) : ""; };
   var hhmm = function (t) { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
 
-  // Orders: { id, n, time, items: [{ name, price, qty }], total, status: open|paid|done|cancelled, entryId,
-  //   note?, method?: bank|unchecked|cash, paidAt?, tendered?, change? }
+  // Orders: { id, n, time, items: [{ name, price, qty }], total, status: open|paid|done|cancelled, entryId, note?, method?: bank, paidAt? }
   var Orders = {
     all: function () { return load(OK, []); },
     set: function (l) { save(OK, l); },
@@ -92,7 +91,7 @@
     var cats = Menu.cats(); if (cat !== "All" && cats.indexOf(cat) < 0) cat = "All";
     var pi = $("pos-import"); if (pi) pi.hidden = true;
     $("pos-stall").textContent = stall();
-    $("pos-no").textContent = "Order #" + Orders.nextN();
+    $("pos-no").textContent = "Order #" + (current ? current.order.n : Orders.nextN());
     $("pos-cats").hidden = cats.length < 2;
     $("pos-cats").innerHTML = ["All"].concat(cats).map(function (c) { return '<button class="pos-chip" type="button" role="tab" data-cat="' + esc(c) + '" aria-selected="' + (c === cat) + '">' + esc(c) + "</button>"; }).join("");
     var qty = {}; cart.forEach(function (l) { if (!l.custom) qty[l.key] = l.qty; });
@@ -103,12 +102,13 @@
         (q ? '<span class="tile-n">' + q + '</span><span class="step" data-minus="' + esc(m.name) + '" role="button" aria-label="Remove one ' + esc(m.name) + '" data-glyph="remove"></span>' : "") + "</button>";
     }).join("") + '<button class="tile tile-custom" type="button" data-custom="1">' + G("add", 24) + '<span class="tile-name">Custom amount</span></button>';
     var n = cartCount(), total = sumOf(cart);
-    $("till-bar").hidden = document.body.dataset.page !== "till";
     $("till-total").textContent = baht(total);
     $("till-count").textContent = n ? "#" + Orders.nextN() + ", " + n + (n > 1 ? " items" : " item") + ", subtotal " + baht(total) : "Order #" + Orders.nextN() + ", empty";
-    $("till-qr").disabled = $("till-cash").disabled = !n;
+    $("till-qr").disabled = !n;
     var open = Orders.open().sort(function (a, b) { return Date.parse(a.time) - Date.parse(b.time); });
-    $("open-orders").hidden = !open.length;
+    var chip = $("po-chip"); chip.hidden = !open.length; chip.innerHTML = G("clock", 18) + "<span>" + open.length + " open</span>";
+    chip.setAttribute("aria-label", open.length + (open.length > 1 ? " open orders" : " open order"));
+    if (!open.length) closeSheet($("pos-open"));
     $("open-orders").innerHTML = open.map(function (o) {
       return '<div class="card order-card" data-order="' + o.id + '" role="button" tabindex="0" aria-label="Open order ' + o.n + '"><span class="card-name">#' + o.n + ", " + age(o.time) + '</span><span class="card-amt">' + baht(o.total) + "</span>" +
         '<span class="oc-items">' + esc(itemsLine(o.items)) + (o.note ? ", " + esc(o.note) : "") + "</span>" +
@@ -117,6 +117,8 @@
     }).join("");
     if (!$("pos-ticket").hidden) drawTicket();
   }
+  $("po-chip").addEventListener("click", function () { draw(); openSheet($("pos-open")); });
+  $("po-close").addEventListener("click", function () { closeSheet($("pos-open")); });
 
   // Tiles: tap adds one, the minus removes one, a long press marks the dish sold out for today.
   var press = null, longFired = false;
@@ -147,7 +149,7 @@
   // Sheets: ticket, custom amount, shift
   function openSheet(el) { if (toast) toast.classList.remove("in"); el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); }
   function closeSheet(el) { if (el.hidden) return; el.classList.remove("in"); setTimeout(function () { if (!el.classList.contains("in")) el.hidden = true; }, 250); }
-  ["pos-ticket", "pos-custom", "pos-shift"].forEach(function (id) { $(id).addEventListener("click", function (e) { if (e.target === $(id)) closeSheet($(id)); }); });
+  ["pos-ticket", "pos-custom", "pos-shift", "pos-open", "pos-receipt"].forEach(function (id) { $(id).addEventListener("click", function (e) { if (e.target === $(id)) closeSheet($(id)); }); });
   $("tk-close").addEventListener("click", function () { closeSheet($("pos-ticket")); });
   $("cu-close").addEventListener("click", function () { closeSheet($("pos-custom")); });
   $("sh-close").addEventListener("click", function () { closeSheet($("pos-shift")); });
@@ -163,8 +165,8 @@
         '<button class="tk-del" type="button" data-del="' + esc(l.key) + '" aria-label="Remove ' + esc(l.name) + '">' + G("trash", 22) + "</button></div></div>";
     }).join("") : '<p class="tk-empty">No items</p>';
     $("tk-sub").textContent = baht(total); $("tk-total").textContent = baht(total);
-    $("tk-clear").disabled = $("tk-cash").disabled = $("tk-qr").disabled = !cart.length && !note;
-    $("tk-qr").disabled = $("tk-cash").disabled = !cart.length;
+    $("tk-clear").disabled = !cart.length && !note;
+    $("tk-qr").disabled = !cart.length;
   }
   $("tk-lines").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -207,15 +209,48 @@
     closeSheet($("pos-custom")); draw();
   });
 
-  // Pay screen
-  var pay = $("pos-pay"), current = null, doneT = null;
-  function view(name) { pay.querySelectorAll(".pf-view").forEach(function (v) { v.hidden = v.dataset.view !== name; }); pay.scrollTop = 0; }
-  function showPay(name) {
-    clearTimeout(doneT); view(name);
-    if (pay.hidden) { pay.hidden = false; requestAnimationFrame(function () { pay.classList.add("in"); }); }
-    closeSheet($("pos-ticket")); if (toast) toast.classList.remove("in");
+  // The pane: three views (menu, qr, done) in one glass sheet over the camera, dragged between a peek and about 70%.
+  var pane = $("pane"), camEl = $("cam"), current = null, last = null, PEEK = 148, paneH = 0, snapTo = "full";
+  var scanner = window.Scanner, core = window.ScanCore || {};
+  var RM = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function fullH() { var h = camEl.clientHeight || window.innerHeight - 80; return Math.max(PEEK + 120, Math.round(h * 0.7)); }
+  function setH(h) {
+    paneH = Math.round(Math.max(PEEK, Math.min(fullH(), h)));
+    pane.style.setProperty("--pane-h", paneH + "px"); camEl.style.setProperty("--pane-h", paneH + "px");
   }
-  function hidePay() { clearTimeout(doneT); pay.classList.remove("in"); setTimeout(function () { if (!pay.classList.contains("in")) pay.hidden = true; }, 220); current = null; draw(); }
+  function snap(k) { snapTo = k || snapTo; pane.dataset.snap = snapTo; setH(snapTo === "peek" ? PEEK : fullH()); }
+  function view(name) {
+    if (pane.dataset.view === name) return;
+    pane.dataset.view = name;
+    pane.querySelectorAll(".pane-view").forEach(function (v) {
+      var on = v.dataset.view === name; v.hidden = !on;
+      if (on) { v.classList.remove("in"); void v.offsetWidth; v.classList.add("in"); }
+    });
+  }
+  // Drag: the grabber and the header move the pane; release settles on the nearer height, carried by the flick.
+  (function () {
+    var y0 = 0, h0 = 0, lastY = 0, lastT = 0, vel = 0, on = false;
+    var top = $("pane-top");
+    top.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button,a")) return;
+      on = true; y0 = lastY = e.clientY; h0 = paneH; lastT = e.timeStamp; vel = 0;
+      pane.classList.add("drag"); top.setPointerCapture(e.pointerId);
+    });
+    top.addEventListener("pointermove", function (e) {
+      if (!on) return;
+      var dt = Math.max(1, e.timeStamp - lastT); vel = (lastY - e.clientY) / dt; lastY = e.clientY; lastT = e.timeStamp;
+      setH(h0 + (y0 - e.clientY));
+    });
+    var end = function () {
+      if (!on) return; on = false; pane.classList.remove("drag");
+      var proj = paneH + vel * 180;
+      snap(Math.abs(proj - PEEK) < Math.abs(proj - fullH()) ? "peek" : "full");
+    };
+    top.addEventListener("pointerup", end); top.addEventListener("pointercancel", end);
+    top.addEventListener("click", function (e) { if (!e.target.closest("button,a") && Math.abs(lastY - y0) < 4) snap(snapTo === "peek" ? "full" : "peek"); });
+  })();
+  window.addEventListener("resize", function () { snap(); });
+
   function drawQr(payload) {
     var q = qrcode(0, "M"); q.addData(payload); q.make();
     var n = q.getModuleCount(), cell = Math.max(4, Math.floor(720 / (n + 8))), size = cell * (n + 8), c = $("pay-qr"), x = c.getContext("2d");
@@ -224,138 +259,135 @@
     for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 4) * cell, (r + 4) * cell, cell, cell);
   }
   function fromCart() { var items = cartItems(); if (!items.length) return null; var o = Orders.add(items, note); clearCart(); return o; }
+  // Show QR: the same pane, now the exact-amount code; the camera looks for the slip against this order.
   function openQr(o, fresh) {
     if (!o) return;
-    current = { order: o, fresh: !!fresh };
+    current = { order: o, fresh: !!fresh }; last = null;
     drawQr(PromptPay.build({ mobile: payee().num, amount: o.total }));
-    $("pf-stall").textContent = stall();
     $("pf-total").textContent = baht(o.total);
-    $("pf-meta").textContent = "#" + o.n + "  " + itemsLine(o.items) + (o.note ? ". " + o.note : "");
-    showPay("qr");
-  }
-  var given = 0;
-  var cashPad = keypad($("pc-keys"), function (v) { given = parseFloat(v) || 0; drawCash(); });
-  function drawCash() {
-    var o = current && current.order; if (!o) return;
-    $("pc-given").textContent = baht(given);
-    var ch = Math.round((given - o.total) * 100) / 100;
-    $("pc-change").textContent = !given ? "" : ch < 0 ? baht(-ch) + " short" : "Change " + baht(ch);
-    $("pc-change").className = "pf-change" + (ch < 0 && given ? " bad" : "");
-    $("pc-take").disabled = !(given >= o.total - 0.004);
-  }
-  function openCash(o, fresh) {
-    if (!o) return;
-    current = { order: o, fresh: !!fresh };
-    $("pc-no").textContent = "Order #" + o.n + ", cash";
-    $("pc-total").textContent = baht(o.total);
-    $("pc-tenders").innerHTML = [o.total, 100, 500, 1000].filter(function (v, i) { return i === 0 || v > o.total; }).map(function (v, i) {
-      return '<button class="pill-act" type="button" data-tender="' + v + '">' + (i ? baht(v) : "Exact") + "</button>";
-    }).join("");
-    cashPad.set(""); showPay("cash");
+    $("pf-meta").textContent = itemsLine(o.items) + (o.note ? ". " + o.note : "");
+    if (core.setCtx) core.setCtx(o.id);
+    if (scanner) { scanner.setExpected({ orderId: o.id, amount: o.total }); scanner.stage("slip"); }
+    closeSheet($("pos-ticket")); closeSheet($("pos-open")); if (toast) toast.classList.remove("in");
+    view("qr"); snap("full"); draw();
   }
   $("till-qr").addEventListener("click", function () { openQr(fromCart(), true); });
   $("tk-qr").addEventListener("click", function () { openQr(fromCart(), true); });
-  $("till-cash").addEventListener("click", function () { openCash(fromCart(), true); });
-  $("tk-cash").addEventListener("click", function () { openCash(fromCart(), true); });
-  $("pf-cash").addEventListener("click", function () { if (current) openCash(current.order, current.fresh); });
-  $("pc-back").addEventListener("click", function () { if (current) openQr(Orders.get(current.order.id) || current.order, current.fresh); });
-  $("pc-tenders").addEventListener("click", function (e) { var b = e.target.closest("[data-tender]"); if (b) cashPad.set(String(Number(b.dataset.tender))); });
 
-  // Back to order: a new order goes back to the ticket for editing; one reopened from the queue stays open.
+  // Change order: a new order goes back to the tiles for editing; one reopened from the open orders stays open.
+  function toMenu() {
+    current = null; last = null;
+    if (core.setCtx) core.setCtx(null);
+    if (scanner) { scanner.setExpected(null); scanner.reset(); scanner.stage("slip"); }
+    $("rs-photo").classList.remove("got"); pane.classList.remove("away", "checking");
+    view("menu"); snap("full"); draw();
+  }
   $("pf-back").addEventListener("click", function () {
-    var c = current; if (!c) return;
-    if (c.fresh) {
-      var o = Orders.get(c.order.id) || c.order;
-      if (o.status === "open") {
-        Orders.remove(o.id);
-        cart = o.items.map(function (i) { return { key: i.custom ? "c" + Math.random().toString(36).slice(2) : i.name, name: i.name, price: i.price, qty: i.qty, custom: !!i.custom }; });
-        note = o.note || ""; $("tk-note").value = note;
-      }
+    var c = current; if (!c) return toMenu();
+    var o = Orders.get(c.order.id) || c.order;
+    if (c.fresh && o.status === "open") {
+      Orders.remove(o.id);
+      cart = o.items.map(function (i) { return { key: i.custom ? "c" + Math.random().toString(36).slice(2) : i.name, name: i.name, price: i.price, qty: i.qty, custom: !!i.custom }; });
+      note = o.note || ""; $("tk-note").value = note;
     }
-    hidePay();
-  });
-
-  // Paid without check: the vendor saw the transfer arrive. Saved as not confirmed until a slip or the bank checks it.
-  $("pf-paid").addEventListener("click", function () {
-    var o = current && current.order; if (!o) return;
-    Orders.patch(o.id, { status: "paid", method: "unchecked", paidAt: new Date().toISOString() });
-    Ledger.add({ type: "income", amount: o.total, status: "unconfirmed" }).then(function (entry) {
-      Orders.patch(o.id, { entryId: entry.id });
-      Sales.put(entry.id, Object.assign(saleMeta(o), { till: true }));
-      refreshLedger();
-    });
-    done(Orders.get(o.id));
-  });
-  $("pc-take").addEventListener("click", function () {
-    var o = current && current.order; if (!o || given < o.total - 0.004) return;
-    var change = Math.round((given - o.total) * 100) / 100;
-    Orders.patch(o.id, { status: "done", method: "cash", paidAt: new Date().toISOString(), tendered: given, change: change });
-    Ledger.add({ type: "income", amount: o.total, status: "unconfirmed" }).then(function (entry) {
-      Orders.patch(o.id, { entryId: entry.id });
-      Sales.put(entry.id, Object.assign(saleMeta(o), { cash: true, tendered: given, change: change, reviewed: true, till: true }));
-      refreshLedger();
-    });
-    done(Orders.get(o.id));
-  });
-  $("pf-check").addEventListener("click", function () {
-    var o = current && current.order; if (!o) return;
-    sessionStorage.setItem("verify.order", o.id);
-    var ex = $("expect"); if (ex) { ex.value = o.total; ex.dispatchEvent(new Event("input", { bubbles: true })); }
-    pay.classList.remove("in"); pay.hidden = true; current = null;
-    location.hash = "#verify";
+    toMenu();
   });
 
   // The ledger entry a slip created for this order, if any.
   function slipEntry(o) {
+    if (o.entryId) { var byId = Ledger.all().filter(function (e) { return e.id === o.entryId; })[0]; if (byId) return byId; }
     var side = Sales.all(), key = JSON.stringify(o.items.map(function (i) { return [i.name, i.price, i.qty]; }));
     var hits = Ledger.all().filter(function (e) {
       var m = side[e.id] || {};
-      return e.type === "income" && !m.removed && !m.cash && e.ref && Math.abs(e.amount - o.total) < 0.005 && m.items &&
+      return e.type === "income" && !m.removed && e.ref && Math.abs(e.amount - o.total) < 0.005 && m.items &&
         JSON.stringify(m.items.map(function (i) { return [i.name, i.price, i.qty]; })) === key;
     });
     return hits.sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); })[0] || null;
   }
   function methodOf(o) {
-    if (o.method === "cash") return "Cash";
-    if (o.method === "unchecked" || o.status === "paid") return "PromptPay, not checked";
     var e = slipEntry(o);
-    return e && e.status === "confirmed" ? "PromptPay, bank checked" : "PromptPay, slip read";
+    return e && e.status === "confirmed" ? "PromptPay, bank confirmed" : "PromptPay, not confirmed";
   }
 
-  function done(o) {
-    if (!o) return;
-    current = { order: o, fresh: false };
-    $("pd-title").textContent = o.method === "unchecked" ? "Saved" : "Paid";
-    $("pd-amt").textContent = baht(o.total);
-    $("pd-sub").textContent = "Order #" + o.n + ", " + methodOf(o);
-    $("pd-change").textContent = o.method === "cash" && o.change > 0 ? "Change " + baht(o.change) : "";
-    showPay("done"); draw();
-    if (!(o.change > 0)) doneT = setTimeout(hidePay, 3200);
+  // The scanner hands over each saved sale: the pane shows the result and three options, with no timer.
+  function bankLine(e, kind) {
+    var b = e && e.bank && window.Slip && Slip.BANKS[e.bank];
+    return (b ? b + ", " : "") + (kind === "good" ? "bank confirmed" : "not confirmed by the bank");
   }
-  $("pd-next").addEventListener("click", hidePay);
-  $("pd-receipt").addEventListener("click", function () { if (current) receipt(current.order); });
-  $("pr-done").addEventListener("click", hidePay);
+  function onSale(r) {
+    var e = r.entry; if (!e) return;
+    last = { entry: e, kind: r.kind, amount: r.amount };
+    current = null; if (core.setCtx) core.setCtx(null); if (scanner) scanner.setExpected(null);
+    var card = $("rs-card"); card.className = "rs-card " + (r.kind === "good" ? "good" : "warn");
+    $("rs-glyph").innerHTML = G(r.kind === "good" ? "tick" : "pause", 44);
+    $("rs-title").textContent = "Paid " + baht(r.amount);
+    $("rs-bank").textContent = bankLine(e, r.kind);
+    var ph = $("rs-photo"); ph.classList.remove("got", "on"); label(ph, "camera", "Photo of what was sold");
+    pane.classList.remove("away", "checking");
+    view("done"); snap("full"); draw();
+  }
+  function label(btn, glyph, text) { btn.setAttribute("data-glyph", glyph); btn.innerHTML = G(glyph, 20) + "<span>" + esc(text) + "</span>"; }
+  // Red, or nothing to save: the warning screen covers the camera with its own two buttons; the pane steps aside.
+  function onState(st) {
+    if (document.body.dataset.page !== "payments") return;
+    var k = scanner && scanner.state();
+    // While a slip is checked the pane drops to its peek, so the card and its checks stay in view.
+    if (st.phase === "locked" || st.phase === "checking") { pane.classList.add("checking"); pane.classList.remove("away"); setH(PEEK); }
+    else if (st.phase === "verdict") { pane.classList.remove("checking"); if (k && (k.kind === "bad" || k.amount == null)) pane.classList.add("away"); }
+    else if (st.phase === "searching") { if (pane.classList.contains("checking") || pane.classList.contains("away")) snap(); pane.classList.remove("away", "checking"); }
+  }
+  function onNext() { toMenu(); }
 
+  // Photo of what was sold: the camera looks only for the dish; a match or the shutter takes it, then back to the options.
+  $("rs-photo").addEventListener("click", function () {
+    var b = this; if (!last || !scanner) return;
+    if (b.classList.contains("on")) { scanner.stage("off"); b.classList.remove("on"); label(b, b.classList.contains("got") ? "check" : "camera", "Photo of what was sold"); snap("full"); return; }
+    if (camEl.classList.contains("cam-off")) { $("dish-photo").click(); return; }
+    b.classList.add("on"); label(b, "close", "Cancel photo");
+    scanner.stage("dish", last.entry.id); snap("peek");
+  });
+  $("dish-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && last && scanner) { scanner.stage("dish", last.entry.id); scanner.dishImage(f); } });
+  function onDish(d) {
+    if (!last || d.entryId !== last.entry.id) return;
+    var b = $("rs-photo"); b.classList.remove("on"); b.classList.add("got");
+    label(b, "check", d.name ? "Photo: " + d.name : "Photo of what was sold");
+    if (!d.late) snap("full");
+  }
+  // Open transaction: Transactions with this entry's detail sheet open (txdetail.js opens it from a row click).
+  $("rs-open").addEventListener("click", function () {
+    if (!last) return;
+    var id = last.entry.id;
+    location.hash = "#transactions";
+    setTimeout(function () {
+      var l = $("l-list"), row = l.querySelector('[data-entry="' + id + '"]');
+      if (!row) { row = document.createElement("div"); row.hidden = true; row.dataset.entry = id; l.appendChild(row); }
+      row.click();
+    }, 60);
+  });
+  $("rs-next").addEventListener("click", toMenu);
+  $("pay-photo").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f && scanner) { if (pane.dataset.view === "done") toMenu(); scanner.checkImage(f); } });
+  if (scanner && scanner.on) scanner.on({ onSale: onSale, onState: onState, onNext: onNext, onDish: onDish });
+
+  $("pr-done").addEventListener("click", function () { closeSheet($("pos-receipt")); });
   function receipt(o) {
-    o = Orders.get(o.id) || o; current = { order: o, fresh: false };
-    var e = o.method === "cash" || o.method === "unchecked" ? null : slipEntry(o), when = new Date(o.paidAt || o.time);
+    o = Orders.get(o.id) || o;
+    var e = slipEntry(o), when = new Date(o.paidAt || o.time);
     var row = function (a, b, cls) { return '<div class="r-row' + (cls ? " " + cls : "") + '"><span>' + esc(a) + "</span><span>" + esc(b) + "</span></div>"; };
     $("pr-paper").innerHTML = "<h2>" + esc(stall()) + "</h2>" +
       '<p class="r-sub">Order #' + o.n + ", " + when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + " " + hhmm(when) + "</p>" +
       o.items.map(function (i) { return row((i.qty > 1 ? i.qty + " x " : "") + i.name, baht(i.price * i.qty)); }).join("") +
       (o.note ? '<p class="r-note">' + esc(o.note) + "</p>" : "") + "<hr>" +
       row("Total", baht(o.total), "r-total") + row("Paid by", methodOf(o)) +
-      (o.method === "cash" ? row("Cash given", baht(o.tendered)) + row("Change", baht(o.change || 0)) : "") +
       (e && e.ref ? row("Slip ref", e.ref) : "") +
       (e && e.bank && window.Slip && Slip.BANKS[e.bank] ? row("From", Slip.BANKS[e.bank]) : "");
-    clearTimeout(doneT); showPay("receipt");
+    openSheet($("pos-receipt"));
   }
 
   // Open orders
   $("open-orders").addEventListener("click", function (e) {
     var c = e.target.closest("[data-cancel]");
     if (c) { e.stopPropagation(); if (!armed(c, "Tap again to cancel order")) return; Orders.patch(c.dataset.cancel, { status: "cancelled" }); say("Order cancelled"); draw(); return; }
-    var o = e.target.closest("[data-order]"); if (o) openQr(Orders.get(o.dataset.order), false);
+    var o = e.target.closest("[data-order]"); if (o) { closeSheet($("pos-open")); openQr(Orders.get(o.dataset.order), false); }
   });
 
   // Shift summary for today
@@ -363,16 +395,15 @@
     var d0 = today(), side = Sales.all(), meta = function (e) { return side[e.id] || {}; };
     var live = Ledger.all().filter(function (e) { return e.type === "income" && e.status !== "rejected" && !meta(e).removed && new Date(e.time).toDateString() === d0; });
     var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
-    var cash = sum(live.filter(function (e) { return meta(e).cash; }));
-    var checked = sum(live.filter(function (e) { return e.status === "confirmed" && !meta(e).cash; }));
-    var unc = sum(live.filter(function (e) { return e.status !== "confirmed" && !meta(e).cash; }));
+    var checked = sum(live.filter(function (e) { return e.status === "confirmed"; }));
+    var unc = sum(live.filter(function (e) { return e.status !== "confirmed"; }));
     var paid = Orders.all().filter(function (o) { return (o.status === "done" || o.status === "paid") && new Date(o.paidAt || o.time).toDateString() === d0; });
     var best = {}; paid.forEach(function (o) { o.items.forEach(function (i) { var b = best[i.name] = best[i.name] || { q: 0, t: 0 }; b.q += i.qty; b.t += i.price * i.qty; }); });
     var top = Object.keys(best).sort(function (a, b) { return best[b].q - best[a].q || best[b].t - best[a].t; }).slice(0, 5);
     var rows = function (l) { return '<dl class="sh-rows">' + l.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>"; };
     var paidSum = sum(paid.map(function (o) { return { amount: o.total }; }));
-    $("sh-body").innerHTML = '<p class="hero-label">Takings</p><p class="sh-big">' + baht(checked + unc + cash) + "</p>" +
-      rows([["Bank-checked transfers", baht(checked)], ["Transfers not checked", baht(unc)], ["Cash", baht(cash)],
+    $("sh-body").innerHTML = '<p class="hero-label">Takings</p><p class="sh-big">' + baht(checked + unc) + "</p>" +
+      rows([["Bank-confirmed transfers", baht(checked)], ["Transfers not confirmed", baht(unc)],
         ["Orders paid", String(paid.length)], ["Average order", paid.length ? baht(paidSum / paid.length) : baht(0)], ["Open orders", String(Orders.open().length)]]) +
       (top.length ? '<p class="sh-h">Best sellers</p>' + rows(top.map(function (k) { return [k, best[k].q + " sold, " + baht(best[k].t)]; })) : "") +
       (paid.length ? '<p class="sh-h">Receipts</p>' + paid.slice().reverse().slice(0, 20).map(function (o) {
@@ -387,19 +418,22 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    if (!pay.hidden) { if (current && current.fresh && !$("pos-pay").querySelector('[data-view="qr"]').hidden) $("pf-back").click(); else hidePay(); return; }
-    ["pos-ticket", "pos-custom", "pos-shift"].forEach(function (id) { closeSheet($(id)); });
+    ["pos-ticket", "pos-custom", "pos-shift", "pos-open", "pos-receipt"].forEach(function (id) { closeSheet($(id)); });
   });
 
-  // A slip checked in Verify for an order shows the paid screen on return to the Till.
-  function onTill() {
-    if (document.body.dataset.page !== "till") return;
-    var id = localStorage.getItem(JUST); if (!id) return;
-    localStorage.removeItem(JUST);
-    var o = Orders.get(id); if (o && o.status === "done") setTimeout(function () { done(Orders.get(id)); }, 400);
+  // Back on Payments: the scanner is told again what this step looks for, and the pane takes its height.
+  function onPay() {
+    if (document.body.dataset.page !== "payments") return;
+    var v = pane.dataset.view;
+    if (scanner) {
+      if (v === "qr" && current) { scanner.setExpected({ orderId: current.order.id, amount: current.order.total }); scanner.stage("slip"); }
+      else if (v === "done") scanner.stage($("rs-photo").classList.contains("on") && last ? "dish" : "off", last && last.entry.id);
+      else { scanner.setExpected(null); scanner.stage("slip"); }
+    }
+    requestAnimationFrame(function () { snap(); });
   }
 
-  // PromptPay number and name, in More. The name is the one Verify matches against the slip receiver.
+  // PromptPay number and name, in Settings. The name is the one Verify matches against the slip receiver.
   $("pp-num").value = payee().num; $("pp-name").value = payee().name;
   $("pp-num").addEventListener("change", function () {
     var v = this.value.replace(/\D/g, "");
@@ -409,13 +443,13 @@
     localStorage.setItem(NAME, this.value.trim()); var m = $("me-name"); if (m) m.value = this.value.trim();
   });
 
-  // Ledger: scan.js draws the list; this pass redraws rows and totals so cash shows apart from bank-checked income.
+  // Transactions: scan.js draws the list; this pass redraws rows and totals.
   var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
   var hhmm = function (t) { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
   function merchantOf(id) { try { return (JSON.parse(localStorage.getItem("ledger.merchants")) || {})[id] || ""; } catch (x) { return ""; } }
-  // The main list holds real transactions only: bank-confirmed transfers, cash and costs. The rest sits behind one row at the bottom.
+  // The main list holds real transactions only: bank-confirmed transfers and costs. The rest sits behind one row at the bottom.
   var aside = false;
-  function realTx(e, sm) { return !sm.removed && (e.type === "cost" || e.status === "confirmed" || !!sm.cash); }
+  function realTx(e, sm) { return !sm.removed && (e.type === "cost" || e.status === "confirmed"); }
   function renderLedger() {
     var list = Ledger.all(), side = Sales.all(), d0 = today();
     var meta = function (e) { return side[e.id] || {}; };
@@ -423,11 +457,10 @@
     var live = real.filter(function (e) { return new Date(e.time).toDateString() === d0; });
     var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
     var inc = live.filter(function (e) { return e.type === "income"; });
-    var checked = sum(inc.filter(function (e) { return e.status === "confirmed" && !meta(e).cash; }));
-    var cash = sum(inc.filter(function (e) { return meta(e).cash; }));
+    var checked = sum(inc.filter(function (e) { return e.status === "confirmed"; }));
     var out = sum(live.filter(function (e) { return e.type === "cost"; }));
-    $("l-net").textContent = baht(checked + cash - out); $("l-net").className = "headline" + (checked + cash - out < 0 ? " bad" : "");
-    $("l-in").textContent = baht(checked) + " checked" + (cash ? ", " + baht(cash) + " cash" : "");
+    $("l-net").textContent = baht(checked - out); $("l-net").className = "headline" + (checked - out < 0 ? " bad" : "");
+    $("l-in").textContent = baht(checked) + " confirmed";
     $("l-unc").hidden = true;
     $("l-out").textContent = baht(out) + " costs";
     if (!rest.length) aside = false;
@@ -442,35 +475,25 @@
     var link = function (label, glyph) { return '<div class="group glass"><div class="item" data-aside="1" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + glyph + '"></span><div class="m">' + label + '</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></div></div></div>'; };
     $("l-list").innerHTML = (aside ? link("Back to transactions", "back") : "") + order.map(function (d) {
       return '<div class="day"><span>' + d + '</span></div><div class="group glass">' + days[d].map(function (e) {
-        var sm = meta(e), cost = e.type === "cost", s = sm.cash ? ["Cash", "tag later"] : STATUS[e.status] || STATUS.manual;
+        var sm = meta(e), cost = e.type === "cost", s = STATUS[e.status] || STATUS.manual;
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
         var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
-        return '<div class="item" data-entry="' + e.id + '" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : sm.cash ? "cash" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
+        return '<div class="item" data-entry="' + e.id + '" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";
     }).join("") + (!aside && rest.length ? link("Rejected and unconfirmed (" + rest.length + ")", "warning") : "") + (!shown.length ? '<p class="empty">No sales yet</p>' : "");
   }
   $("l-list").addEventListener("click", function (e) { if (e.target.closest("[data-aside]")) { aside = !aside; refreshLedger(); window.scrollTo(0, 0); } });
 
-  // Close day (drawn by scan.js): split cash out of "Income not confirmed".
+  // Close day (drawn by scan.js): glyphs on its headings and buttons.
   function patchClose() {
-    var box = $("close-day"); if (box.hidden || box.querySelector("[data-cash]")) return;
+    var box = $("close-day"); if (box.hidden || box.dataset.g === box.innerHTML.length + "") return;
     var hs = box.querySelectorAll(".panel-head h2");
     if (hs[0]) hs[0].setAttribute("data-glyph", "calendar");
     if (hs[1]) hs[1].setAttribute("data-glyph", "warning");
     box.querySelectorAll("[data-keep]").forEach(function (b) { b.setAttribute("data-glyph", "check"); b.setAttribute("data-glyph-size", "18"); });
     box.querySelectorAll("[data-drop]").forEach(function (b) { b.setAttribute("data-glyph", "trash"); b.setAttribute("data-glyph-size", "18"); });
-    var side = Sales.all(), d0 = today();
-    var cash = Ledger.all().filter(function (e) { return e.type === "income" && side[e.id] && side[e.id].cash && !side[e.id].removed && new Date(e.time).toDateString() === d0; }).reduce(function (s, e) { return s + e.amount; }, 0);
-    box.querySelectorAll(".detail-rows > div").forEach(function (r) {
-      var dt = r.querySelector("dt"), dd = r.querySelector("dd"); if (!dt || !dd) return;
-      var v = (/-/.test(dd.textContent) ? -1 : 1) * (parseFloat(dd.textContent.replace(/[^\d.]/g, "")) || 0);
-      if (dt.textContent === "Net") dd.textContent = baht(v + cash);
-      if (dt.textContent === "Income not confirmed") {
-        dd.textContent = baht(Math.max(0, v - cash));
-        var c = document.createElement("div"); c.dataset.cash = "1"; c.innerHTML = "<dt>Cash, self-reported</dt><dd>" + baht(cash) + "</dd>"; r.parentNode.insertBefore(c, r);
-      }
-    });
+    box.dataset.g = box.innerHTML.length + "";
   }
 
   // Observers see our own writes too (callbacks are async), so drop those records after each pass.
@@ -496,7 +519,10 @@
     Orders.all().forEach(function (o) { if (o.status === "done" && !kioskSeen[o.id]) { kioskSeen[o.id] = 1; if (o.source === "kiosk") say("Order #" + o.n + " paid on the customer screen"); } });
     draw(); refreshLedger();
   });
-  window.addEventListener("hashchange", function () { draw(); onTill(); });
-  setInterval(function () { if (document.body.dataset.page === "till" && Orders.open().length) draw(); }, 30000);
-  draw(); refreshLedger(); onTill();
+  window.addEventListener("hashchange", function () { draw(); onPay(); });
+  setInterval(function () { if (document.body.dataset.page === "payments" && Orders.open().length) draw(); }, 30000);
+  // A reload keeps the order whose QR was showing (sessionStorage "verify.order").
+  var keep = core.orderCtx && core.orderCtx();
+  draw(); refreshLedger();
+  if (keep && keep.status === "open") openQr(keep, false); else { view("menu"); onPay(); }
 })();
