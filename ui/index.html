@@ -48,7 +48,7 @@
   </section>
   <div class="till-bar glass" id="till-bar" hidden>
     <button class="pos-sum" id="pos-sum" type="button" aria-label="Show order"><span id="till-count"></span><strong id="till-total">฿0</strong></button>
-    <button class="pill-act till-act" id="till-cash" type="button" data-glyph="cash">Cash</button>
+    <button class="pill-act till-act" id="till-cash" type="button" hidden data-glyph="cash">Cash</button>
     <a class="pill-act till-act" id="till-kiosk" href="kiosk.html" data-glyph="kiosk" aria-label="Hand to customer" title="Hand to customer"></a>
     <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">QR</button>
   </div>
@@ -215,7 +215,7 @@
     <dl class="tk-sum"><div><dt>Subtotal</dt><dd id="tk-sub"></dd></div><div class="tk-total"><dt>Total</dt><dd id="tk-total"></dd></div></dl>
     <div class="tk-acts">
       <button class="pill-act" id="tk-clear" type="button" data-glyph="trash">Clear</button>
-      <button class="pill-act" id="tk-cash" type="button" data-glyph="cash">Cash</button>
+      <button class="pill-act" id="tk-cash" type="button" hidden data-glyph="cash">Cash</button>
       <button class="primary" id="tk-qr" type="button" data-glyph="qr">QR</button>
     </div>
   </div>
@@ -252,7 +252,7 @@
     <p class="pf-meta" id="pf-meta"></p>
     <div class="pf-acts">
       <button class="primary pf-wide" id="pf-check" type="button" data-glyph="verify">Check slip</button>
-      <button class="pill-act" id="pf-cash" type="button" data-glyph="cash">Cash</button>
+      <button class="pill-act" id="pf-cash" type="button" hidden data-glyph="cash">Cash</button>
       <button class="pill-act" id="pf-paid" type="button" data-glyph="paid">Paid without check</button>
       <button class="pill-act pf-wide" id="pf-back" type="button" data-glyph="back">Back to order</button>
     </div>
