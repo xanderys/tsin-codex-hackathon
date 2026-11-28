@@ -39,7 +39,7 @@
   function link(prev, e) { return sha256(prev + JSON.stringify([e.id, e.time, e.type, e.amount, e.bank, e.ref, e.status])); }
 
   function build(days, end) {
-    var seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {};
+    var now = Date.now(), seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {};
     // Dish and price match the default menu in menu.js, so amount = price x quantity.
     var dishes = [['Pad krapow', 60], ['Khao soi', 70], ['Som tam', 45], ['Mango sticky rice', 80], ['Moo ping skewer', 15], ['Thai iced tea', 35]];
     var weight = [28, 20, 16, 12, 14, 10];
@@ -59,6 +59,7 @@
       add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, null, null, 'manual');
       for (var k = 0; k < sales; k++) {
         var t = new Date(base + (4 + Math.floor(rnd() * 10) + rnd() * 0.9) * 36e5);
+        if (t.getTime() > now) t = new Date(now - Math.floor(rnd() * 5 * 36e5) - 6e4);
         var pick = rnd() * 100, di = 0;
         while (di < weight.length - 1 && pick >= weight[di]) { pick -= weight[di]; di++; }
         var qty = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3, unlisted = rnd() < 0.07, amt = dishes[di][1] * qty;

@@ -89,8 +89,8 @@
     $("dishes").innerHTML = x.dishes.map(function (d) { return line(d.name, d.count, d.total); }).join("") + (x.none.count ? line(NONE, x.none.count, x.none.total) : "");
     $("cash").textContent = x.cash.count ? "Cash, self-reported, not in this table: " + x.cash.count + (x.cash.count === 1 ? " sale, " : " sales, ") + baht(x.cash.total) : "";
     $("checked").textContent = pct(x.share);
-    $("checked-note").textContent = pct(x.share) + " of transfers bank checked (" + x.checked + " of " + x.count + "), by " + x.source + ".";
-    $("busy").textContent = x.busy ? hh(x.busy.hour) + " (" + x.busy.n + ")" : "None";
+    $("checked-note").textContent = x.checked + " of " + x.count + (x.count === 1 ? " transfer" : " transfers") + " checked by " + x.source + ".";
+    $("busy").textContent = x.busy ? hh(x.busy.hour) : "None";
     var head = rows[rows.length - 1].hash, fp = LedgerSeed.sha256([head, days, b.from, x.count, x.total].join("|"));
     $("fp").textContent = fp.slice(0, 16);
     var q = qrcode(0, "M"); q.addData(fp); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
@@ -99,7 +99,7 @@
     Ledger.verify().then(function (v) {
       if (tok !== token) return;
       $("verdict").textContent = v.ok ? "Intact" : "Broken"; $("verdict").className = "verdict " + (v.ok ? "pass" : "fail");
-      $("intact").textContent = v.ok ? "Record intact: " + v.count + " entries, chain verified" : "Record broken at entry " + (v.index + 1);
+      $("intact").textContent = v.ok ? "Record intact: " + v.count + (v.count === 1 ? " entry" : " entries") + ", chain verified" : "Record broken at entry " + (v.index + 1);
     });
   }
 

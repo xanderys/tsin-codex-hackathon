@@ -9,7 +9,12 @@
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
 .fp code{font-size:15px;font-weight:700;word-break:break-all}
 .acts{display:flex;gap:10px;margin-top:14px}
-.per{display:flex;gap:8px;margin:14px 0 0}
+.per{display:flex;gap:8px;margin:0 0 14px}
+.per[hidden]{display:none}
+.pill-act{min-height:44px}
+.stats{grid-template-columns:1fr 1fr;margin:14px 0 8px}
+.panel .verdict{margin:0}
+.note{margin:12px 4px 0}
 .per .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
 .dish{width:100%;border-collapse:collapse;font-size:15px}
 .dish th{font-size:13px;color:var(--mute);font-weight:500;text-align:right;padding:0 0 8px}
@@ -28,9 +33,9 @@
 <body>
 <main class="screen">
   <!-- Fictional sample business. -->
-  <p class="acts" style="margin:0"><a class="pill-act" href="./">Back</a></p>
+  <p class="acts" style="margin:0 0 6px"><a class="pill-act" href="./#more">Back</a></p>
   <h1>Explain my account</h1>
-  <p class="sub" id="who"></p>
+  <p class="sub" id="who" style="margin-bottom:14px"></p>
   <div class="per" id="per">
     <button class="pill-act" type="button" data-p="1" aria-pressed="true">Today</button>
     <button class="pill-act" type="button" data-p="7" aria-pressed="false">7 days</button>
@@ -59,13 +64,13 @@
       <div><dt>Bank checked</dt><dd id="checked"></dd></div>
       <div><dt>Busiest hour</dt><dd id="busy"></dd></div>
     </dl>
-    <p class="bar-note" id="checked-note"></p>
+    <p class="bar-note note" id="checked-note"></p>
     <div class="panel glass">
       <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
-      <p class="bar-note" id="intact"></p>
+      <p class="bar-note" id="intact" style="margin-bottom:4px"></p>
       <div class="fp"><div id="qr"></div><div><p class="bar-note">Fingerprint</p><code id="fp"></code></div></div>
     </div>
-    <p class="bar-note">Each line is a sale recorded on this phone when the transfer arrived. This page is produced by the vendor and is not a bank or tax document.</p>
+    <p class="bar-note note">Each line is a sale recorded on this phone when the transfer arrived. This page is produced by the vendor and is not a bank or tax document.</p>
     <div class="acts"><button class="primary" id="print" type="button" style="flex:1">Print</button></div>
   </div>
 </main>
