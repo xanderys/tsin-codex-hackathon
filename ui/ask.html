@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
+<style>
+.screen{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.acts{display:flex;gap:10px}
+.cards-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.ins{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:132px;padding:14px;border:0;border-radius:var(--r);text-align:left;
+  background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);transition:transform .35s var(--spring)}
+.ins:active{transform:scale(.97);transition-duration:0s}
+.ins-l{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.ins-f{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.ins-f.warn{color:#e2a93b}
+.ins-t{font-size:13.5px;line-height:1.35;color:var(--mute)}
+.try{margin:18px 0 0}
+.sugs,.next{display:flex;flex-wrap:wrap;gap:8px}
+.sug{font-size:15px;font-weight:500;text-align:left;padding:10px 16px}
+.turn{margin:26px 0 0;scroll-margin-top:16px;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .45s var(--spring)}
+.turn.in{opacity:1;transform:none}
+.ask-q{font-size:20px;letter-spacing:-.02em;line-height:1.2;margin:0 2px 10px}
+.ans{border-radius:var(--r);padding:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);position:relative;overflow:hidden}
+.ans-a{margin:0;font-size:16.5px;line-height:1.45;font-weight:500}
+.ans.wait .ans-a{color:var(--mute);font-size:15px}
+.ans.off .ans-a{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px;margin-bottom:12px}
+.sweep{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);transform-origin:left;animation:sweep 1.4s var(--spring) infinite}
+@keyframes sweep{0%{transform:translateX(-100%) scaleX(.4)}100%{transform:translateX(100%) scaleX(.4)}}
+.figs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.fig{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:var(--rs);background:var(--card-hi);box-shadow:inset 0 0 0 1px var(--hair);max-width:100%}
+.fig small{font-size:12px;color:var(--mute)}
+.fig b{font-size:16px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.next{margin:10px 0 0}
+.ask-bar{position:fixed;z-index:5;left:max(12px,calc(50% - 288px));right:max(12px,calc(50% - 288px));bottom:calc(12px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:6px;padding:6px;border-radius:var(--rf);background:var(--lg-fill-strong);
+  -webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);
+  box-shadow:inset 0 1px 0 var(--lg-spec),inset 0 0 0 1px var(--lg-edge)}
+.ask-bar[hidden],.icon-btn[hidden]{display:none}
+.ask-bar input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:17px}
+.ask-bar input::placeholder{color:var(--faint)}
+.ask-bar .icon-btn{flex:none;border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.ask-bar .go{background:var(--accent);color:#fff}
+.ask-bar .go:disabled{background:var(--lg-tint);color:var(--mute)}
+#mic[aria-pressed="true"]{background:var(--bad);color:#fff}
+.ask-bar:focus-within{box-shadow:inset 0 1px 0 var(--lg-spec),inset 0 0 0 1.5px var(--accent)}
+@media(prefers-reduced-motion:reduce){.turn{transform:none}.sweep{animation:none;opacity:.5}.ins,.pill-act{transition:none}}
+@media(prefers-reduced-transparency:reduce){.ask-bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1c1d21}}
+</style>
+</head>
+<body>
+<main class="screen">
+  <!-- Fictional sample business. -->
+  <p class="acts" style="margin:0 0 6px"><a class="pill-act" href="./#more" data-glyph="back">Back</a></p>
+  <h1 data-glyph="ask">Ask</h1>
+  <div id="empty" class="panel glass" hidden>
+    <p class="bar-note">No records yet.</p>
+    <div class="acts" style="margin-top:14px"><button class="primary" id="sample" type="button" style="flex:1" data-glyph="download">Load sample 90 days</button></div>
+  </div>
+  <div id="main" hidden>
+    <p class="sub" id="span"></p>
+    <div class="cards-2" id="cards"></div>
+    <div class="try" id="try"><div class="sugs" id="try-list"></div></div>
+    <div id="thread" aria-live="polite"></div>
+  </div>
+</main>
+<form class="ask-bar" id="form" autocomplete="off" hidden>
+  <input id="q" type="text" enterkeyhint="send" maxlength="300" placeholder="Ask about your stall" aria-label="Ask about your stall">
+  <button class="icon-btn" id="mic" type="button" aria-label="Speak" aria-pressed="false" data-glyph="mic" hidden></button>
+  <button class="icon-btn go" id="go" type="submit" aria-label="Ask" data-glyph="send"></button>
+</form>
+<script src="glyphs.js"></script>
+<script src="ledger.js"></script>
+<script src="demo/seed.js"></script>
+<script src="menu.js"></script>
+<script src="explain.js"></script>
+<script src="flags.js"></script>
+<script src="ask.js"></script>
+</body>
+</html>

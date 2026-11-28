@@ -31,6 +31,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 22 | Vision stays on Claude and is declared in the submission. | Xander, 14:45: no model swap before the freeze. |
 | 23 | From 14:45 to the freeze, work is UI and UX fixes across the whole app, no new features. | Xander, 14:45. |
 | 24 | The look is Liquid Glass: glass on bars, sheets, buttons and pills over a dark ground with a soft colour wash; cards and rows stay solid. Every title, option and button carries a line glyph (SF Symbols look, inline SVG). Verdict screens keep full colour and gain a large glyph. Lives in `ui/glass.css` and `ui/glyphs.js`, loaded on every page after `fin.css`. | Xander, 15:05: the app still looked unfinished. |
+| 25 | Ask (`ui/ask.html`): the vendor asks about their own trade in plain words and sees insight cards without asking. `ui/ask.js` computes every figure from the ledger in code; the model (kind `ask` on `/api/read`) only words an answer from those facts, and any figure it returns that is not in the facts is dropped. The cards work offline. | Xander, 15:20: vendors should be able to ask about their own trade. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
