@@ -191,6 +191,7 @@
   // Ledger: scan.js draws the list; this pass redraws rows and totals so cash shows apart from bank-checked income.
   var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
   var hhmm = function (t) { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+  function merchantOf(id) { try { return (JSON.parse(localStorage.getItem("ledger.merchants")) || {})[id] || ""; } catch (x) { return ""; } }
   function renderLedger() {
     var list = Ledger.all(), side = Sales.all(), d0 = today();
     var meta = function (e) { return side[e.id] || {}; };
@@ -216,7 +217,7 @@
         var sm = meta(e), cost = e.type === "cost", s = sm.cash ? ["Cash", "tag later"] : STATUS[e.status] || STATUS.manual;
         if (e.status === "confirmed" && sm.source === "easyslip" && !sm.cash) s = ["Bank confirmed", s[1]];
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
-        var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
+        var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
         return '<div class="item"><div class="row"><span class="mark">' + (cost ? "C" : sm.cash ? "฿" : "I") + '</span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";

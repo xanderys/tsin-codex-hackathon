@@ -125,6 +125,8 @@
     }).catch(function (e) { root.passbookLast = { error: String(e) }; alert('Could not build the link: ' + e.message); }).then(function () { share.disabled = false; });
   };
 
+  if (share && root.location.hash === '#share') root.setTimeout(function () { share.click(); }, 0);
+
   // Lender side.
   if (root.document.getElementById('pbview')) {
     var $ = function (i) { return root.document.getElementById(i); }, baht = function (n) { return '฿' + Math.round(n / 100).toLocaleString('en-GB'); };
