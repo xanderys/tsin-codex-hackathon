@@ -150,3 +150,4 @@ body[data-page="till"] .toast{bottom:calc(var(--tabh) + 96px)}
 .mi-fields select{flex:0 1 140px;min-height:44px;padding:8px 12px}
 .mi-en{font-size:13.5px;color:var(--mute)}
 #mi-retry{margin:0 0 8px}
+.till-bar{background:rgba(16,17,20,.9)}
