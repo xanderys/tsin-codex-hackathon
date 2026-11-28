@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="fin.css">
 <link rel="stylesheet" href="glass.css">
 <style>
+.hero-label{display:inline-flex;align-items:center;gap:7px}
+.stats dt{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.panel-head{align-items:center}
 .chart{display:block;width:100%;height:90px;margin-top:14px}
 .chart rect{fill:var(--accent)}
 .fp{display:flex;gap:14px;align-items:center;margin-top:14px}
@@ -19,7 +22,7 @@
 #flagn{white-space:nowrap;margin-left:12px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
-  body{background:#fff}
+  html,body{background:#fff}
   .screen{padding:0;max-width:none}
   .glass,.panel,.group,.item,.pill,.verdict,.stats div{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ccc;color:#000}
   .panel,.stats div,.kv,.item{break-inside:avoid}
