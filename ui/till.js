@@ -56,17 +56,25 @@
     return Menu.get().filter(function (m) { return cart[m.name]; }).map(function (m) { return { name: m.name, price: Number(m.price), qty: cart[m.name] }; });
   }
 
+  var toast = null, toastT = null;
+  function say(t) {
+    if (!toast) { toast = document.createElement("div"); toast.className = "toast"; toast.setAttribute("role", "status"); document.body.appendChild(toast); }
+    toast.textContent = t; toast.classList.add("in");
+    clearTimeout(toastT); toastT = setTimeout(function () { toast.classList.remove("in"); }, 2200);
+  }
+
   function age(t) { var m = Math.floor((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "now" : m < 60 ? m + " min" : Math.floor(m / 60) + " h"; }
 
   function draw() {
     var out = soldOut();
-    $("tiles").innerHTML = Menu.get().filter(function (m) { return m.name; }).map(function (m) {
+    $("tiles").innerHTML = Menu.get().filter(function (m) { return m.name && Number(m.price) > 0; }).map(function (m) {
       var q = cart[m.name] || 0, off = out.indexOf(m.name) >= 0;
       return '<button class="tile' + (q ? " on" : "") + (off ? " out" : "") + '" type="button" data-dish="' + esc(m.name) + '"' + (off ? ' aria-disabled="true"' : "") + '>' +
         '<span class="tile-name">' + esc(m.name) + '</span><span class="tile-price">' + (off ? "Sold out" : baht(Number(m.price))) + '</span>' +
         (q ? '<span class="tile-n">' + q + '</span><span class="step" data-minus="' + esc(m.name) + '" role="button" aria-label="Remove one ' + esc(m.name) + '"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>' : "") + "</button>";
     }).join("");
     var items = cartItems(), n = items.reduce(function (s, i) { return s + i.qty; }, 0), total = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
+    $("till-hint").hidden = !!n || !!Orders.open().length;
     $("till-bar").hidden = !n || document.body.dataset.page !== "till";
     $("till-total").textContent = baht(total);
     $("till-count").textContent = n + (n > 1 ? " items" : " item");
@@ -155,6 +163,7 @@
       Sales.put(entry.id, Object.assign(saleMeta(o), { till: true }));
       refreshLedger();
     });
+    say(baht(o.total) + " saved, not confirmed");
     closeSheet(); draw();
   });
   $("pay-check").addEventListener("click", function () {
@@ -171,7 +180,7 @@
       refreshLedger();
     });
     cart = {}; draw();
-    if (change > 0) { $("pay-change-amt").textContent = baht(change); mode("change"); } else closeSheet();
+    if (change > 0) { $("pay-change-amt").textContent = baht(change); mode("change"); } else { say(baht(c.total) + " cash saved"); closeSheet(); }
   });
   $("pay-next").addEventListener("click", closeSheet);
   $("pay-close").addEventListener("click", closeSheet);
@@ -203,7 +212,8 @@
     var unc = sum(inc.filter(function (e) { return e.status === "unconfirmed" && !meta(e).cash; }));
     var out = sum(live.filter(function (e) { return e.type === "cost"; }));
     $("l-net").textContent = baht(checked + cash - out); $("l-net").className = "headline" + (checked + cash - out < 0 ? " bad" : "");
-    $("l-in").textContent = baht(checked) + " checked" + (cash ? ", " + baht(cash) + " cash" : "") + (unc ? ", " + baht(unc) + " not confirmed" : "");
+    $("l-in").textContent = baht(checked) + " checked" + (cash ? ", " + baht(cash) + " cash" : "");
+    $("l-unc").hidden = !unc; $("l-unc").textContent = baht(unc) + " not confirmed";
     $("l-out").textContent = baht(out) + " costs";
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No sales yet</p>'; return; }
     var days = {}, order = [];
@@ -218,7 +228,7 @@
         if (e.status === "confirmed" && sm.source === "easyslip" && !sm.cash) s = ["Bank confirmed", s[1]];
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
         var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
-        return '<div class="item"><div class="row"><span class="mark">' + (cost ? "C" : sm.cash ? "฿" : "I") + '</span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
+        return '<div class="item"><div class="row"><span class="mark">' + (cost ? "\u2212" : sm.cash ? "฿" : "+") + '</span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";
     }).join("");

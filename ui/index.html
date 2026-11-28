@@ -19,6 +19,13 @@
 .ledger-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
 .ledger-acts .primary{flex:1 1 100%}
 .ledger-acts .pill-act{flex:1 1 0;padding:0 8px}
+#c-save,#c-cancel,#n-calc,#n-cancel{min-height:52px;height:52px}
+.px{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;width:96px;flex:0 0 auto;padding-left:14px;border-radius:var(--rs);background:var(--pressed);color:var(--mute)}
+.px input{flex:1;min-width:0;width:100%!important;background:none;padding-left:0}
+.till-hint{text-align:center;color:var(--mute);margin:18px 0 0}
+.toast{position:fixed;z-index:40;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:14px 20px;border-radius:999px;background:var(--solid);color:var(--ink);font-size:16px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s linear}
+.toast.in{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
@@ -28,6 +35,7 @@
   <!-- TILL: tap dishes into an order, then QR or cash -->
   <section class="page" id="till" data-page="till">
     <div class="cards" id="open-orders" hidden></div>
+    <p class="till-hint" id="till-hint">Tap a dish to start an order</p>
     <div class="till-grid" id="tiles"></div>
   </section>
   <div class="till-bar glass" id="till-bar" hidden>
@@ -111,7 +119,7 @@
     <header class="hero">
       <p class="hero-label">Net today <span class="tag later">demo bank</span></p>
       <h1 class="headline" id="l-net">฿0</h1>
-      <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-out"></span></div>
+      <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-unc" hidden></span><span class="pill glass" id="l-out"></span></div>
     </header>
     <div class="ledger-acts">
       <button class="primary" id="l-close" type="button">Close day</button>
@@ -142,7 +150,9 @@
       <a class="row" href="statement.html#share"><div class="m">Share with a lender</div><div class="a"></div></a>
       <a class="row" href="explain.html"><div class="m">Explain my account</div><div class="a"></div></a>
       <label class="row" for="n-photo" id="more-note"><div class="m">Read a loan note</div><div class="a"></div></label>
+      <a class="row" href="demo/notes.html"><div class="m">Sample loan notes</div><div class="a"></div></a>
       <a class="row" href="#debts"><div class="m">My debts</div><div class="a"></div></a>
+      <a class="row" href="demo/slips.html"><div class="m">Sample slips</div><div class="a"></div></a>
     </div>
     <div class="panel glass">
       <div class="panel-head"><h2>Menu</h2></div>

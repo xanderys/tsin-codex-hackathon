@@ -30,7 +30,7 @@
     var m = Menu.get();
     box.innerHTML = m.map(function (x, i) {
       return '<div class="detail-acts" style="flex-wrap:nowrap;margin-bottom:8px"><input data-i="' + i + '" data-f="name" type="text" value="' + esc(x.name) + '" placeholder="Item" aria-label="Item name" style="flex:1;min-width:0" autocomplete="off">' +
-        '<input data-i="' + i + '" data-f="price" type="text" inputmode="decimal" value="' + esc(x.price || "") + '" placeholder="฿" aria-label="Price" style="width:72px" autocomplete="off">' +
+        '<label class="px">฿<input data-i="' + i + '" data-f="price" type="text" inputmode="decimal" value="' + esc(x.price || "") + '" placeholder="0" aria-label="Price" autocomplete="off"></label>' +
         (m.length > 1 ? '<button class="icon-btn" data-del="' + i + '" type="button" aria-label="Remove ' + esc(x.name) + '" style="background:none;color:var(--mute);height:50px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : "") + "</div>";
     }).join("");
   }
@@ -46,7 +46,7 @@
   box.addEventListener("change", function (e) {
     var i = e.target.getAttribute("data-i"); if (i === null) return;
     var m = Menu.get(), f = e.target.getAttribute("data-f");
-    if (f === "price") { var p = parseFloat(e.target.value.replace(/,/g, "")); if (!(p > 0)) { e.target.value = m[i].price; return; } m[i].price = p; }
+    if (f === "price") { var p = parseFloat(e.target.value.replace(/,/g, "")); if (!(p > 0)) { e.target.value = m[i].price || ""; return; } m[i].price = p; }
     else { var n = e.target.value.trim(); if (!n) { e.target.value = m[i].name; return; } m[i].name = n; }
     Menu.set(m);
   });
