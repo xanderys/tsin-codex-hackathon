@@ -4,7 +4,12 @@
   var store = root.localStorage || { getItem: function (k) { return k in mem ? mem[k] : null; }, setItem: function (k, v) { mem[k] = v; } };
   var subtle = (root.crypto || require("crypto").webcrypto).subtle;
 
-  function all() { try { return JSON.parse(store.getItem(KEY)) || []; } catch (e) { return []; } }
+  function raw() { try { return JSON.parse(store.getItem(KEY)) || []; } catch (e) { return []; } }
+  // Entries stored by earlier versions as cash are left out of every list and total. The chain check reads raw().
+  function all() {
+    var side = {}; try { side = JSON.parse(store.getItem("sales.v1")) || {}; } catch (e) {}
+    return raw().filter(function (e) { return e.type !== "income" || !(e.status === "manual" || (side[e.id] && side[e.id].cash)); });
+  }
   function fields(e) { return JSON.stringify([e.id, e.time, e.type, e.amount, e.bank, e.ref, e.status]); }
   function sha(s) {
     return subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
@@ -16,7 +21,7 @@
   // e: { type: 'income'|'cost', amount, bank?, ref?, status, time? }. Status: confirmed, unconfirmed, rejected, manual.
   function add(e) {
     var run = queue.then(function () {
-      var list = all(), prev = list.length ? list[list.length - 1].hash : GENESIS;
+      var list = raw(), prev = list.length ? list[list.length - 1].hash : GENESIS;
       var entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), time: e.time || new Date().toISOString(), type: e.type, amount: e.amount, bank: e.bank || null, ref: e.ref || null, status: e.status, prevHash: prev };
       return sha(prev + fields(entry)).then(function (h) { entry.hash = h; list.push(entry); store.setItem(KEY, JSON.stringify(list)); return entry; });
     });
@@ -29,7 +34,7 @@
 
   // Resolves { ok: true, count } or { ok: false, index, id } for the first broken entry.
   function verify() {
-    var list = all(), prev = GENESIS;
+    var list = raw(), prev = GENESIS;
     function step(i) {
       if (i >= list.length) return Promise.resolve({ ok: true, count: list.length });
       var e = list[i];

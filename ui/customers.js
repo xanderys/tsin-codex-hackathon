@@ -1,10 +1,10 @@
 /* Customers: regulars recognised from who paid. Computed from the ledger (ledger.v1) and the sales side map (sales.v1); the only own store is customers.v1 for what the vendor adds.
-   Customers.key(entry, meta)  -> "a:<bank>:<masked account>" when the slip gave an account, else "n:<normalised name>", or null (cash, no name).
+   Customers.key(entry, meta)  -> "a:<bank>:<masked account>" when the slip gave an account, else "n:<normalised name>", or null (no name).
    Customers.all(now?)         -> [customer], newest first. customer: { key, name, bank, visits, total, avg, first, last, tag, visits30, weeks[12], day, hour, dishes[{name, qty}], entries[{id, time, amount, status}], nickname, note, star }
                                   tag: "New" (1 visit), "Returning", "Regular" (4+ visits in 30 days), "Lapsed" (was a regular, not seen for 14 days).
    Customers.get(key, now?)    -> customer or null.
    Customers.forEntry(entry)   -> customer who paid that entry, or null.
-   Customers.greeting(entry)   -> "Somsak P., 6th visit, usually Pad krapow" or "First time here" (for the verdict screen), or "" for cash.
+   Customers.greeting(entry)   -> "Somsak P., 6th visit, usually Pad krapow" or "First time here" (for the verdict screen), or "" with no name.
    Customers.signals(now?)     -> { seen, returning, returningSharePct, regulars, regularsThisWeek, lapsed[names], topFiveSharePct, avgVisits, newPerWeek[{week, count}] } for income from named payers.
    Customers.set(key, patch)   -> saves { nickname, note, star } in customers.v1.
    Names and accounts are kept as the slip showed them; masked slips can merge two people under one key. */
@@ -19,7 +19,7 @@
   // Bank is not part of the name key: the sample record draws a bank per sale, and a real payer can switch apps.
   function key(e, m) {
     m = m || {};
-    if (!e || e.type !== "income" || m.cash || e.status === "manual") return null;
+    if (!e || e.type !== "income" || e.status === "manual") return null;
     if (m.senderAccount) return "a:" + (e.bank || "") + ":" + String(m.senderAccount).replace(/\s+/g, "").toLowerCase();
     var n = norm(m.senderName); return n ? "n:" + n : null;
   }

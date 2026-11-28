@@ -63,8 +63,8 @@
       fromImage(c, opts.menu).then(function (r) {
         if (stopped) return;
         if (r.itemId == null || !r.isProduct) { last = null; emit("unsure", NONE); }
-        else if (r.confidence >= SURE && last === r.itemId) emit("matched", r);
-        else { last = r.confidence >= SURE ? r.itemId : null; emit("looking", r); }
+        else if (r.confidence >= 0.8 || (r.confidence >= 0.6 && last === r.itemId)) emit("matched", r);
+        else { last = r.confidence >= 0.6 ? r.itemId : null; emit("looking", r); }
         next(Math.max(0, EVERY - (Date.now() - t0)));
       }, function () { if (!stopped) { last = null; emit("unsure", NONE); next(EVERY * 2); } });
     }

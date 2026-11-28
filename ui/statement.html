@@ -88,10 +88,6 @@
       <div class="panel-head"><h2 data-glyph="pause">Not counted</h2><span id="unconf"></span></div>
       <p class="bar-note">Not yet confirmed by the bank</p>
     </div>
-    <div class="panel glass" id="cashbox" hidden>
-      <div class="panel-head"><h2 data-glyph="cash">Cash, self-reported</h2><span id="cash"></span></div>
-      <p class="bar-note" id="cashn"></p>
-    </div>
     <div class="panel glass">
       <div class="panel-head"><h2 data-glyph="shield">Record</h2><span class="verdict" id="verdict"></span></div>
       <p class="bar-note" id="intact"></p>
@@ -155,7 +151,6 @@
     flagPanel(rows,src.side);
     $('steady').textContent=Math.round(c.steadiness*100)+'%';
     $('unconf').textContent=baht(c.unconfirmed);
-    $('cashbox').hidden=!c.cashCount; $('cash').textContent=baht(c.cash); $('cashn').textContent=c.cashCount+(c.cashCount===1?' sale':' sales')+', not counted above';
     var max=Math.max.apply(null,c.series.map(function(s){return s.v}))||1, n=c.series.length, w=1000, h=90, bw=w/n, out='';
     c.series.forEach(function(s,i){var bh=s.v?Math.max(2,s.v/max*h):0;out+='<rect x="'+(i*bw+bw*.12).toFixed(2)+'" y="'+(h-bh).toFixed(2)+'" width="'+(bw*.76).toFixed(2)+'" height="'+bh.toFixed(2)+'"/>';});
     $('chart').setAttribute('viewBox','0 0 '+w+' '+h); $('chart').setAttribute('preserveAspectRatio','none'); $('chart').innerHTML=out;

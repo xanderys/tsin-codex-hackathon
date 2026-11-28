@@ -9,14 +9,14 @@ Serve with `python3 server.py 8891` from the repo root (the vision key is read f
 Core loop:
 
 1. Till: tap tiles (or Custom amount) to build an order; the order is saved when the pay screen opens.
-2. Pay screen: exact-amount PromptPay QR, Cash (change shown), Paid without check, or Check slip.
+2. Pay screen: exact-amount PromptPay QR, Paid without check, or Check slip.
 3. Check slip opens Verify with that order (kept in sessionStorage as `verify.order`, so a `?fakecam` reload keeps it).
 4. Verify: slip code, bank (EasySlip or `demo-bank.json`) and the model's read of the photo give green, amber or red.
 5. Green closes the order and returns to the Till with "Paid"; red names both figures and the order stays open.
 6. With no order, a slip of the same total as an open or unchecked order offers one-tap Attach; an unchecked sale is replaced, not added.
 7. Amber from no network or no bank is queued and checked again once online (badge on Verify).
 8. Every check goes to the Checks log; each sale is one ledger entry with its items.
-9. Ledger, Shift and Close day total today from the ledger; cash shows apart.
+9. Ledger, Shift and Close day total today from the ledger.
 10. More: menu (import from a photo), PromptPay number and name, Reset demo, Start empty.
 
 Files:
@@ -25,7 +25,7 @@ Files:
 - `vendor/`: `jsQR.js` (slip QR reading) and `qrcode.js` (QR drawing).
 - `index.html`: phone shell with four tabs (Till, Verify, Ledger, More) and a Debts page under More.
 - `app.js`: tabs, detail sheet, debts, Reset demo and Start empty.
-- `till.js`: tiles, order ticket, pay screen, cash, open orders, receipt, shift summary (`window.Orders`).
+- `till.js`: tiles, order ticket, pay screen, open orders, receipt, shift summary (`window.Orders`).
 - `menu.js`: menu, categories, sold out, menu import from a photo, per-sale details (`window.Sales`).
 - `scan.js`: Verify (camera or photo, verdict, Checks log, retry queue, manual reference) and Ledger with Close day.
 - `product.js`: names the menu item the camera shows (`ProductMatch.watch`, `ProductMatch.fromImage`) through `/api/read` kind `product`.

@@ -766,9 +766,6 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 .sw-row .m small.sw-note{color:var(--mute)}.sw-row .m small.sw-note.bad{color:var(--bad)}
 .sw-row.sw-done .m,.sw-row.sw-done .a{color:var(--mute)}
 
-/* the Cash page's Set balance: what is in his wallet now */
-.cash-set { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-.cash-set .act-input { flex: 1; min-width: 0; }
 
 /* tsin kit: no drop shadows in this project. Everything above is fin's own file, unchanged. */
 :root{--shadow:none}
