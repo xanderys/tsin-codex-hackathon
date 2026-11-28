@@ -42,38 +42,10 @@
     return step(0);
   }
 
-  // Payment proof (decision 39): slip images in IndexedDB by id; a Ledger row opens the detail sheet with the image and its checks.
+  // Payment proof (decision 39): slip images in IndexedDB by id. txdetail.js shows them in the Ledger detail sheet.
   function db() { return new Promise(function (ok, no) { var r = indexedDB.open("snap-proof", 1); r.onupgradeneeded = function () { r.result.createObjectStore("img"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
   function proofPut(blob) { var id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction("img", "readwrite"); t.objectStore("img").put(blob, id); t.oncomplete = function () { ok(id); }; t.onerror = function () { no(t.error); }; }); }); }
   function proofGet(id) { return db().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction("img").objectStore("img").get(id); q.onsuccess = function () { q.result ? ok(URL.createObjectURL(q.result)) : no(new Error("missing")); }; q.onerror = function () { no(q.error); }; }); }); }
-  var list0 = root.document && document.getElementById("l-list"), sheet = list0 && document.getElementById("sheet");
-  if (sheet) list0.addEventListener("click", function (ev) {
-    var row = ev.target.closest("[data-entry]"), e = row && all().filter(function (x) { return x.id === row.dataset.entry; })[0]; if (!e) return;
-    var m = {}, o = null; try { m = JSON.parse(store.getItem("sales.v1"))[e.id] || {}; o = (JSON.parse(store.getItem("orders")) || []).filter(function (x) { return x.id === m.order; })[0] || null; } catch (x) {}
-    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-    var p = m.proof || (o && o.kiosk && o.kiosk.imageId ? o.kiosk : null) || (m.imageId ? { imageId: m.imageId } : null), old = document.getElementById("sheet-proof"); if (old) old.remove();
-    document.getElementById("sheet-mark").className = "mark"; document.getElementById("sheet-mark").textContent = "";
-    document.getElementById("sheet-amt").textContent = "฿" + Number(e.amount).toLocaleString("en-GB", { maximumFractionDigits: 2 });
-    document.getElementById("sheet-name").textContent = m.itemName || (e.type === "cost" ? "Cost" : "Income");
-    document.getElementById("sheet-when").textContent = new Date(e.time).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    var rows = [["Status", e.status === "confirmed" ? (m.source === "easyslip" ? "Bank confirmed" : "Bank confirmed") : m.cash ? "Cash" : e.status === "rejected" ? "Rejected" : "Not confirmed"]];
-    if (o) rows.push(["Order", "#" + o.n + (o.source === "kiosk" ? ", customer screen" : "")]);
-    if (e.ref) rows.push(["Slip ref", e.ref]);
-    document.getElementById("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
-    var shots = [[p && p.imageId, "Payment proof"], [m.productImageId, "What was sold"]].filter(function (x) { return x[0]; });
-    if (shots.length) {
-      var box = document.createElement("div"); box.id = "sheet-proof"; box.className = "detail-card";
-      box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(' + shots.length + ',1fr);gap:10px">' + shots.map(function (x) { return '<figure style="margin:0"><figcaption class="hero-label" style="margin:0 0 8px">' + x[1] + '</figcaption><a target="_blank" rel="noopener" style="display:block"><img alt="' + x[1] + '" style="display:block;width:100%;height:180px;object-fit:contain;border-radius:var(--rs);background:#000"></a></figure>'; }).join("") + "</div>" +
-        (p && p.rows && p.rows.length ? '<dl class="detail-rows">' + p.rows.map(function (r) { return "<div><dt>" + esc(r.label) + "</dt><dd>" + (r.state === "pass" ? "Pass" : r.state === "fail" ? "Fail" : "Check") + "</dd></div>"; }).join("") + "</dl>" : "");
-      document.querySelector("#sheet .sheet-body").appendChild(box);
-      shots.forEach(function (x, i) {
-        var fig = box.querySelectorAll("figure")[i], get = root.SlipScanner && SlipScanner.image ? SlipScanner.image(x[0]).then(function (u) { return u || proofGet(x[0]); }, function () { return proofGet(x[0]); }) : proofGet(x[0]);
-        get.then(function (u) { fig.querySelector("img").src = u; fig.querySelector("a").href = u; }, function () { fig.remove(); });
-      });
-    }
-    sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add("in"); });
-  });
-  if (sheet) document.addEventListener("click", function (ev) { if (ev.target.closest("[data-debt]")) { var b = document.getElementById("sheet-proof"); if (b) b.remove(); } }, true);
 
   var api = { add: add, all: all, hasRef: hasRef, verify: verify, proofPut: proofPut, proofGet: proofGet, KEY: KEY, _store: store };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Ledger = api;

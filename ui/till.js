@@ -413,38 +413,44 @@
   var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
   var hhmm = function (t) { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
   function merchantOf(id) { try { return (JSON.parse(localStorage.getItem("ledger.merchants")) || {})[id] || ""; } catch (x) { return ""; } }
+  // The main list holds real transactions only: bank-confirmed transfers, cash and costs. The rest sits behind one row at the bottom.
+  var aside = false;
+  function realTx(e, sm) { return !sm.removed && (e.type === "cost" || e.status === "confirmed" || !!sm.cash); }
   function renderLedger() {
     var list = Ledger.all(), side = Sales.all(), d0 = today();
     var meta = function (e) { return side[e.id] || {}; };
-    var live = list.filter(function (e) { return e.status !== "rejected" && !meta(e).removed && new Date(e.time).toDateString() === d0; });
+    var real = list.filter(function (e) { return realTx(e, meta(e)); }), rest = list.filter(function (e) { return !realTx(e, meta(e)); });
+    var live = real.filter(function (e) { return new Date(e.time).toDateString() === d0; });
     var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
     var inc = live.filter(function (e) { return e.type === "income"; });
-    var checked = sum(inc.filter(function (e) { return e.status === "confirmed"; }));
+    var checked = sum(inc.filter(function (e) { return e.status === "confirmed" && !meta(e).cash; }));
     var cash = sum(inc.filter(function (e) { return meta(e).cash; }));
-    var unc = sum(inc.filter(function (e) { return e.status === "unconfirmed" && !meta(e).cash; }));
     var out = sum(live.filter(function (e) { return e.type === "cost"; }));
     $("l-net").textContent = baht(checked + cash - out); $("l-net").className = "headline" + (checked + cash - out < 0 ? " bad" : "");
     $("l-in").textContent = baht(checked) + " checked" + (cash ? ", " + baht(cash) + " cash" : "");
-    $("l-unc").hidden = !unc; $("l-unc").textContent = baht(unc) + " not confirmed";
+    $("l-unc").hidden = true;
     $("l-out").textContent = baht(out) + " costs";
+    if (!rest.length) aside = false;
+    var shown = aside ? rest : real;
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No sales yet</p>'; return; }
     var days = {}, order = [];
-    list.slice().sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); }).forEach(function (e) {
+    shown.slice().sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); }).forEach(function (e) {
       var d = new Date(e.time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
       if (!days[d]) { days[d] = []; order.push(d); }
       days[d].push(e);
     });
-    $("l-list").innerHTML = order.map(function (d) {
+    var link = function (label, glyph) { return '<div class="group glass"><div class="item" data-aside="1" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + glyph + '"></span><div class="m">' + label + '</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></div></div></div>'; };
+    $("l-list").innerHTML = (aside ? link("Back to transactions", "back") : "") + order.map(function (d) {
       return '<div class="day"><span>' + d + '</span></div><div class="group glass">' + days[d].map(function (e) {
         var sm = meta(e), cost = e.type === "cost", s = sm.cash ? ["Cash", "tag later"] : STATUS[e.status] || STATUS.manual;
-        if (e.status === "confirmed" && sm.source === "easyslip" && !sm.cash) s = ["Bank confirmed", s[1]];
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
         var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
         return '<div class="item" data-entry="' + e.id + '" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : sm.cash ? "cash" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";
-    }).join("");
+    }).join("") + (!aside && rest.length ? link("Rejected and unconfirmed (" + rest.length + ")", "warning") : "") + (!shown.length ? '<p class="empty">No sales yet</p>' : "");
   }
+  $("l-list").addEventListener("click", function (e) { if (e.target.closest("[data-aside]")) { aside = !aside; refreshLedger(); window.scrollTo(0, 0); } });
 
   // Close day (drawn by scan.js): split cash out of "Income not confirmed".
   function patchClose() {
