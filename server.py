@@ -313,6 +313,31 @@ def read_menu(image, media):
     return {"items": items, "currency": out.get("currency") if isinstance(out.get("currency"), str) else "THB", "unreadable": un}
 
 
+PRODUCT = ("This is a camera frame at a Thai street-food stall. Say which of the stall's own menu items it shows. "
+           "Menu as [id, name, English name]: %s. Return only a JSON object: {\"isProduct\": true if a dish, drink or "
+           "packaged product is clearly in view, \"itemId\": one id from the menu or null, \"confidence\": 0 to 1}. "
+           "itemId is null when the item is not on this menu, is not food, or you are unsure. Never guess.")
+
+
+def valid_product_menu(menu):
+    return isinstance(menu, list) and 0 < len(menu) <= 200 and all(
+        isinstance(x, dict) and isinstance(x.get("id"), (str, int)) and isinstance(x.get("name"), str) for x in menu)
+
+
+def read_product(image, media, menu):
+    rows = [[str(x["id"]), x["name"], x.get("nameEn") if isinstance(x.get("nameEn"), str) else None] for x in menu]
+    text = call([{"type": "image", "source": {"type": "base64", "media_type": media, "data": image}},
+                 {"type": "text", "text": PRODUCT % json.dumps(rows, ensure_ascii=False)}], max_tokens=200)
+    m = re.search(r"\{.*\}", text, re.S)
+    out = json.loads(m.group(0)) if m else {}
+    by = {str(x["id"]): x for x in menu}
+    hit = by.get(str(out.get("itemId"))) if out.get("itemId") is not None else None
+    c = out.get("confidence")
+    c = max(0.0, min(1.0, float(c))) if isinstance(c, (int, float)) and not isinstance(c, bool) else 0.0
+    return {"itemId": hit["id"] if hit else None, "name": hit["name"] if hit else None,
+            "confidence": c if hit else 0.0, "isProduct": out.get("isProduct") is True}
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=os.path.join(ROOT, "ui"), **k)
@@ -353,6 +378,10 @@ class H(SimpleHTTPRequestHandler):
                 if not d.get("image"):
                     return self.send_json(400, {"error": "Menu needs image."})
                 return self.send_json(200, read_menu(d["image"], d.get("mediaType") or "image/jpeg"))
+            if kind == "product":
+                if not d.get("image") or not valid_product_menu(menu):
+                    return self.send_json(400, {"error": "Product needs image and menu, a list of {id, name}."})
+                return self.send_json(200, read_product(d["image"], d.get("mediaType") or "image/jpeg", menu))
             if (kind not in PROMPTS and kind != "sale") or not d.get("image"):
                 return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):

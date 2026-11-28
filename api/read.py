@@ -37,6 +37,10 @@ class handler(BaseHTTPRequestHandler):
                 if not d.get("image"):
                     return self.send_json(400, {"error": "Menu needs image."})
                 return self.send_json(200, server.read_menu(d["image"], d.get("mediaType") or "image/jpeg"))
+            if kind == "product":
+                if not d.get("image") or not server.valid_product_menu(d.get("menu")):
+                    return self.send_json(400, {"error": "Product needs image and menu, a list of {id, name}."})
+                return self.send_json(200, server.read_product(d["image"], d.get("mediaType") or "image/jpeg", d["menu"]))
             if kind not in ("slip", "receipt", "sale", "note") or not d.get("image"):
                 return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             menu = d.get("menu")
