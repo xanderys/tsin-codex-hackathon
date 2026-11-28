@@ -70,7 +70,7 @@
     document.body.dataset.state = state;
     ["order", "paynow", "result"].forEach(function (s) { $("ks-" + s).hidden = s !== state; });
     $("ks-over").hidden = state === "result";
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); if (typeof poke === "function") poke();
   }
 
   // State 2: pay and show. The order is saved as open the moment this screen starts.
@@ -182,7 +182,7 @@
   function busy() { return cart.length || document.body.dataset.state !== "order"; }
   function poke() {
     clearTimeout(idleT); hideIdle();
-    if (busy() && document.body.dataset.state !== "result") idleT = setTimeout(warnIdle, IDLE - WARN);
+    if (busy() && !(document.body.dataset.state === "result" && $("ks-result").dataset.kind === "good")) idleT = setTimeout(warnIdle, IDLE - WARN);
   }
   function warnIdle() {
     warnAt = Date.now(); $("ks-idle").hidden = false;
