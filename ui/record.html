@@ -262,7 +262,7 @@
     function row(g,label,fig,sm,from){return '<div class="kv"><span data-glyph="'+g+'"><span>'+label+'</span><small>'+sm+(sm?' ':'')+from+'</small></span><span>'+fig+'</span></div>';}
     $('alt').innerHTML='<div class="ad">'+
       row('dish','<a href="#sells">What the stall sells</a>',tops?tops+' '+pc(items[tops]/c.confirmed):'',dishes+(dishes===1?' dish':' distinct dishes')+' sold.','From each order.')+
-      row('cost','Costs and margin',pc(margin)+' margin',baht(c.costs)+' in costs, '+receipts+(receipts===1?' receipt':' receipts')+' photographed. <a href="./#ledger">Add a cost</a>.','From photos of supplier receipts.')+
+      row('cost','Costs and margin',pc(margin)+' margin',baht(c.costs)+' in costs, '+receipts+(receipts===1?' cost':' costs')+' with a named supplier. <a href="./#ledger">Add a cost</a>.','From photos of supplier receipts.')+
       row('calendar','<a href="#steadiness">How steadily it trades</a>',c.recordDays+' of '+c.span+' days',win?'Usually '+hm(win.start)+' to '+hm(win.start+win.len)+'.':'','From days and hours kept.')+
       row('person','Customers who return',back.length+' of '+cu.length+' payers',cu.length?pc(back.length/cu.length)+' seen on 2 or more days, '+pc(all?bt/all:0)+' of income.':'','Counted from payment slips.')+
       '<div class="kv soon"><span data-glyph="search"><span>Where it trades</span><small>Location is not collected.</small></span><span>Not built yet</span></div></div>';
