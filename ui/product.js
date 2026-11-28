@@ -73,5 +73,31 @@
     return { stop: function () { stopped = true; clearTimeout(timer); } };
   }
 
-  root.ProductMatch = { watch: watch, fromImage: fromImage, menuOf: menuOf };
+  // Fallback when the server cannot answer: MobileCLIP S0 in the browser (text q8, vision fp32: the q8 vision tower gives noise), about 88 MB, loaded on first need.
+  var CDN = "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2", MODEL = "Xenova/mobileclip_s0";
+  var OTHER = ["a photo of an object", "a photo of a person", "a photo of a room", "a photo of a phone screen", "a photo of a hand"];
+  var kit = null, texts = {};
+  function norm(t) { var d = t.data, n = t.dims[t.dims.length - 1], out = []; for (var i = 0; i < d.length; i += n) { var v = Array.prototype.slice.call(d, i, i + n), s = Math.sqrt(v.reduce(function (a, x) { return a + x * x; }, 0)); out.push(v.map(function (x) { return x / s; })); } return out; }
+  function load() {
+    return kit || (kit = import(CDN).then(function (T) {
+      return Promise.all([T.AutoTokenizer.from_pretrained(MODEL), T.CLIPTextModelWithProjection.from_pretrained(MODEL),
+        T.AutoProcessor.from_pretrained(MODEL), T.CLIPVisionModelWithProjection.from_pretrained(MODEL, { quantized: false })])
+        .then(function (p) { return { T: T, tok: p[0], text: p[1], proc: p[2], vision: p[3] }; });
+    }).catch(function (e) { kit = null; throw e; }));
+  }
+  function local(c, m) {
+    return load().then(function (k) {
+      var labels = m.map(function (x) { return "a photo of " + (x.nameEn || x.name) + ", Thai food"; }).concat(OTHER), key = labels.join("|");
+      var te = texts[key] || (texts[key] = k.text(k.tok(labels, { padding: "max_length", truncation: true })).then(function (o) { return norm(o.text_embeds); }));
+      return Promise.all([te, k.T.RawImage.fromURL(c.toDataURL("image/jpeg", 0.9)).then(function (i) { return k.proc(i); }).then(function (i) { return k.vision(i); })]).then(function (r) {
+        var img = norm(r[1].image_embeds)[0], z = r[0].map(function (t) { return 100 * t.reduce(function (a, x, i) { return a + x * img[i]; }, 0); });
+        var mx = Math.max.apply(null, z), e = z.map(function (x) { return Math.exp(x - mx); }), s = e.reduce(function (a, x) { return a + x; }, 0);
+        var top = z.indexOf(mx), p = e[top] / s;
+        if (top >= m.length) return NONE;
+        return { itemId: m[top].id, name: m[top].name, confidence: Math.round(p * 100) / 100, isProduct: true };
+      });
+    });
+  }
+
+  root.ProductMatch = { watch: watch, fromImage: fromImage, menuOf: menuOf, local: local };
 })(window);
