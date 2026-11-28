@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Income statement</title>
+<link rel="stylesheet" href="fin.css">
+<style>
+.chart{display:block;width:100%;height:90px;margin-top:14px}
+.chart rect{fill:var(--accent)}
+.fp{display:flex;gap:14px;align-items:center;margin-top:14px}
+.fp code{font-size:15px;font-weight:700;word-break:break-all}
+.acts{display:flex;gap:10px;margin-top:14px}
+@media print{
+  :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
+  body{background:#fff}
+  .screen{padding:0;max-width:none}
+  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .acts{display:none}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<main class="screen">
+  <!-- Fictional sample business. -->
+  <h1>Income statement</h1>
+  <p class="sub" id="who"></p>
+  <div id="empty" class="panel glass" hidden>
+    <p class="bar-note">No records yet.</p>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+  </div>
+  <div id="body" hidden>
+    <header class="hero">
+      <p class="hero-label">Bank-confirmed income</p>
+      <h1 class="headline" id="conf"></h1>
+      <div class="pill-row"><span class="pill glass" id="period"></span></div>
+    </header>
+    <dl class="stats">
+      <div><dt>Costs</dt><dd id="costs"></dd></div>
+      <div><dt>Net</dt><dd id="net"></dd></div>
+      <div><dt>Days recorded</dt><dd id="ndays"></dd></div>
+    </dl>
+    <dl class="stats">
+      <div><dt>Average a day</dt><dd id="avg"></dd></div>
+      <div><dt>Best day</dt><dd id="best"></dd></div>
+      <div><dt>Worst day</dt><dd id="worst"></dd></div>
+    </dl>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Steadiness</h2><span id="steady"></span></div>
+      <p class="bar-note">Days with income, of all days in the period</p>
+      <svg class="chart" id="chart" role="img" aria-label="Daily confirmed income"></svg>
+    </div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Not counted</h2><span id="unconf"></span></div>
+      <p class="bar-note">Income not yet confirmed by a bank</p>
+    </div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
+      <p class="bar-note" id="intact"></p>
+      <div class="fp"><div id="qr"></div><div><p class="bar-note">Statement fingerprint</p><code id="fp"></code></div></div>
+    </div>
+    <div class="acts"><button class="primary" id="print" type="button" style="flex:1">Print</button></div>
+  </div>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="demo/seed.js"></script>
+<script src="statement.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var baht=function(n){return '฿'+Math.round(n).toLocaleString('en-GB')};
+  function render(){
+    var rows=Statement.readAll(), c=rows.length&&Statement.compute(rows);
+    $('empty').hidden=!!c; $('body').hidden=!c;
+    $('who').textContent='Nong Mali Grilled Corn';
+    if(!c) return;
+    var v=Statement.verify(rows), fp=Statement.fingerprint(c);
+    $('conf').textContent=baht(c.confirmed);
+    $('period').textContent=c.from+' to '+c.to;
+    $('costs').textContent=baht(c.costs);
+    $('net').textContent=baht(c.net); $('net').className=c.net<0?'bad':'pos';
+    $('ndays').textContent=c.recordDays;
+    $('avg').textContent=baht(c.avg);
+    $('best').textContent=baht(c.best.v); $('best').title=c.best.d;
+    $('worst').textContent=baht(c.worst.v); $('worst').title=c.worst.d;
+    $('steady').textContent=Math.round(c.steadiness*100)+'%';
+    $('unconf').textContent=baht(c.unconfirmed);
+    var max=Math.max.apply(null,c.series.map(function(s){return s.v}))||1, n=c.series.length, w=1000, h=90, bw=w/n, out='';
+    c.series.forEach(function(s,i){var bh=s.v?Math.max(2,s.v/max*h):0;out+='<rect x="'+(i*bw+bw*.12).toFixed(2)+'" y="'+(h-bh).toFixed(2)+'" width="'+(bw*.76).toFixed(2)+'" height="'+bh.toFixed(2)+'"/>';});
+    $('chart').setAttribute('viewBox','0 0 '+w+' '+h); $('chart').setAttribute('preserveAspectRatio','none'); $('chart').innerHTML=out;
+    $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
+    $('intact').textContent=v.ok?'Record intact: '+v.n+' entries, chain verified':'Chain broken at entry '+((v.at||0)+1)+(v.id?' ('+v.id+')':'');
+    $('fp').textContent=fp.slice(0,16);
+    var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag(3,0);
+    var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
+  }
+  $('sample').onclick=function(){LedgerSeed.load(90);render()};
+  $('print').onclick=function(){window.print()};
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+/* Fictional sample data only. Chain: hash = SHA-256(prevHash + JSON of the other fields). */
+(function (root) {
+  function sha256(s) {
+    var K = [], i, j;
+    for (i = 2, j = 0; j < 64; i++) {
+      var p = true;
+      for (var d = 2; d * d <= i; d++) if (i % d === 0) { p = false; break; }
+      if (p) { K[j++] = (Math.pow(i, 1 / 3) % 1) * 4294967296 | 0; }
+    }
+    var H = [];
+    for (i = 2, j = 0; j < 8; i++) {
+      var q = true;
+      for (var e = 2; e * e <= i; e++) if (i % e === 0) { q = false; break; }
+      if (q) { H[j++] = (Math.pow(i, 1 / 2) % 1) * 4294967296 | 0; }
+    }
+    var b = unescape(encodeURIComponent(s)), n = b.length, w = [];
+    for (i = 0; i < n; i++) w[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+    w[n >> 2] |= 0x80 << (24 - (n % 4) * 8);
+    w[(((n + 8) >> 6) + 1) * 16 - 1] = n * 8;
+    for (i = 0; i < w.length; i++) w[i] = w[i] | 0;
+    var rr = function (x, c) { return (x >>> c) | (x << (32 - c)); };
+    for (var o = 0; o < w.length; o += 16) {
+      var x = w.slice(o, o + 16), a = H.slice();
+      for (i = 16; i < 64; i++) {
+        var s0 = rr(x[i - 15], 7) ^ rr(x[i - 15], 18) ^ (x[i - 15] >>> 3);
+        var s1 = rr(x[i - 2], 17) ^ rr(x[i - 2], 19) ^ (x[i - 2] >>> 10);
+        x[i] = (x[i - 16] + s0 + x[i - 7] + s1) | 0;
+      }
+      for (i = 0; i < 64; i++) {
+        var t1 = a[7] + (rr(a[4], 6) ^ rr(a[4], 11) ^ rr(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K[i] + x[i];
+        var t2 = (rr(a[0], 2) ^ rr(a[0], 13) ^ rr(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]));
+        a = [(t1 + t2) | 0, a[0], a[1], a[2], (a[3] + t1) | 0, a[4], a[5], a[6]];
+      }
+      for (i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0;
+    }
+    return H.map(function (h) { return ('00000000' + (h >>> 0).toString(16)).slice(-8); }).join('');
+  }
+
+  function link(prev, e) { return sha256(prev + JSON.stringify(e)); }
+
+  function build(days, end) {
+    var seed = 7, banks = ['KBank', 'SCB', 'Krungthai', 'Bangkok Bank'], out = [], prev = '0'.repeat(64), n = 0;
+    function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    function add(t, type, amount, bank, ref, status) {
+      var e = { id: 'e' + (++n), time: t.toISOString(), type: type, amount: amount, bank: bank, ref: ref, status: status };
+      var h = link(prev, e);
+      out.push(Object.assign({}, e, { prevHash: prev, hash: h }));
+      prev = h;
+    }
+    var day0 = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) - (days - 1) * 864e5;
+    for (var d = 0; d < days; d++) {
+      var base = day0 + d * 864e5, dow = new Date(base).getUTCDay();
+      if (dow === 1 && rnd() < 0.8) continue;
+      if (rnd() < 0.06) continue;
+      var sales = 6 + Math.floor(rnd() * 9) + (dow === 5 || dow === 6 ? 5 : 0);
+      add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, 'Cash', 'MKT' + (1000 + n), 'confirmed');
+      for (var k = 0; k < sales; k++) {
+        var t = new Date(base + (4 + Math.floor(rnd() * 10) + rnd() * 0.9) * 36e5);
+        var amt = [40, 50, 60, 80, 100, 120, 150][Math.floor(rnd() * 7)] + (rnd() < 0.1 ? 100 : 0);
+        add(t, 'income', amt, banks[Math.floor(rnd() * 4)], 'PP' + (100000 + n * 37), rnd() < 0.12 ? 'unconfirmed' : 'confirmed');
+      }
+    }
+    return out;
+  }
+
+  function load(days) {
+    var rows = build(days || 90, new Date());
+    root.localStorage.setItem('ledger', JSON.stringify(rows));
+    return rows.length;
+  }
+
+  var api = { sha256: sha256, link: link, build: build, load: load };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.LedgerSeed = api;
+})(typeof window !== 'undefined' ? window : globalThis);
