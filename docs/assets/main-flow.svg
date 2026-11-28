@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>What we are building</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#22201c"/>
+    </marker>
+    <marker id="arrowg" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#0f6e56"/>
+    </marker>
+  </defs>
+  <rect width="1920" height="1080" fill="#fbfaf7"/>
+
+  <!-- Heading -->
+  <text x="50" y="104" font-size="58" font-weight="700" fill="#22201c">What we are building</text>
+  <text x="50" y="154" font-size="27" fill="#6b675f">An AI assistant on a street vendor's phone. It does three jobs, at three moments.</text>
+  <text x="1870" y="154" text-anchor="end" font-size="19" fill="#6b675f">Dashed outline: not built yet</text>
+
+  <!-- Moment labels -->
+  <g font-size="22" font-weight="700" fill="#0f6e56" letter-spacing="2">
+    <text x="332" y="248">EVERY SALE</text>
+    <text x="936" y="248">EVERY DAY</text>
+    <text x="1298" y="248">WHEN THE VENDOR CHOOSES</text>
+  </g>
+
+  <!-- Main connectors -->
+  <g stroke="#22201c" stroke-width="3" fill="none" marker-end="url(#arrow)">
+    <path d="M280 370 H330"/>
+    <path d="M642 370 H692"/>
+    <path d="M884 370 H934"/>
+    <path d="M789 450 V566"/>
+    <path d="M1246 370 H1296"/>
+    <path d="M1488 370 H1538"/>
+    <path d="M1393 450 V566"/>
+  </g>
+  <g font-size="21" font-weight="700" fill="#22201c">
+    <text x="909" y="352" text-anchor="middle">No</text>
+    <text x="805" y="516">Yes</text>
+    <text x="1513" y="352" text-anchor="middle">Yes</text>
+    <text x="1409" y="516">No</text>
+  </g>
+
+  <!-- Data connectors -->
+  <g stroke="#0f6e56" stroke-width="3" fill="none" marker-end="url(#arrowg)">
+    <path d="M1091 460 V738"/>
+    <path d="M1705 740 V464"/>
+  </g>
+  <g font-size="20" font-weight="700" fill="#0f6e56">
+    <text x="1105" y="712">builds up</text>
+    <text x="1693" y="712" text-anchor="end">feeds the profile</text>
+  </g>
+
+  <!-- Start -->
+  <rect x="50" y="280" width="230" height="180" rx="90" fill="#f1efe8" stroke="#cfc9bb" stroke-width="2"/>
+  <text x="165" y="352" text-anchor="middle" font-size="25" font-weight="700" fill="#22201c">A customer pays</text>
+  <text x="165" y="388" text-anchor="middle" font-size="21" fill="#444441">by QR from any bank,</text>
+  <text x="165" y="416" text-anchor="middle" font-size="21" fill="#444441">or in cash</text>
+
+  <!-- Job 1 -->
+  <rect x="332" y="280" width="310" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <circle cx="332" cy="280" r="24" fill="#0f6e56"/>
+  <text x="332" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">1</text>
+  <text x="487" y="352" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Checks the payment</text>
+  <text x="487" y="390" text-anchor="middle" font-size="21" fill="#444441">The phone's camera reads</text>
+  <text x="487" y="418" text-anchor="middle" font-size="21" fill="#444441">the slip and the order</text>
+
+  <!-- Decision 1 -->
+  <path d="M694 370 L789 290 L884 370 L789 450 Z" fill="#faeeda" stroke="#633806" stroke-width="2.5"/>
+  <text x="789" y="364" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">Fake or</text>
+  <text x="789" y="389" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">reused slip?</text>
+
+  <!-- Branch 1 -->
+  <rect x="619" y="568" width="340" height="100" rx="14" fill="#fbeaea" stroke="#a32d2d" stroke-width="2.5"/>
+  <text x="789" y="610" text-anchor="middle" font-size="25" font-weight="700" fill="#7a1f1f">Warns the vendor</text>
+  <text x="789" y="643" text-anchor="middle" font-size="21" fill="#7a1f1f">before the goods are handed over</text>
+
+  <!-- Job 2 -->
+  <rect x="936" y="280" width="310" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <circle cx="936" cy="280" r="24" fill="#0f6e56"/>
+  <text x="936" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">2</text>
+  <text x="1091" y="352" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Keeps the books</text>
+  <text x="1091" y="390" text-anchor="middle" font-size="21" fill="#444441">Takings, what sold and</text>
+  <text x="1091" y="418" text-anchor="middle" font-size="21" fill="#444441">costs, with no typing</text>
+
+  <!-- Decision 2 -->
+  <path d="M1298 370 L1393 290 L1488 370 L1393 450 Z" fill="#faeeda" stroke="#633806" stroke-width="2.5"/>
+  <text x="1393" y="364" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">Wants</text>
+  <text x="1393" y="389" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">a loan?</text>
+
+  <!-- Branch 2 -->
+  <rect x="1243" y="568" width="300" height="100" rx="14" fill="#f1efe8" stroke="#cfc9bb" stroke-width="2.5"/>
+  <text x="1393" y="610" text-anchor="middle" font-size="25" font-weight="700" fill="#22201c">Nothing is shared</text>
+  <text x="1393" y="643" text-anchor="middle" font-size="21" fill="#444441">The record stays private</text>
+
+  <!-- Job 3 -->
+  <rect x="1540" y="280" width="330" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3" stroke-dasharray="12 8"/>
+  <circle cx="1540" cy="280" r="24" fill="#0f6e56"/>
+  <text x="1540" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">3</text>
+  <text x="1705" y="340" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Supports a loan</text>
+  <text x="1705" y="376" text-anchor="middle" font-size="21" fill="#444441">Writes a merchant profile</text>
+  <text x="1705" y="404" text-anchor="middle" font-size="21" fill="#444441">the vendor shares with a</text>
+  <text x="1705" y="432" text-anchor="middle" font-size="21" fill="#444441">lender. The lender decides.</text>
+
+  <!-- Alternative data panel -->
+  <rect x="332" y="740" width="1538" height="166" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <text x="356" y="778" font-size="21" font-weight="700" fill="#0f6e56" letter-spacing="2">ALTERNATIVE DATA, BUILT UP FROM EVERYDAY USE</text>
+  <text x="1846" y="778" text-anchor="end" font-size="20" fill="#6b675f">What sales totals alone cannot tell a lender</text>
+  <g>
+    <rect x="356" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="658" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="960" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="1262" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="1564" y="796" width="282" height="90" rx="10" fill="#e1f5ee" stroke="#0f6e56" stroke-width="2" stroke-dasharray="10 7"/>
+  </g>
+  <g text-anchor="middle" font-size="21" font-weight="700" fill="#085041">
+    <text x="497" y="834">What the stall sells</text>
+    <text x="799" y="834">Costs and margin</text>
+    <text x="1101" y="834">How steadily it trades</text>
+    <text x="1403" y="834">Customers who return</text>
+    <text x="1705" y="834">Where it trades</text>
+  </g>
+  <g text-anchor="middle" font-size="18" fill="#085041">
+    <text x="497" y="864">photos of each order</text>
+    <text x="799" y="864">photos of supplier receipts</text>
+    <text x="1101" y="864">days and hours kept</text>
+    <text x="1403" y="864">counted from payment slips</text>
+    <text x="1705" y="864">same pitch, day after day</text>
+  </g>
+
+  <!-- Promise -->
+  <rect x="50" y="946" width="1820" height="84" rx="14" fill="#e1f5ee"/>
+  <text x="960" y="998" text-anchor="middle" font-size="26" font-weight="600" fill="#085041">The record stays on the vendor's phone. Nothing goes to a lender or the government unless the vendor shares it.</text>
+</svg>

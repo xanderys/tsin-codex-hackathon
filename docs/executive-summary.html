@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,
 main{max-width:880px;margin:0 auto;padding:40px 20px 80px}
 h1{font-size:30px;line-height:1.2;margin:0 0 6px}
 h2{font-size:20px;margin:40px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:26px 0 6px}
 .meta{color:var(--muted);font-size:14px;margin:0 0 16px}
 .lead{font-size:18px}
 ul,ol{padding-left:22px}
@@ -33,17 +34,31 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <body>
 <main>
 <h1>Snap Ledger: executive summary</h1>
-<p class="meta">TSIN x OpenAI Codex Hackathon, Financial Inclusion track. Last updated 28 November 2026, 13:45. Snap Ledger is a working name.</p>
+<p class="meta">TSIN x OpenAI Codex Hackathon, Financial Inclusion track. Last updated 28 November 2026, 15:34. Snap Ledger is a working name.</p>
 <p class="meta"><b>The brief:</b> <a href="https://tsin-openai-hackathon.vercel.app">official hackathon site</a> (track question, judging criteria, schedule). The track asks how AI can overcome barriers to financial access, improve financial decisions and create more inclusive economic opportunity for underserved communities and small businesses in Thailand. Team copies in Drive: <a href="https://docs.google.com/document/d/1lEh7WAw2wlP95lmh3B2yX7g1uQIhEGkH4QGSfc5Fh80/edit">event guide</a> and <a href="https://docs.google.com/document/d/1cXyMofUcqBkYx5Z7nyPXDZbEVM3MY3hIVgOcGJGZiTU/edit">research brief</a>.</p>
-<p class="lead">One photo of the payment slip and the product gives a Thai street vendor a checked sales record, and after a few months a loan application they can send with one tap.</p>
-<p class="note"><b>This file is the team's source of truth.</b> Every stat used on a slide should appear in the <a href="#stats">stats table</a> below, with its source and status. Add new stats there first. Decisions made since, and what the app does today, are in <a href="decisions.md">decisions.md</a>. The app is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>.</p>
+<p class="lead">One phone camera gives a Thai street vendor a checked record of every sale, through any bank or in cash, that stays on their own phone. It catches fake slips and closes the day's accounts from the first day. When the vendor chooses to apply for a loan, it gives the lender a profile of the business. We pitch it as a public tool that the government distributes and does not look inside.</p>
+<p class="note"><b>This file is the team's source of truth.</b> Every stat used on a slide should appear in the <a href="#stats">stats table</a> below, with its source and status. Add new stats there first. Decisions made since, and what the app does today, are in <a href="decisions.md">decisions.md</a>. The app is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>. <b>New this afternoon:</b> two mentors changed the pitch. Read <a href="#pitch">the pitch now</a>, <a href="#mentors">what the mentors told us</a>, <a href="#altdata">alternative data</a> and <a href="#state">how it plugs into the state's apps</a>.</p>
+
+<h2 id="pitch">The pitch now</h2>
+<p>Rewritten on the afternoon of 28 November, after two mentor sessions, a round of research and a team decision on privacy. Where this section and an older one disagree, this one is right.</p>
+<ol>
+<li><b>The problem:</b> a street vendor's income arrives by QR and in cash and leaves no proof, so lenders refuse them or charge for the risk. Many vendors also avoid any record, because a record can turn into a tax bill.</li>
+<li><b>What exists, and what it misses:</b> Krungthai's merchant app, Thung Ngern, has an AI assistant and state loans tied to it, and 1.19 million merchants were verified for this year's co-payment scheme in two months. But the loans rest on what passes through that one app, and a vendor who fears the tax office has no reason to join.</li>
+<li><b>Value from the first day:</b> a camera till that catches a fake or reused slip before the goods are handed over, closes the day's accounts without typing, and shows what sells. This is why a vendor uses it, loan or no loan.</li>
+<li><b>The privacy promise:</b> the record lives on the vendor's phone. We collect no bank statements, contracts or account details, and nothing goes to a lender or the government unless the vendor chooses to share it.</li>
+<li><b>The loan, later and elsewhere:</b> the application happens with the lender, outside our app. When the vendor applies, they can share a merchant profile built only from their own use of the app: checked sales, what sells, how steady the stall is.</li>
+<li><b>Who pays and who distributes:</b> the government, for an outcome and not for data: its loan schemes reach vendors that its own app cannot evidence. This is the weakest part of the pitch. See <a href="#govgets">what the government gets</a>.</li>
+<li><b>Why now:</b> the Bank of Thailand plans an alternative data exchange for vendors and online sellers without payslips, due between mid and late 2027. A vendor-held record they choose to share fits that direction.</li>
+<li><b>What we assume:</b> that the government will distribute a tool it cannot see into, that a lender accepts the profile, and any link into the state's apps. None of these is built or agreed.</li>
+</ol>
 
 <h2 id="brief">How this answers the brief</h2>
+<p class="note"><b>The pitch in one paragraph.</b> Thailand's street vendors are refused loans because their income leaves no proof, and many avoid keeping any record for fear of tax. We <mark>use AI</mark> to remove that <mark>barrier to financial access</mark>. A phone camera checks every payment, catches fake slips and keeps the vendor's books with no typing, which improves <mark>financial decision-making</mark> from the first day. Over time the app builds alternative data that sales totals cannot show: what the stall sells, its costs and margin, how steadily it trades and whether customers return. The record stays on the vendor's phone, and only when they choose to apply for a loan does it become a merchant profile that a lender can check. Our mentors told us that lending on sales data already exists and that winning vendors one by one costs too much. So we designed it as a public tool, distributed and in time subsidised by the government, that opens fair credit and more <mark>inclusive economic opportunities</mark> to an <mark>underserved community</mark> of about 5.4 million informal sellers.</p>
 <p>The track wants AI used to remove what stops people getting financial services, to help them make better money decisions, and to open up economic opportunity for people and small firms that banks under-serve in Thailand. The highlighted words below are the brief's own. The <a href="https://tsin-openai-hackathon.vercel.app">official wording</a> is on the hackathon site.</p>
 <div class="scroll">
 <table>
 <tr><th>Words in the brief</th><th>How we answer them</th><th>What we show as proof</th></tr>
-<tr><td><mark>use AI</mark></td><td>A vision model reads the slip and names the item from the menu. Plain code does the checks and totals, and the owner confirms.</td><td>Accuracy on our own photos, quoted as "x of 15" and only once measured. A Codex build log, not started yet.</td></tr>
+<tr><td><mark>use AI</mark></td><td>A vision model reads the slip and names the item from the menu. Plain code does the checks and totals, and the owner confirms.</td><td>Accuracy on our own photos, quoted as "x of 15" and only once measured. How the app was built is declared in the submission (decision 21).</td></tr>
 <tr><td><mark>barriers to financial access</mark></td><td>The barrier is having no proof of income. One photo per sale builds an income record a lender can check.</td><td>78% of new small firms with no history are refused a loan. Small-business lending has shrunk for 17 quarters. A state bank already lends on three months of sales data.</td></tr>
 <tr><td><mark>financial decision-making</mark></td><td>A daily total by item shows what sells and whether the stall makes money. The slip check stops a loss before the goods are handed over. The loan step shows the real cost of each option.</td><td>One month's interest on ฿10,000: about ฿2,000 informally against ฿75 at the state bank scheme's rate (our arithmetic).</td></tr>
 <tr><td><mark>inclusive economic opportunities</mark></td><td>Formal credit at about 16% a year in place of 240% or more. It works with any bank and with cash, not only one bank's app.</td><td>State bank scheme: up to ฿50,000 at 0.75% a month. Informal rates of about 20% a month.</td></tr>
@@ -58,11 +73,95 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <div class="scroll">
 <table>
 <tr><th>Criterion</th><th>What judges look for</th><th>What we show</th><th>Stats and evidence</th><th>Still to do</th></tr>
-<tr><td><b>Real-world impact</b></td><td>A problem that matters, clear users, a path to adoption and scale, and an economic effect.</td><td>Who the vendor is, why lenders refuse them, and the route to a first loan through a lender that already accepts sales data.</td><td>5.4 million informal sellers. 78% refusal for new firms with no history. 17 quarters of shrinking credit. ฿50,000 on three months of sales data. ฿2,000 against ฿75 in monthly interest.</td><td>Get one mentor or vendor to confirm that vendors photograph slips. Say plainly that lender acceptance is untested. Name the first partner route.</td></tr>
+<tr><td><b>Real-world impact</b></td><td>A problem that matters, clear users, a path to adoption and scale, and an economic effect.</td><td>Who the vendor is, why lenders refuse them, and the route to scale: the government as customer, the state's merchant app as the channel, and a cheaper state-backed loan as the vendor's reward.</td><td>5.4 million informal sellers. 78% refusal for new firms with no history. 1.19 million merchants verified for this year's co-payment scheme in two months. ฿3 million from 3.5% a year and ฿50,000 at 0.75% a month already offered on merchant app data. India's street vendor scheme: over 7.55 million vendors and 11.2 million loans.</td><td>Get one mentor or vendor to confirm that vendors keep part of their sales outside the state app. Say plainly that the link into the state's apps and lender acceptance are assumptions. Ask our banking mentor whether a partner route exists.</td></tr>
 <tr><td><b>Technical implementation</b></td><td>Quality, difficulty, whether it works, and whether it is complete.</td><td>A live run from photo to saved sale in seconds, a reused slip being caught, the closing screen, and the income record.</td><td>Accuracy on the test set, seconds per photo, and cost per sale (all to be measured). The list of checks with their tests. The slip's verify code read with an open-source library.</td><td>Build it. Run the test set and put the three numbers on a slide. Record a backup video. Mark the bank step as an assumption.</td></tr>
-<tr><td><b>Use of AI</b></td><td>How well AI tools and agents were used across the build, not only in the product.</td><td>In the product, AI only reads and recognises, and code decides. For the build, evidence of Codex doing the work.</td><td>The Codex log: tasks given, code produced, tests passed. The test set as the guardrail.</td><td>This is the weakest criterion today. Start a Codex log now. Decide whether to move vision from Claude to an OpenAI model, and declare whichever is used.</td></tr>
-<tr><td><b>Innovation and creativity</b></td><td>An original idea, a new angle on a known problem, or technology used in a new way.</td><td>One casual photo that links the payment proof to the item sold, with each checking the other, and no hardware.</td><td>Competitor scan: slip checkers record no item, and camera checkouts need a counter machine. We found no tool that links the two.</td><td>Open the feature pages of the Thai till apps before claiming it. Say "we found none", not "first".</td></tr>
+<tr><td><b>Use of AI</b></td><td>How well AI tools and agents were used across the build, not only in the product.</td><td>In the product, AI only reads and recognises, and code decides. For the build, a plain statement of how AI agents did the research, the code and the checks.</td><td>The list of checks with their tests. The research trail: every stat with its source and status.</td><td>Decided at 14:45: no Codex log and no model swap (decisions 21 and 22). This stays the weakest criterion, so the slide must say plainly which tools built what.</td></tr>
+<tr><td><b>Innovation and creativity</b></td><td>An original idea, a new angle on a known problem, or technology used in a new way.</td><td>Two things. One casual photo that links the payment proof to the item sold. And a merchant profile read from photos and text, the kind of data lenders say nobody has cracked.</td><td>Competitor scan: slip checkers record no item, and camera checkouts need a counter machine. The nearest precedent for the profile is one Indian lender's pilot that estimates sales from shop photos, with no results published. We found no lender reading order photos, receipts or planning chats.</td><td>Say "we found none", not "first". Label the profile's value for credit as untested. Open the feature pages of the Thai till apps before claiming the photo link.</td></tr>
 <tr><td><b>Pitch and communication</b></td><td>Clarity, the quality of the demo, and the answers in Q&amp;A.</td><td>Three minutes: the problem in one number, the live photo, the caught fake, the income record, the vision. The animated flow for the architecture.</td><td>Three numbers at most on any slide, all marked solid in the table below.</td><td>Rehearse twice with a timer. Prepare answers on lender acceptance, tax fears and careful forgeries.</td></tr>
+</table>
+</div>
+
+<h2 id="mentors">What the mentors told us and what we changed</h2>
+<p>Two mentor conversations on 28 November changed the pitch. One mentor is a venture investor and the other leads technology at a bank. This page is public, so they are not named or quoted here. Their exact words are in a private log that Shaan keeps. Ask each mentor before a name or a quote goes on a slide.</p>
+
+<h3>Our pivots</h3>
+<div class="scroll">
+<table>
+<tr><th>What changed</th><th>Before</th><th>Now</th><th>Who prompted it</th><th>Status</th></tr>
+<tr><td><b>Who the customer is</b></td><td>The lender pays for each checked statement (decision 9).</td><td>The government is the customer. It pays, and it distributes through the apps it already runs.</td><td>Investor mentor</td><td><span class="pill solid">Agreed</span> by Shaan and Vidip (decision 27). What it gets in return is in the last row.</td></tr>
+<tr><td><b>What makes us different</b></td><td>A sales record that opens the door to a loan.</td><td>Two things the state's merchant app does not have: the sales it does not record (money paid into the vendor's own account, and cash), and a profile of the merchant read from photos and text.</td><td>Banking mentor</td><td><span class="pill solid">Agreed</span> as a direction (decision 28). The data sources are in <a href="#altdata">Alternative data</a>.</td></tr>
+<tr><td><b>How bold we are</b></td><td>Only what we can prove today.</td><td>The ideal case, with every assumption labelled as one.</td><td>Banking mentor</td><td><span class="pill solid">Agreed</span> (decision 29)</td></tr>
+<tr><td><b>Tax fear</b></td><td>Listed as the main risk.</td><td>Answered by a privacy promise: the record lives on the vendor's phone, we collect no bank statements, contracts or account details, and nothing goes to a lender or the government unless the vendor shares it.</td><td>Both</td><td><span class="pill solid">Agreed</span> (decision 30)</td></tr>
+<tr><td><b>Why a vendor joins</b></td><td>For a loan after three months.</td><td>For value on the first day: fake slips caught, the day's accounts closed, what sells. The loan is a later option.</td><td>Investor mentor, on the cost of winning vendors</td><td><span class="pill solid">Agreed</span> (decision 31)</td></tr>
+<tr><td><b>Who it is for</b></td><td>Vendors who want a loan and accept being on record.</td><td>Any vendor, including one who would never join a state scheme.</td><td>Both</td><td><span class="pill solid">Agreed</span> (decision 31)</td></tr>
+<tr><td><b>Where the loan happens</b></td><td>An application step inside the app.</td><td>With the lender, outside the app. The vendor shares a merchant profile when they apply.</td><td>The team</td><td><span class="pill solid">Agreed</span> (decision 31). The demo page still says "Apply with this record".</td></tr>
+<tr><td><b>What data we use</b></td><td>Sales, and possibly an uploaded bank statement.</td><td>Only what the vendor's own use of the app creates: the reconciled sales, the photos and the checks.</td><td>Banking mentor, on alternative data</td><td><span class="pill solid">Agreed</span> (decision 30)</td></tr>
+<tr><td><b>How vendors find us</b></td><td>A feature in a bank app or LINE. One idea was a one-off cheap loan for signing up.</td><td>A state campaign is the hook, as Khon La Khrueng was. A launch offer is not a plan.</td><td>Investor mentor</td><td><span class="pill solid">Agreed</span></td></tr>
+<tr><td><b>Sovereign AI</b></td><td>One line in the pitch (decision 7).</td><td>Dropped.</td><td>Investor mentor</td><td><span class="pill check">Proposed</span></td></tr>
+<tr><td><b>Beyond Thailand</b></td><td>Thailand only.</td><td>Name one more market where the same record would work.</td><td>Investor mentor</td><td><span class="pill assume">Open</span></td></tr>
+<tr><td><b>What the government gets</b></td><td>A wider tax base, in return for distribution (the investor mentor's deal).</td><td>Loan schemes that reach more vendors, and totals, not records. Tax is a long-term by-product.</td><td>The team</td><td><span class="pill solid">Agreed</span> (decision 32). Still our weakest point and untested. See <a href="#govgets">what the government gets</a>.</td></tr>
+</table>
+</div>
+
+<h3>The pivot story, for a slide</h3>
+<ol>
+<li>We set out to give vendors a sales record that unlocks a loan.</li>
+<li>Our investor mentor told us vendors avoid being on record for fear of tax, and that winning them one by one costs too much. Our banking mentor told us lending on sales data already exists, and to look for data nobody uses yet.</li>
+<li>So the app now earns its place on the first day by catching fake slips and closing the day's accounts. The record stays on the vendor's phone. It becomes a merchant profile only when the vendor chooses to apply for a loan.</li>
+</ol>
+<p><b>The tax line, worded carefully:</b> "Small vendors avoid being on record because a record can turn into a tax bill." Our investor mentor raised this as the first barrier, and our banking mentor agreed it is a realistic problem when we put it to him. So do not write "both mentors told us". A shop owner told Thai PBS in October 2025 that she was charged back taxes after joining Khon La Khrueng, which is evidence we can cite without naming anyone.</p>
+
+<h3>From our investor mentor</h3>
+<p>His verdict: the idea can work, but not as a startup that sells to vendors. Take it to the government.</p>
+<div class="scroll">
+<table>
+<tr><th>Topic</th><th>For a slide</th><th>What we did with it</th></tr>
+<tr><td>The business model</td><td>A venture investor told us he would not fund this as a startup, and that it could work as a public product.</td><td>The government is now the customer.</td></tr>
+<tr><td>Reaching vendors</td><td>Scale has to be quick and cheap. The state's own apps are the cheapest route to millions of merchants.</td><td>Distribution is through the state's merchant app and its campaigns.</td></tr>
+<tr><td>Why a good product is not enough</td><td>A product that has to be sold one stall at a time does not survive.</td><td>We stopped planning to win vendors one by one.</td></tr>
+<tr><td>The deal with the state</td><td>The state gains a wider tax base. In return it puts the tool in front of merchants.</td><td>This is the centre of the government pitch.</td></tr>
+<tr><td>The vendor's side</td><td>Being on record should feel like a benefit, not a penalty.</td><td>A cheaper loan is the reward for keeping a record.</td></tr>
+<tr><td>Tax fear</td><td>A vendor weighs a cheaper loan against being seen by the tax office.</td><td>Tax fear moved from a risk to something the product answers.</td></tr>
+<tr><td>Why small loans cost so much</td><td>An unsecured small loan that fails is written off, so lenders charge for that risk.</td><td>Better evidence about the merchant is how the rate comes down.</td></tr>
+<tr><td>Data the state already has</td><td>Co-payment schemes made merchants' sales visible. Only since September 2026 has that data led to loans.</td><td>Out of date in one respect: state banks now lend on three months of it.</td></tr>
+<tr><td>Beyond Thailand</td><td>The same problem exists wherever street vendors take QR payments.</td><td>One line on a second market.</td></tr>
+<tr><td>Sovereign AI</td><td>Not for a slide.</td><td>Dropped from the pitch.</td></tr>
+</table>
+</div>
+
+<h3>Figures we were given, checked</h3>
+<p>These were quoted to us in conversation. Use the last column on a slide.</p>
+<div class="scroll">
+<table>
+<tr><th>What we heard</th><th>What we found</th><th>Say this</th></tr>
+<tr><td>About 10% of Thais pay income tax and the other 90% do not.</td><td>12.57 million people filed for 2024 and 5.14 million owed tax. That is about 8% of the population by our arithmetic. Most of the rest are exempt or informal.</td><td>"Only 5.1 million of 12.6 million filers owed income tax for 2024." <span class="pill solid">Solid</span></td></tr>
+<tr><td>PromptPay has been free since 2016, and SCB made transfers free first.</td><td>Registration opened in July 2016. Transfers up to ฿5,000 are free and larger ones carry small fees. Banks dropped most digital transfer fees from March 2018, when SCB announced it and Kasikorn followed the next day.</td><td>"PromptPay launched in 2016, and from 2018 banks dropped most digital transfer fees." <span class="pill check">Check</span></td></tr>
+<tr><td>A transfer between banks used to cost about ฿30.</td><td>Reports give ฿20 to ฿50. SCB charged ฿25.</td><td>"About ฿20 to ฿50." <span class="pill check">Check</span></td></tr>
+<tr><td>Free transfers destroyed banks' fee income and led to layoffs.</td><td>Transfer fees were about 12% of banks' fee income in 2017. Branches fell from about 6,700 in 2018 to about 4,900 in 2024, and staff from about 150,000 to about 127,000. Reports blame digital banking as a whole.</td><td>Use the branch figures, not "destroyed". <span class="pill check">Check</span></td></tr>
+<tr><td>A US lender that scored merchants on their daily sales was bought by American Express.</td><td>That was Kabbage, bought in August 2020. OnDeck, also named to us, was bought by Enova in 2020.</td><td>"Kabbage, bought by American Express in 2020." <span class="pill solid">Solid</span></td></tr>
+<tr><td>Merchant cash advances cost about three times a bank loan.</td><td>Guides give yearly rates of 40% to 350%, against about 6% to 12% for a bank loan.</td><td>"Many times the rate of a bank loan." <span class="pill check">Check</span></td></tr>
+<tr><td>Small merchants pay 20% to 40% a year.</td><td>The cap on personal loans is 25%. Caps of 33% for nano finance and 36% for pico finance are reported but not confirmed. LINE BK's loan to restaurants on LINE MAN Wongnai is reported at 32% to 33%.</td><td>"Licensed small loans run at about 25% to 36% a year." <span class="pill check">Check</span></td></tr>
+<tr><td>Khon La Khrueng brought merchants onto the tax system.</td><td>Not confirmed. The Finance Minister said in October 2025 that scheme data would not go to the Revenue Department. A shop owner in the same report said she had been charged back taxes.</td><td>"Merchants fear that joining exposes them to tax, whatever the official position." <span class="pill solid">Solid</span></td></tr>
+<tr><td>American Express charged 3.25% against 2.5% for Visa and Mastercard.</td><td>Could not be verified.</td><td>Do not use.</td></tr>
+<tr><td>Raise the taxpayer base from 10% to 15% of the population.</td><td>No official target found.</td><td>Do not use as a target.</td></tr>
+<tr><td>Alpha X, a division of SCB, lends for yachts and luxury homes.</td><td>Alpha X is an SCBX Group company that finances cars, big bikes and yachts priced at ฿3 million or more.</td><td>Not needed for the pitch.</td></tr>
+</table>
+</div>
+
+<h3>From our banking mentor</h3>
+<p>His verdict: lending on sales data is the right idea and is already being done, so stand out with data nobody uses yet, and be bold about it.</p>
+<div class="scroll">
+<table>
+<tr><th>Topic</th><th>For a slide</th><th>What we did with it</th></tr>
+<tr><td>It already exists</td><td>Sales data for loans is proven. The open question is what else a lender can learn.</td><td>Our difference is now the alternative data, not the sales record alone.</td></tr>
+<tr><td>What is ordinary</td><td>Money in and money out is what everyone already reads.</td><td>Income totals are the base, not the pitch.</td></tr>
+<tr><td>What AI is good at</td><td>Language models are strongest on photos, text and conversation, not on sums.</td><td>The model reads photos and text. Plain code still does every sum (decision 4).</td></tr>
+<tr><td>Nobody has won yet</td><td>Every lender is looking for alternative data and nobody has a proven answer.</td><td>This is the gap we aim at.</td></tr>
+<tr><td>Be bold</td><td>We chose the bold case and labelled what we assume.</td><td>Assumptions are marked in the flow and on the slides.</td></tr>
+<tr><td>Know the merchant</td><td>Lenders see what a merchant earns. They do not see what kind of business it is or how it is run.</td><td>The merchant profile.</td></tr>
+<tr><td>Data from elsewhere</td><td>A bank's app sees only the payments made through it. Money paid into a vendor's other accounts and cash are missing.</td><td>Our till checks a slip from any bank and records cash.</td></tr>
+<tr><td>Proving without showing</td><td>A vendor could prove they meet a lender's rule without handing over the figure.</td><td>Proposed as the pass or fail share. His doubt about the government stays in the answer.</td></tr>
+<tr><td>The planning chatbot</td><td>How a merchant plans their day is evidence of how they run the business.</td><td>A candidate data source: the morning plan against what actually sold.</td></tr>
 </table>
 </div>
 
@@ -73,7 +172,7 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <li><b>No credit:</b> 78% of new small firms with no financial history are refused a loan. Bank lending to small businesses has shrunk for 17 quarters in a row, to Q3 2026.</li>
 <li><b>Costly alternatives:</b> informal lenders typically charge 240% a year or more, against a legal cap of 15%.</li>
 <li><b>Fake slips:</b> vendors accept a slip shown on a phone. News cases from 2022 to 2026 show losses of ฿500 to ฿5,000 a time, Slip-check services exist for developers and online sellers, but none is packaged for a stall owner with an income record.</li>
-<li><b>A door half open:</b> in 2026 a state bank scheme lent up to ฿50,000 on three months of sales data, but only for sales made through one bank's merchant app. Its registration closed on 31 October 2026, so say it "ran".</li>
+<li><b>A door open for some:</b> since September 2026 state banks lend on three months of sales made through Krungthai's merchant app: up to ฿50,000 at 0.75% a month at the Government Savings Bank, and up to ฿3 million from 3.5% a year at Krungthai. Sales outside that app do not count. The Government Savings Bank's registration closed on 31 October 2026, so say it "ran".</li>
 </ul>
 
 <h2>Who it is for</h2>
@@ -82,7 +181,7 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <li><b>First users:</b> stall vendors. Thailand has about 780,700 street vendors, 160,500 of them in Bangkok.</li>
 <li><b>Next:</b> sellers who take orders in LINE chat. The slip reading is the same and the order message replaces the product photo.</li>
 <li><b>Not for:</b> online marketplace sellers. The platform already records their sales and banks already lend against it.</li>
-<li><b>Who else uses it:</b> lenders that need income evidence, and banks whose merchant apps could host it.</li>
+<li><b>Who else uses it:</b> the government as customer and distributor, lenders that need evidence about a vendor, and the state bank whose merchant app could host it.</li>
 <li><b>Rough size:</b> 5.4 million informal workers sell goods or food. How many run their own stall, take QR and keep no records is not measured. Our working guess is several hundred thousand, and it rests on assumed shares (see the stats table).</li>
 </ul>
 
@@ -100,8 +199,115 @@ mark{background:#faeeda;color:#412402;padding:1px 5px;border-radius:4px;font-wei
 <p>It can sit inside a bank's merchant app or run on its own.</p>
 <p><b>What is new:</b> slip checkers verify the money, and camera checkouts see the item but need counter hardware. We found no tool that links the slip and the item from one phone photo.</p>
 
-<h2>What we are building: the flow</h2>
-<p>Four rows show who acts at each of the six stages. The highlighted box is the only new habit for the vendor. The dashed box is the only part that needs access to bank systems, so it is an assumption and not built today.</p>
+<h2 id="flow">What we are building: the flow</h2>
+<p><b>The one-slide version</b>, redrawn on 28 November after the mentor sessions: three jobs at three moments, two yes or no decisions, and the alternative data that builds up underneath. Files for the deck: <a href="assets/main-flow.png">PNG</a> and <a href="assets/main-flow.svg">SVG</a>.</p>
+<div class="wide" style="margin-bottom:18px"><div class="scroll">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" role="img" aria-label="Flowchart of what we are building" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>What we are building</title>
+  <defs>
+    <marker id="mf-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#22201c"/>
+    </marker>
+    <marker id="mf-arrowg" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#0f6e56"/>
+    </marker>
+  </defs>
+  <rect width="1920" height="1080" fill="#fbfaf7"/>
+  <text x="50" y="104" font-size="58" font-weight="700" fill="#22201c">What we are building</text>
+  <text x="50" y="154" font-size="27" fill="#6b675f">An AI assistant on a street vendor's phone. It does three jobs, at three moments.</text>
+  <text x="1870" y="154" text-anchor="end" font-size="19" fill="#6b675f">Dashed outline: not built yet</text>
+  <g font-size="22" font-weight="700" fill="#0f6e56" letter-spacing="2">
+    <text x="332" y="248">EVERY SALE</text>
+    <text x="936" y="248">EVERY DAY</text>
+    <text x="1298" y="248">WHEN THE VENDOR CHOOSES</text>
+  </g>
+  <g stroke="#22201c" stroke-width="3" fill="none" marker-end="url(#mf-arrow)">
+    <path d="M280 370 H330"/>
+    <path d="M642 370 H692"/>
+    <path d="M884 370 H934"/>
+    <path d="M789 450 V566"/>
+    <path d="M1246 370 H1296"/>
+    <path d="M1488 370 H1538"/>
+    <path d="M1393 450 V566"/>
+  </g>
+  <g font-size="21" font-weight="700" fill="#22201c">
+    <text x="909" y="352" text-anchor="middle">No</text>
+    <text x="805" y="516">Yes</text>
+    <text x="1513" y="352" text-anchor="middle">Yes</text>
+    <text x="1409" y="516">No</text>
+  </g>
+  <g stroke="#0f6e56" stroke-width="3" fill="none" marker-end="url(#mf-arrowg)">
+    <path d="M1091 460 V738"/>
+    <path d="M1705 740 V464"/>
+  </g>
+  <g font-size="20" font-weight="700" fill="#0f6e56">
+    <text x="1105" y="712">builds up</text>
+    <text x="1693" y="712" text-anchor="end">feeds the profile</text>
+  </g>
+  <rect x="50" y="280" width="230" height="180" rx="90" fill="#f1efe8" stroke="#cfc9bb" stroke-width="2"/>
+  <text x="165" y="352" text-anchor="middle" font-size="25" font-weight="700" fill="#22201c">A customer pays</text>
+  <text x="165" y="388" text-anchor="middle" font-size="21" fill="#444441">by QR from any bank,</text>
+  <text x="165" y="416" text-anchor="middle" font-size="21" fill="#444441">or in cash</text>
+  <rect x="332" y="280" width="310" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <circle cx="332" cy="280" r="24" fill="#0f6e56"/>
+  <text x="332" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">1</text>
+  <text x="487" y="352" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Checks the payment</text>
+  <text x="487" y="390" text-anchor="middle" font-size="21" fill="#444441">The phone's camera reads</text>
+  <text x="487" y="418" text-anchor="middle" font-size="21" fill="#444441">the slip and the order</text>
+  <path d="M694 370 L789 290 L884 370 L789 450 Z" fill="#faeeda" stroke="#633806" stroke-width="2.5"/>
+  <text x="789" y="364" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">Fake or</text>
+  <text x="789" y="389" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">reused slip?</text>
+  <rect x="619" y="568" width="340" height="100" rx="14" fill="#fbeaea" stroke="#a32d2d" stroke-width="2.5"/>
+  <text x="789" y="610" text-anchor="middle" font-size="25" font-weight="700" fill="#7a1f1f">Warns the vendor</text>
+  <text x="789" y="643" text-anchor="middle" font-size="21" fill="#7a1f1f">before the goods are handed over</text>
+  <rect x="936" y="280" width="310" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <circle cx="936" cy="280" r="24" fill="#0f6e56"/>
+  <text x="936" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">2</text>
+  <text x="1091" y="352" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Keeps the books</text>
+  <text x="1091" y="390" text-anchor="middle" font-size="21" fill="#444441">Takings, what sold and</text>
+  <text x="1091" y="418" text-anchor="middle" font-size="21" fill="#444441">costs, with no typing</text>
+  <path d="M1298 370 L1393 290 L1488 370 L1393 450 Z" fill="#faeeda" stroke="#633806" stroke-width="2.5"/>
+  <text x="1393" y="364" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">Wants</text>
+  <text x="1393" y="389" text-anchor="middle" font-size="20" font-weight="700" fill="#412402">a loan?</text>
+  <rect x="1243" y="568" width="300" height="100" rx="14" fill="#f1efe8" stroke="#cfc9bb" stroke-width="2.5"/>
+  <text x="1393" y="610" text-anchor="middle" font-size="25" font-weight="700" fill="#22201c">Nothing is shared</text>
+  <text x="1393" y="643" text-anchor="middle" font-size="21" fill="#444441">The record stays private</text>
+  <rect x="1540" y="280" width="330" height="180" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3" stroke-dasharray="12 8"/>
+  <circle cx="1540" cy="280" r="24" fill="#0f6e56"/>
+  <text x="1540" y="289" text-anchor="middle" font-size="25" font-weight="700" fill="#ffffff">3</text>
+  <text x="1705" y="340" text-anchor="middle" font-size="27" font-weight="700" fill="#22201c">Supports a loan</text>
+  <text x="1705" y="376" text-anchor="middle" font-size="21" fill="#444441">Writes a merchant profile</text>
+  <text x="1705" y="404" text-anchor="middle" font-size="21" fill="#444441">the vendor shares with a</text>
+  <text x="1705" y="432" text-anchor="middle" font-size="21" fill="#444441">lender. The lender decides.</text>
+  <rect x="332" y="740" width="1538" height="166" rx="14" fill="#ffffff" stroke="#0f6e56" stroke-width="3"/>
+  <text x="356" y="778" font-size="21" font-weight="700" fill="#0f6e56" letter-spacing="2">ALTERNATIVE DATA, BUILT UP FROM EVERYDAY USE</text>
+  <text x="1846" y="778" text-anchor="end" font-size="20" fill="#6b675f">What sales totals alone cannot tell a lender</text>
+  <g>
+    <rect x="356" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="658" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="960" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="1262" y="796" width="282" height="90" rx="10" fill="#e1f5ee"/>
+    <rect x="1564" y="796" width="282" height="90" rx="10" fill="#e1f5ee" stroke="#0f6e56" stroke-width="2" stroke-dasharray="10 7"/>
+  </g>
+  <g text-anchor="middle" font-size="21" font-weight="700" fill="#085041">
+    <text x="497" y="834">What the stall sells</text>
+    <text x="799" y="834">Costs and margin</text>
+    <text x="1101" y="834">How steadily it trades</text>
+    <text x="1403" y="834">Customers who return</text>
+    <text x="1705" y="834">Where it trades</text>
+  </g>
+  <g text-anchor="middle" font-size="18" fill="#085041">
+    <text x="497" y="864">photos of each order</text>
+    <text x="799" y="864">photos of supplier receipts</text>
+    <text x="1101" y="864">days and hours kept</text>
+    <text x="1403" y="864">counted from payment slips</text>
+    <text x="1705" y="864">same pitch, day after day</text>
+  </g>
+  <rect x="50" y="946" width="1820" height="84" rx="14" fill="#e1f5ee"/>
+  <text x="960" y="998" text-anchor="middle" font-size="26" font-weight="600" fill="#085041">The record stays on the vendor's phone. Nothing goes to a lender or the government unless the vendor shares it.</text>
+</svg>
+</div></div>
+<p><b>The detailed version</b> below is older and shows the one-photo route. Four rows show who acts at each of the six stages. The highlighted box is the only new habit for the vendor. The dashed box is the only part that needs access to bank systems, so it is an assumption and not built today.</p>
 <!--AFWRAP-START-->
 <p><b>Explainer video.</b> A 62-second narrated walk through the six steps: <a href="assets/explainer.mp4">assets/explainer.mp4</a>.</p>
 <p><b>Animated version.</b> It plays through all twelve actions. Use Back, Next and Pause, or the arrow keys after clicking it. Full screen: <a href="animated-flow.html">animated-flow.html</a>.</p>
@@ -352,13 +558,12 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 </ul>
 
 <h2 id="built">Prototype: what is built</h2>
-<p>The app is in <code>ui/</code> and is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>. All data in it is fictional. This list follows <a href="decisions.md">decisions.md</a> as of 13:40 on 28 November.</p>
+<p>The app is in <code>ui/</code> and is live at <a href="https://tsin-codex-hackathon.vercel.app">tsin-codex-hackathon.vercel.app</a>. All data in it is fictional. This list follows <a href="decisions.md">decisions.md</a> as of 15:34 on 28 November.</p>
 <ul>
-<li><b>Built:</b> snap a sale (one photo of slip and dish, item named from the menu, price checked against the menu). Check a slip by live camera, ending red, amber or green. A ledger with a hash chain. Costs from a receipt photo. Close day with totals and exceptions. A printable income statement with 90 sample days. A passbook a lender opens by QR. A loan-note reader that shows the yearly rate against the 15% legal cap. A Charge page that shows an exact-amount PromptPay QR.</li>
-<li><b>Being built:</b> the tap-grid till with an order queue. "Explain my account", which groups transfers by dish, and a tax position meter.</li>
-<li><b>In a pull request:</b> the income record page with a sample application step (<code>ui/record.html</code>).</li>
-<li><b>Not built:</b> voice for cash sales, a real application to a lender, a real bank lookup unless an EasySlip key is set, a test set with accuracy and cost per sale, and a Codex log.</li>
+<li><b>Built:</b> a tap-grid till (dish tiles, a PromptPay QR for the exact amount of each order, open orders kept until paid, cash with change). Check a slip by live camera, ending red, amber or green. Snap a sale from one photo of slip and dish. A ledger with a hash chain. Costs from a receipt photo. Close day with totals and exceptions. A printable income statement with 90 sample days. A passbook a lender opens by QR. "Explain my account", which groups transfers by dish. The income record page with a sample application step. A loan-note reader that shows the yearly rate against the 15% legal cap. Ask, where the vendor puts questions about their own trade in plain words and sees insight cards, with every figure computed in code (decision 25). Trade checks on the income record: round trips between two accounts, income tied to an order, payer spread and costs recorded (decision 26).</li>
+<li><b>Not built:</b> the written merchant profile, the tax position meter, the pass or fail share, any link into Thung Ngern or Pao Tang, voice for cash sales, a real application to a lender, a real bank lookup unless an EasySlip key is set, and a test set with accuracy and cost per sale. No Codex log is kept (decision 21).</li>
 <li><b>Known limits:</b> not yet tried on a real phone camera. The edited-image check compares file bytes, so a slip that was re-saved also reads as edited.</li>
+<li><b>Where the data lives:</b> the record is stored in the browser on the vendor's phone, and our server has no database. A photo is sent to our server and on to an AI model to be read, and we do not save it. If an EasySlip key is set, a slip's details go to EasySlip to be checked.</li>
 </ul>
 <p><b>Assumed, not built:</b> the bank confirming that money arrived, and the lender's side of the application. Both need access to bank systems.</p>
 
@@ -367,13 +572,17 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <ul>
 <li><b>Colours:</b> green means a bank confirmed the transfer. Amber means the slip reads correctly but no bank was asked. Red means broken, reused, edited, or the amount disagrees.</li>
 <li><b>Bank check:</b> a demo bank in the demo, labelled as such. EasySlip is the real route when a key is set. Say "checked", never "bank-verified".</li>
-<li><b>Framing:</b> a merchant-owned income record for vendors on a personal account at any bank. Never "AI bookkeeping", because Krungthai's merchant app already has one.</li>
+<li><b>Framing:</b> a public tool for merchants, offered through the state's merchant app. What is new is the sales that app does not record and a merchant profile read from photos (decisions 27 and 28). Never "AI bookkeeping", and never present lending on sales data as new, because Krungthai's merchant app already does both.</li>
 <li><b>AI's job:</b> the model only reads (slip fields, item, receipt, loan note). Plain tested code does every check and every sum, and the owner confirms before anything is saved.</li>
-<li><b>Vision model:</b> it runs on Claude today and must be declared in the submission. Moving it to an OpenAI model is an open question.</li>
-<li><b>Who pays:</b> the lender, per checked statement. Pilot to name: the Government Savings Bank. Fallback: a virtual bank.</li>
-<li><b>Tax:</b> a tax position meter shows the distance to the Revenue Department's reporting line and the VAT line, labelled as an estimate. The Bangkok pitch income cap is not shown, because the figure is unconfirmed.</li>
-<li><b>Sovereign AI:</b> one line in the pitch, not a theme. The record is the merchant's own and portable under the Bank of Thailand's Your Data rules.</li>
+<li><b>Vision model:</b> it stays on Claude and is declared in the submission (decision 22). No Codex log is kept (decision 21).</li>
+<li><b>Who pays:</b> the government, as customer and distributor (decision 27). In the pitch this replaces "the lender pays for each checked statement", which stays as the fallback.</li>
+<li><b>Privacy:</b> the record lives on the vendor's phone. We collect no bank statements, contracts or account details, and nothing goes to a lender or the government unless the vendor shares it (decision 30).</li>
+<li><b>Why a vendor joins:</b> for value on the first day. The loan application happens with the lender, outside the app, and the vendor can share a merchant profile when they apply (decision 31).</li>
+<li><b>Tax:</b> a tax position meter was proposed and is not built (decision 18). The Bangkok pitch income cap is not shown, because the figure is unconfirmed.</li>
+<li><b>Sovereign AI:</b> one line in the pitch at most (decision 7). A mentor said it does not fit, so dropping it is proposed and not yet agreed.</li>
 <li><b>Seller checks:</b> rules flag income unlike the stall's own trade. Shown only if a judge asks, and never called fraud detection.</li>
+<li><b>Freeze:</b> the app freezes at 17:30. Decision 23 set fixes only from 14:45, and Ask and trade checks were added after it (decisions 25 and 26). The written merchant profile and the links into the state's apps are pitch material, labelled as not built.</li>
+<li><b>The look:</b> Liquid Glass over a dark ground, with a line glyph on every title and button (decision 24).</li>
 </ul>
 
 <h2 id="record">The income record</h2>
@@ -386,8 +595,63 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>Who paid:</b> transfers by the customer's bank.</li>
 <li><b>Checks:</b> slips read, how many a bank confirmed, what was left out, and a fingerprint a lender can scan to confirm nothing was changed.</li>
 <li><b>Sharing:</b> totals and transfer references are shared. Customer names and photos are not.</li>
-<li><b>Apply:</b> the vendor picks a lender, sees an illustrated limit, ticks consent and sends. Nothing leaves the phone in the demo.</li>
+<li><b>Share when applying:</b> the loan application happens with the lender, outside the app. The vendor picks a lender, ticks consent and shares the record for that application only. The demo page heads this step "Apply with this record", shows an illustrated limit, and sends nothing.</li>
 </ul>
+
+<h2 id="altdata">Alternative data: what else helps a vendor get a loan</h2>
+<p>Our banking mentor's advice was to go beyond money in and money out, and to use what vision and language models read well: photos, documents and conversation. We researched what lenders have tried. Sales data is proven. Photos and text are almost untested. Nobody has a winner. <b>Decided on 28 November:</b> we use only the data that the vendor's own use of the app creates. We do not collect bank statements, contracts or bills (decision 30).</p>
+<div class="scroll">
+<table>
+<tr><th>Data</th><th>What a lender learns</th><th>Where it has been tried</th><th>In our app today</th><th>Watch out</th></tr>
+<tr><td><b>1. Photos of the order</b></td><td>What the stall sells, at what prices, and how varied the menu is.</td><td>Aye Finance in India completed a pilot in March 2026 that estimates a shop's sales from photos of the premises, for garment and grocery shops. It published no accuracy or repayment result. We found no lender reading photos of the goods sold.</td><td>Built. The item is named from the photo, and "What sells" is on the income record.</td><td>Unproven as a sign of repayment. Say so.</td></tr>
+<tr><td><b>2. Photos of cost receipts</b></td><td>The daily routine of buying stock and selling it, and the margin on each dish.</td><td>A CGAP study in March 2024 covered lenders using supplier and platform data in India. Models built on transaction data alone did as well as models built on credit history alone, and the two together did better.</td><td>Built. A cost is added from a receipt photo, and costs and net are on the income record.</td><td>A vendor can leave receipts out, so the margin is self-reported.</td></tr>
+<tr><td><b>3. Timing and steadiness</b></td><td>Days traded, hours kept, and the best and worst day.</td><td>Standard for lenders that use sales flows, such as MYbank in China and Kopo Kopo in Kenya. (Check.)</td><td>Built. "Steadiness" is on the income record.</td><td>A study of Kopo Kopo found merchants' sales doubled in the month before they took an advance. People shape the data to qualify. Our step-up flag and the round-trip check exist for this (decisions 8 and 26). (Check.)</td></tr>
+<tr><td><b>4. Who pays</b></td><td>The share of customers who come back, and whether income depends on a few payers.</td><td>We found no lender using it.</td><td>Built as a trade check: payer spread counts the distinct payers and the largest one (decision 26).</td><td>Customer names are personal data. Count them on the phone and share only the totals.</td></tr>
+<tr><td><b>5. Conversations with the AI</b></td><td>How the owner plans stock and prices, asks about their accounts, and whether their changes work.</td><td>Research only. One study of 2,460 small loans found that adding text improved the prediction of default. We found no lender using chats or voice notes. (Check.)</td><td>Partly built. Ask lets the vendor put questions about their own trade in plain words (decision 25). The questions are not kept or used as evidence.</td><td>An assumption. It needs the vendor's consent each time.</td></tr>
+<tr><td><b>6. A bank statement</b></td><td>That the deposits match the record.</td><td>dStatement has let a customer send a statement from one Thai bank to another since January 2022, among nine banks. The Bank of Thailand's Your Data rules extend sharing of personal deposit account data by the end of 2026.</td><td>Not collected, by decision 30. The income record lists it as something the lender gets from the bank.</td><td>We never hold it.</td></tr>
+<tr><td><b>7. Utility bills and tax filings</b></td><td>That the person and the address are real and that bills are paid.</td><td>The Bank of Thailand's planned exchange will pool government, utility and bank transaction records for vendors and online sellers without payslips, between mid and late 2027.</td><td>Not collected, by decision 30.</td><td>A lender can get these through the exchange, with the vendor's consent.</td></tr>
+<tr><td><b>8. A pass or fail</b></td><td>That the vendor meets the lender's rule, without the figure.</td><td>We found no lender that accepts one. India's data sharing system can pass derived figures to a lender. Proofs that hide the number are concepts only.</td><td>Partly built. The passbook is signed and a lender can check it by QR. The pass or fail share is not built.</td><td>Our banking mentor doubts the government would accept it. Present it as a choice the vendor controls.</td></tr>
+</table>
+</div>
+
+<h3>What we lead with: the merchant profile</h3>
+<p>Rows 1 to 4 together are a merchant profile: what the stall sells, how its day runs, how steady it is and who comes back. All of it comes from the vendor's own use of the app: the daily reconciliation, the photos and the checks. The income record already shows most of it. What is new is putting it in words a loan officer can read in a minute, with every line tied to the photos behind it. The model reads and writes the words, and code does every sum (decision 4). The written profile is not built. The trade checks already compute two of its parts, payer spread and costs against income (decision 26). Rows 5 and 8 are the bold assumptions.</p>
+
+<h3>A new business</h3>
+<p>Krungthai's loan asks for a year in business and the Government Savings Bank's asks for three months of sales. A stall that opens tomorrow has neither. Our record starts on the first day of trading. The answer abroad is to start small: India's street vendor loans step up from 15,000 to 25,000 to 50,000 rupees as each is repaid (check). The CGAP study found transaction data most useful for borrowers who are new to credit.</p>
+
+<h3>Bank statements and contracts: not collected</h3>
+<p>We do not ask a vendor to upload a bank statement, a rental contract or any account details (decision 30). A lender that wants a statement can get it from the vendor's bank with the vendor's consent, through dStatement today and Your Data from the end of 2026. The research supports the choice. We found no Thai lender that scores saving or spending habits, and scoring them is profiling: a list of payments can reveal health or religion.</p>
+
+<h3 id="lendercosts">Data that lowers a lender's costs</h3>
+<p>A lender spends money at three points: checking the borrower, deciding how much to lend, and dealing with loans that go bad. "KYC" strictly means the identity check, and that is already cheap in Thailand. The costly parts are knowing that the business is real and losing the money when a loan fails. Everything below comes from the vendor's own use of the app and is shared only by choice.</p>
+<ul>
+<li><b>The identity check is the cheap part:</b> a digital identity check costs a private firm up to ฿200, and a credit bureau report about ฿100. (Check: both figures are several years old.)</li>
+<li><b>State lenders already take app data in place of paperwork:</b> the Government Savings Bank's loan for Thung Ngern merchants asks for three months of sales in the app. The report we read mentions no documents and no visit to the stall.</li>
+<li><b>Bad loans are the expensive part:</b> 23.40% of pico finance lending was bad at 31 March 2025 (solid), against about 2.8% for all bank lending (check). Small business loans run at about 9% to 11% (check).</li>
+<li><b>The state already pays for failed small loans:</b> on 1 July 2025 the cabinet approved closing and writing off more than 200,000 bad accounts from state policy loans at the Government Savings Bank, with no further collection, and more than 300,000 Covid-era accounts to follow. (Solid.)</li>
+<li><b>Chasing is limited by law:</b> a collector may contact a debtor once a day, between 08:00 and 20:00 on weekdays and 08:00 and 18:00 on holidays, and may not tell other people about the debt. (Solid.) So preventing a bad loan matters more than collecting one.</li>
+<li><b>Digital checks have cut costs abroad:</b> India's government says its digital systems cut the cost of an identity check from about 1,000 rupees to about 6. MYbank in China reports 2 to 3 yuan to make a loan, against 2,000 at a traditional bank, by its own figures. (Check.)</li>
+</ul>
+<div class="scroll">
+<table>
+<tr><th>The lender's cost</th><th>Data from the app</th><th>What it replaces or prevents</th><th>Evidence</th><th>In the app today</th></tr>
+<tr><td rowspan="5"><b>Checking the business is real</b></td><td>The same stall in months of photos</td><td>A loan officer's visit.</td><td>None found. Aye Finance's photo pilot was meant to cut fieldwork.</td><td>The photos exist. Nothing assembles them.</td></tr>
+<tr><td>Where it trades: the same pitch day after day, from the phone's location with consent</td><td>The visit, and "we cannot find them".</td><td>None found. Bangkok registers about 3,700 vendors at about 60 official points, out of some 160,000 street vendors, so most have no official proof of place. (Check.)</td><td>Not built.</td></tr>
+<tr><td>How long it has traded: the date of the first recorded sale</td><td>Proof of time in business. Krungthai asks for a year.</td><td>None needed.</td><td>In the record.</td></tr>
+<tr><td>The name on the vendor's own PromptPay</td><td>Ties the account to one person.</td><td>None needed.</td><td>Built. Every slip must match it (decision 13).</td></tr>
+<tr><td>Regular suppliers and rent receipts</td><td>Named people who can confirm the stall.</td><td>None found.</td><td>Receipt photos are built.</td></tr>
+<tr><td rowspan="3"><b>Deciding how much to lend</b></td><td>Costs and margin</td><td>A guess at income. Bank of Thailand rules ask a lender to consider what a borrower has left to repay with.</td><td>The CGAP study on transaction data.</td><td>Built, from receipts the vendor chooses to add.</td></tr>
+<tr><td>Quiet days and seasons</td><td>Instalments that fall due in slow weeks.</td><td>Weak. A trial in West Bengal found that weekly or monthly repayment made no difference to default. (Check.)</td><td>"Steadiness" is on the income record.</td></tr>
+<tr><td>Informal debts, read from loan notes</td><td>Debt that a credit bureau cannot see.</td><td>None found.</td><td>The loan-note reader is built. Sharing is not.</td></tr>
+<tr><td rowspan="5"><b>Fewer bad loans, and cheaper chasing</b></td><td>Early warning: sales falling week on week</td><td>A missed payment. The loan is rescheduled before it fails.</td><td>None found. Untested.</td><td>Not built.</td></tr>
+<tr><td>Repayment matched to takings: a "set aside this much today" prompt at close of day</td><td>Instalments the day's takings cannot cover.</td><td>Square reported about 4% of advances going bad when repayment came from a daily share of card sales. Its own figure, from 2017. (Check.)</td><td>Not built. Automatic deduction would need a bank.</td></tr>
+<tr><td>Staying reachable: the app is the vendor's daily till</td><td>A dead phone number, and contact the law limits to once a day.</td><td>A trial in the Philippines found reminders worked only when they named the loan officer, and only for repeat borrowers. (Check.)</td><td>Not built.</td></tr>
+<tr><td>Proof of use: a receipt photo of what the loan bought</td><td>A loan spent on something else.</td><td>None found.</td><td>Receipt photos are built.</td></tr>
+<tr><td>A repayment history kept in the same record</td><td>Starting from nothing at the next loan.</td><td>Mixed. India's street vendor scheme steps loans up as each is repaid, and still reported 12% to 16% as bad. (Check.)</td><td>Not built.</td></tr>
+</table>
+</div>
+<p><b>What to claim:</b> the app's data replaces the visit and helps prevent a bad loan. It does not make chasing easier, and Thai law leaves little to chase. Three of these ideas have no evidence behind them yet: where the stall trades, early warning, and staying reachable. Present them as bets. The last group also needs the vendor to keep sharing while a loan runs, so the privacy promise needs one more line: sharing lasts only as long as the loan, and only by agreement.</p>
 
 <h2 id="lenders">What lenders ask for</h2>
 <p>A ledger the vendor keeps is probably not enough alone. Every precedent we found uses data from a platform, so pitch the record as a consented evidence pack that a lender checks against bank data.</p>
@@ -395,9 +659,64 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>State bank scheme, 2026:</b> sales of at least ฿10,000 a month for three months through Krungthai's merchant app. Up to ฿50,000, capped at 1.5 times average monthly sales, at 0.75% a month. (Solid.)</li>
 <li><b>LINE BK with LINE MAN Wongnai:</b> no documents, at least three months of sales on the platform. (Check.)</li>
 <li><b>Bank of Thailand rule, 2020:</b> licensed lenders may use alternative data for a digital personal loan of up to ฿20,000 at up to 25% a year. (Check.)</li>
-<li><b>What a lender would still need:</b> an identity check, consent to a credit bureau check, and a bank statement whose deposits match the record.</li>
+<li><b>What a lender would still need:</b> an identity check, consent to a credit bureau check, and a bank statement whose deposits match the record. The lender gets the statement from the vendor's bank. We never hold it.</li>
 <li><b>History:</b> three months is the precedent. Plan for three to six.</li>
 <li><b>Not found:</b> published criteria for the app-based lenders, and any approval or repayment results.</li>
+</ul>
+
+<h2 id="state">How it plugs into the state's apps</h2>
+<p>Pao Tang and Thung Ngern are already linked, and the path from a merchant's sales to a loan already exists. We add to that path and do not replace it. A link into these apps is one route to vendors and is not required: the app works on its own, and the vendor's record never moves unless they share it.</p>
+
+<h3>What exists today</h3>
+<ul>
+<li><b>Two apps, one bank:</b> Pao Tang (เป๋าตัง) is Krungthai's app for citizens and Thung Ngern (ถุงเงิน) is its app for merchants. In the state's co-payment schemes a citizen pays from Pao Tang and the merchant takes the payment in Thung Ngern. (Check the payment flow wording.)</li>
+<li><b>This year's scheme:</b> Thais Help Thais Plus (ไทยช่วยไทยพลัส). The state pays 60% of a purchase, up to ฿200 a day and ฿1,000 a month for each person. By 31 July 2026, 26.04 million people had joined and 1,192,636 merchants had been verified, 215,577 of them new. They spent ฿86.44 billion in the first two months. (Solid.)</li>
+<li><b>The AI assistant:</b> Nok Krasip (นกกระซิบ, "whispering bird") launched inside Thung Ngern on 1 June 2026. It summarises the day's sales, shows busy hours and compares costs with prices, using daily ingredient prices from the Department of Internal Trade. (Check.)</li>
+<li><b>The loans:</b> announced in September 2026 for merchants in the scheme, who submit their last three months of sales statements. Krungthai: up to ฿3 million with a state credit guarantee and no collateral, from 3.5% a year for the first two years, for shops that use Nok Krasip and have traded for a year. Government Savings Bank: up to ฿50,000 at 0.75% a month, for sales of at least ฿10,000 a month for three months running. (Solid.)</li>
+<li><b>Tax:</b> in October 2025 the Finance Minister said scheme data would not be sent to the Revenue Department. In the same report a shop owner said she had been charged back taxes after an earlier scheme and might not join again. The fear is real, whatever the official position. (Solid.)</li>
+<li><b>Getting in:</b> a new merchant takes documents to a Krungthai branch or a government booth. We found no published programme that lets an outside team build into either app, so a real link needs an agreement with Krungthai. (Check.)</li>
+</ul>
+
+<h3>Where we connect</h3>
+<div class="scroll">
+<table>
+<tr><th>App</th><th>Link</th><th>What it does</th><th>What it needs</th></tr>
+<tr><td rowspan="3"><b>Thung Ngern</b><br>merchant side</td><td>Sales in</td><td>When the vendor chooses, the till's record adds the sales Thung Ngern does not record: transfers into the vendor's own account at any bank, and cash.</td><td>The vendor's consent each time, and Krungthai to accept an outside record that is checked slip by slip. Assumed.</td></tr>
+<tr><td>Profile out</td><td>The merchant profile becomes a page in the sales report a merchant already sends to a lender.</td><td>A lender willing to read it. Assumed.</td></tr>
+<tr><td>Plan against result</td><td>Nok Krasip holds what the owner planned in the morning. Our record holds what sold. Together they show how the stall is run.</td><td>The merchant's consent and access to those conversations. Assumed.</td></tr>
+<tr><td rowspan="3"><b>Pao Tang</b><br>citizen side</td><td>Identity</td><td>The vendor is already a Pao Tang user, so the record can be tied to a real person without a new identity check.</td><td>Ask our banking mentor how identity is checked. (Check.)</td></tr>
+<tr><td>The next scheme</td><td>A co-payment scheme can reward a merchant for keeping a record, as this year's scheme required Thung Ngern.</td><td>A government decision.</td></tr>
+<tr><td>Paid in the app</td><td>A sale paid from Pao Tang is already confirmed by the bank and needs no slip.</td><td>Nothing new.</td></tr>
+</table>
+</div>
+<p><b>In the demo:</b> none of these links is real. Show them as a labelled mock-up and an export file, and say they are assumptions.</p>
+
+<h3>What we would ask the government for</h3>
+<ol>
+<li>Distribution: offer the till to merchants through Thung Ngern and the next co-payment scheme, without taking the data.</li>
+<li>Acceptance: treat a merchant profile that a vendor shares as evidence for the state loan schemes.</li>
+<li>A guarantee: first loans on the profile under the state credit guarantee, starting small and growing as each is repaid.</li>
+</ol>
+
+<h3 id="govgets">What the government gets if it cannot see the data</h3>
+<p>This is the hardest question we will be asked. Our investor mentor's deal was tax in return for distribution. Our privacy promise takes tax off the table for now, so the offer to the government is weaker up front. Our answer, agreed on 28 November (decision 32) and not yet tested with anyone in government:</p>
+<ul>
+<li><b>Its own loan schemes reach further.</b> Bank lending to small businesses has shrunk for 17 quarters and 78% of new small firms with no history are refused. The state's loans need a year in business or three months of sales inside its own app. The profile gives lenders evidence about vendors those rules leave out.</li>
+<li><b>Fewer loans the state has to write off.</b> The state carries the loss when a guaranteed or policy loan fails. In July 2025 the cabinet approved writing off more than 200,000 bad accounts at the Government Savings Bank, with 300,000 more to follow. Better evidence before a loan, and a warning before it fails, save public money. See <a href="#lendercosts">data that lowers a lender's costs</a>.</li>
+<li><b>Totals, not records.</b> The government can see how many vendors keep books and how many reach a formal loan, without seeing any one vendor.</li>
+<li><b>Formality grows by choice.</b> A vendor with clean books and a formal loan is one step from registering. Tax follows later. This is a step in the right direction and we should not promise more.</li>
+<li><b>It is already the government's own line.</b> In October 2025 the Finance Minister said co-payment scheme data would not be sent to the Revenue Department. India funds loans and cashback for street vendors without asking for tax in return.</li>
+<li><b>Reach still needs the state.</b> Value on the first day is why a vendor keeps the app. It does not put the app in front of a million vendors. Our investor mentor's point was about reach, so the pitch still needs a channel: the state's app, a state scheme or market associations.</li>
+<li><b>If the government will not pay:</b> a lender or the credit guarantee corporation pays for each profile a vendor shares (decision 9).</li>
+</ul>
+
+<h3>Why the government route</h3>
+<ul>
+<li><b>It has worked at scale:</b> India's PM SVANidhi scheme has given more than 11.2 million loans to over 7.55 million street vendors, worth more than 178 billion rupees. It pays cashback of up to 1,600 rupees for taking digital payments and a 7% interest subsidy for repaying on time. (Solid.) Reach is proven and repayment is not: 12% to 16% of its loans were reported as bad. (Check.)</li>
+<li><b>Selling to vendors direct has failed:</b> the ledger apps Khatabook and OkCredit in India cut staff and pulled back from lending, and Lummo in Indonesia went into liquidation in 2023 after raising 80 million US dollars. (Check.)</li>
+<li><b>A state loan still needs evidence:</b> Kenya's Hustler Fund lent without it and reported a default rate of 15% in March 2026, down from far higher. (Check.)</li>
+<li><b>The Bank of Thailand is moving the same way:</b> a central digital credit portal in December 2026, and the alternative data exchange between mid and late 2027. (Solid.)</li>
+<li><b>Beyond Thailand:</b> India is the natural second market, with QR payments everywhere and a state scheme for street vendors. Not yet agreed.</li>
 </ul>
 
 <h2 id="slips">Fake slips: how they are made and what we catch</h2>
@@ -416,8 +735,9 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>Slip checkers</b> (SlipOK, EasySlip, K SHOP): verify the slip and catch duplicates. None records the item or builds an income record.</li>
 <li><b>Till apps</b> (Wongnai POS, Ocha, Loyverse): sales are entered by tapping a menu. Their feature pages have not been opened. (Check.)</li>
 <li><b>Camera checkouts</b> (BakeryScan in Japan, Amazon Just Walk Out): see the item but need counter or ceiling hardware.</li>
-<li><b>Ledger apps</b> (Khatabook, BukuWarung): entries are typed.</li>
-<li><b>Lending on sales data:</b> exists inside one platform or one bank's app, not for a stall that takes every bank and cash.</li>
+<li><b>Ledger apps</b> (Khatabook, BukuWarung): entries are typed. Several could not make lending pay, and cut back or closed. (Check.)</li>
+<li><b>Lending on sales data:</b> already done by the state. Krungthai and the Government Savings Bank lend on three months of sales through the Thung Ngern app, and its AI assistant, Nok Krasip, summarises a shop's sales. That covers what passes through the app, not money paid into a vendor's own account or cash. See <a href="#state">how it plugs in</a>.</li>
+<li><b>Photos as a credit signal:</b> one Indian lender, Aye Finance, completed a pilot in March 2026 that estimates a shop's sales from photos of the premises. No results are published. We found no lender reading photos of orders or receipts.</li>
 </ul>
 
 <h2>Use of AI</h2>
@@ -426,7 +746,7 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>In the product:</b> a vision model reads the slip and names the item. Speech-to-text takes cash sales. Matching, totals and slip checks are ordinary code.</li>
 <li><b>Two signals check each other:</b> the slip gives the price paid and the photo gives the item, so the price narrows down which item it can be.</li>
 <li><b>Guardrails:</b> low-confidence sales are flagged, the vendor confirms exceptions, and a test set of sample photos reports accuracy and cost per sale.</li>
-<li><b>In the build:</b> no Codex log is kept yet. Use of AI in the build is 20% of the score and is the weakest criterion today, so start one.</li>
+<li><b>In the build:</b> no Codex log is kept, and the submission declares how the app was built (decision 21). Use of AI in the build is 20% of the score and stays our weakest criterion.</li>
 </ul>
 
 <h2>Impact</h2>
@@ -436,26 +756,28 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li><b>Within months:</b> an income record a lender can check against the bank statement.</li>
 <li><b>Cheaper credit:</b> borrowing ฿10,000 for a month costs about ฿2,000 in interest from an informal lender at 20% a month, and ฿75 at the state bank scheme's 0.75% a month. This is an illustration, not a result.</li>
 <li><b>For lenders:</b> sellers with no credit history become assessable.</li>
+<li><b>For the state:</b> its loan schemes reach more vendors, guaranteed loans rest on better evidence, and formality grows by choice. It sees totals, not individual records.</li>
 <li><b>Not yet proven:</b> that lenders will accept this record. Every precedent uses data from a platform, so we pair the ledger with a matching bank statement and would test it with one lender.</li>
 </ul>
 
 <h2>Scalability</h2>
-<p>It spreads through apps vendors already have and is paid for by lenders, not vendors.</p>
+<p>It spreads through the merchant app the state already runs, and the government pays, not the vendor.</p>
 <ul>
-<li><b>Distribution:</b> a feature inside bank merchant apps, or in LINE. Krungthai's merchant app alone reports over 1.8 million shops (figure not confirmed).</li>
+<li><b>Distribution:</b> inside Thung Ngern, Krungthai's merchant app, and through the state's co-payment schemes. This year's scheme verified 1.19 million merchants in two months. LINE is the fallback. See <a href="#state">how it plugs in</a>.</li>
 <li><b>Any bank, plus cash:</b> it reads the slip, so it does not depend on one bank's system.</li>
-<li><b>Who pays:</b> the lender, per checked statement. The pilot to name is the Government Savings Bank, with a virtual bank as the fallback. Ledger apps abroad reached millions of users but could not charge vendors.</li>
+<li><b>Who pays:</b> the government, for the outcome and not for the data (decisions 27 and 30). The fallback is a lender or the credit guarantee corporation paying for each profile a vendor shares. Ledger apps abroad reached millions of users, could not charge vendors, and several failed.</li>
 <li><b>Cost to run:</b> one image-model call per sale. The test set reports the cost per sale.</li>
-<li><b>What it needs:</b> one lender partner, and a bank lookup to catch careful forgeries.</li>
-<li><b>Main risk:</b> vendors may fear being visible to the tax office. The record stays private unless the vendor shares it.</li>
+<li><b>What it needs:</b> an agreement with Krungthai to build into Thung Ngern, one lender willing to read the profile, and a bank lookup to catch careful forgeries.</li>
+<li><b>Main risk:</b> the government may not pay for a tool it cannot see into. Our answer is in <a href="#govgets">what the government gets</a>, and it is not yet tested. The second risk is tax fear, which the privacy promise is there to answer.</li>
 </ul>
 
 <h2>Vision</h2>
 <p>Short term we give vendors books. Long term those books become shared infrastructure that banks and the state can rely on.</p>
 <ul>
-<li><b>Short term, this year:</b> the photo ledger for stall vendors, the slip check, a three-month income record, and a pilot with one lender.</li>
+<li><b>Short term, this year:</b> the camera till for stall vendors, the slip check, a three-month income record with a merchant profile, and a pilot inside one state scheme.</li>
 <li><b>Next:</b> sales in LINE chat, a loan application inside the app, and more of the paperwork a small business needs: simple accounts, help with tax filing, agreements between people.</li>
-<li><b>Long term:</b> a consent-based record layer for small sellers, built into banking apps and offered as national digital infrastructure alongside PromptPay. Sovereign AI is one line in the pitch: the record is the merchant's own and portable under the Bank of Thailand's Your Data rules.</li>
+<li><b>Long term:</b> a consent-based record layer for small sellers, built into the state's merchant app and feeding the Bank of Thailand's alternative data exchange.</li>
+<li><b>Beyond Thailand:</b> the same record would work wherever street vendors take QR payments. India is the natural second market. Not yet agreed.</li>
 <li><b>What the state gains:</b> a clearer picture of an informal economy put at 38% to 48% of GDP by different estimates, and over time a wider tax base.</li>
 <li><b>The rule we keep:</b> the record belongs to the vendor and is shared only by choice. Agencies see totals, not individuals, unless the vendor consents.</li>
 </ul>
@@ -491,6 +813,38 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <tr><td>208 slips; ฿1.6 million</td><td>One buyer's edited slips against a pork seller, police case, October 2024</td><td><a href="https://www.bangkokbiznews.com/news/1257869">Bangkok Biznews</a></td><td><span class="pill check">Check</span></td></tr>
 <tr><td>15 November 2022</td><td>Police warning that a "scheduled transfer" screen is not a completed payment</td><td><a href="https://www.thaipost.net/criminality-news/263637/">Thai Post</a></td><td><span class="pill solid">Solid</span></td></tr>
 <tr><td>฿19,920; ฿29,880</td><td>The sample stall's average month and the illustrated loan limit in the demo. Sample data, not a statistic.</td><td>The app's 90-day sample data</td><td><span class="pill assume">Sample</span></td></tr>
+<tr><td>26.04 million; 1,192,636; ฿86.44 billion</td><td>People joined, merchants verified (215,577 of them new) and money spent in the first two months of Thais Help Thais Plus, to 31 July 2026</td><td><a href="https://www.nationthailand.com/business/40069305">The Nation, 2 Aug 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>60%; ฿200 a day; ฿1,000 a month</td><td>The state's share of a purchase and the caps for each person in Thais Help Thais Plus</td><td><a href="https://www.nationthailand.com/business/40069305">The Nation, 2 Aug 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>฿3 million; 3.5% a year</td><td>Krungthai's loan for shops using Nok Krasip in Thung Ngern: the limit, and the rate fixed for the first two years, with a state credit guarantee and no collateral</td><td><a href="https://thaipublica.org/2026/09/krungthai-ai-micro-sme-pr-11092026/">Thaipublica, 11 Sep 2026</a> (press release)</td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>1 year; 3 months</td><td>Time in business needed for Krungthai's loan; months of sales statements a merchant submits to the Government Savings Bank, Krungthai or the credit guarantee corporation</td><td><a href="https://www.pptvhd36.com/wealth/economic/283230">PPTV, 11 Sep 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>1 June 2026</td><td>Launch of Nok Krasip in Thung Ngern. An earlier note of ours said 15 June.</td><td>MGR Online and The Nation, 1 Jun 2026 (links not kept)</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>About 1 million</td><td>Merchants using Nok Krasip. An earlier report gave 400,000 uses.</td><td>Khaosod headline, page not opened</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>Mid to late 2027; December 2026</td><td>Bank of Thailand alternative data exchange for freelancers, vendors and online sellers without payslips; its central digital credit portal</td><td><a href="https://www.nationthailand.com/business/40072011">The Nation, 8 Oct 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>End of 2026</td><td>Your Data: banks enable sharing of personal deposit account data. Loans and payments follow in 2027 to 2028.</td><td><a href="https://www.bot.or.th/en/news-and-media/news/news-20251110.html">Bank of Thailand, 10 Nov 2025</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>9 banks</td><td>Banks in dStatement as of 17 April 2023. The Government Savings Bank only sends.</td><td><a href="https://www.bot.or.th/en/financial-innovation/digital-finance/open-data/digital-bank-statement.html">Bank of Thailand</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>7.55 million; 11.2 million; 178 billion rupees</td><td>Street vendors reached, loans made and amount lent under India's PM SVANidhi scheme. The source says "more than" for each.</td><td><a href="https://www.newkerala.com/news/a/over-755-lakh-street-vendors-avail-112-lakh-207.htm">IANS via New Kerala, 31 May 2026</a> (official fact sheet)</td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>1,600 rupees; 7% a year</td><td>PM SVANidhi cashback for digital payments, and interest subsidy for repaying on time</td><td>Same article</td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>15,000; 25,000; 50,000 rupees</td><td>PM SVANidhi loan steps, each unlocked by repaying the last</td><td>Indian housing ministry document, search summary</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>March 2026</td><td>Aye Finance (India) completed a pilot estimating a shop's sales from photos of the premises. No results published.</td><td><a href="https://www.constructionworld.in/amp/policy-updates-and-economic-news/aye-finance-pilots-genai-for-image-based-underwriting/87807">Construction World, 10 Mar 2026</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>Transaction data alone matched credit history alone</td><td>Finding of a CGAP study of lenders to borrowers with thin files, March 2024</td><td><a href="https://cgap.org/node/8921">CGAP</a>, read once</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>9 October 2025</td><td>Finance Minister: co-payment scheme data will not be sent to the Revenue Department. A shop owner in the same report said she had been charged back taxes.</td><td><a href="https://www.thaipbs.or.th/news/content/357418">Thai PBS</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>15%</td><td>Default rate reported for Kenya's Hustler Fund, March 2026</td><td>The Star (Kenya), 6 Mar 2026</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>80 million US dollars; 2023</td><td>Raised by the Indonesian ledger app Lummo in January 2022; its liquidation</td><td>Jakarta Post and search summaries</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>฿20 to ฿50; March 2018</td><td>Old fee for a transfer between banks; when banks began dropping digital transfer fees</td><td>Thaipublica and Bangkok Post, search summaries</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>6,700 to 4,900; 150,468 to 126,742</td><td>Thai bank branches, 2018 to 2024; bank staff, 2019 to 2024</td><td>Pattaya Mail, search summary</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>25%; 33%; 36%</td><td>Yearly rate caps for personal loans, nano finance and pico finance. Sources disagree on the last two.</td><td>Bangkok Post and others, search summaries</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>23.40%; 1,155</td><td>Pico finance loans that were bad at 31 March 2025 (23.69% a year earlier); active pico finance operators in May 2025</td><td><a href="https://www.nationthailand.com/business/economy/40051217">The Nation, 13 Jun 2025</a></td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>Over 200,000; over 300,000</td><td>Bad unsecured accounts at the Government Savings Bank that the cabinet approved for closing and writing off on 1 July 2025: state policy loans, then Covid-era loans</td><td><a href="https://thaipublica.org/2025/07/gsb-npls-pr-08072025/">Thaipublica, 8 Jul 2025</a> (press release)</td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>Once a day; 08:00 to 20:00</td><td>Limits on contacting a debtor under the Debt Collection Act of 2015 (08:00 to 18:00 on holidays). The debt may not be disclosed to others outside the family.</td><td><a href="https://www.bot.or.th/th/research-and-publications/articles-and-publications/articles/Article_12May2021.html">Bank of Thailand staff article</a>, not the statute</td><td><span class="pill solid">Solid</span></td></tr>
+<tr><td>About 2.8%; 9% to 11%</td><td>Bad loans across all Thai bank lending, Q2 2026; bad loans among small business loans, 2026</td><td>The Nation, search summaries</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>About 6.6%; 10%</td><td>Bad loans in nano finance in September 2023 (our arithmetic); at one bank in 2025</td><td>Bangkok Post and Kaohoon, search summaries</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>Up to ฿200; about ฿100</td><td>Fee for a digital identity check for a private firm (2019 plan); fee for a credit bureau report (about 2018)</td><td>Thansettakij, 20 Nov 2019; Bangkok Post</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>1,000 rupees to 6</td><td>Cost of an identity check in India before and after its digital public systems</td><td>India Economic Survey, July 2024, via Business Standard</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>2 to 3 yuan; 2,000 yuan</td><td>Cost to make one loan at MYbank and at a traditional Chinese bank, by MYbank's own figures</td><td>Al Jazeera and China Daily, 2019</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>12% to 16%</td><td>Loans reported as bad under India's PM SVANidhi scheme, 2022 to 2023. The ministry keeps no central figure.</td><td>Deccan Herald; a freedom of information reply</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>About 4%</td><td>Square Capital advances going bad, repaid from a daily share of card sales. Its own figure, 2017.</td><td>deBanked, search summary</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>3,723 at 61 points</td><td>Vendors at Bangkok's official vending points in 2025, against about 160,500 street vendors in the city</td><td>Thairath, search summary</td><td><span class="pill check">Check</span></td></tr>
+<tr><td>About 16% a year</td><td>The effective yearly rate of the Government Savings Bank loan at 0.75% a month flat</td><td>The Standard, read once</td><td><span class="pill check">Check</span></td></tr>
 </table>
 </div>
 
@@ -503,6 +857,20 @@ else{show(start);if(window.IntersectionObserver){new IntersectionObserver(functi
 <li>"Fraud detection", "AML" or "KYC".</li>
 <li>"Lends" for the state bank scheme. Its registration closed on 31 October 2026, so say "ran".</li>
 <li>"Our record gets you a loan." Say "a consented evidence pack a lender can check".</li>
+<li>Anything that makes lending on sales data sound new. Krungthai and the Government Savings Bank already do it.</li>
+<li>"Thung Ngern cannot see other banks." A customer of any bank can pay a Thung Ngern QR (check). Say "money paid into the vendor's own account, and cash".</li>
+<li>"90% of Thais pay no tax." Say "only 5.1 million of 12.6 million filers owed income tax for 2024".</li>
+<li>"PromptPay has been free since 2016." Say "it launched in 2016, and banks dropped most digital transfer fees from 2018".</li>
+<li>"Upload your bank statement", or anything that suggests we collect statements, contracts or account details. We do not (decision 30).</li>
+<li>"Nothing leaves the phone" or "we see no data". A photo is sent to an AI model to be read. Say "the record stays on your phone and we store nothing".</li>
+<li>"Both mentors told us vendors fear tax." One raised it. The other agreed it is a real problem when we raised it.</li>
+<li>"We help the government collect more tax." Tax is a long-term by-product, not the offer.</li>
+<li>"We cut KYC costs." KYC is the identity check and is already cheap. Say "we cut the cost of checking that a business is real, and of loans going bad".</li>
+<li>"India proves state lending to vendors works." It proves reach. About 12% to 16% of those loans went bad (check).</li>
+<li>"Apply for a loan in the app." The application is with the lender. The vendor shares a profile.</li>
+<li>"Thai Chuay Thai". The scheme's English name is "Thais Help Thais Plus".</li>
+<li>A mentor's name or exact words, unless he has agreed.</li>
+<li>"Sovereign AI", if the team agrees to drop it.</li>
 </ul>
 </main>
 </body>
