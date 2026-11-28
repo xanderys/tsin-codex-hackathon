@@ -1,6 +1,6 @@
 // Recognises which of the stall's menu items the camera shows. A match is a suggestion; the vendor can change it.
 (function (root) {
-  var SIZE = 384, EVERY = 1200, SURE = 0.7;
+  var SIZE = 288, EVERY = 200, SURE = 0.7;
 
   function menuOf(menu) {
     var m = menu || (root.Menu && root.Menu.get()) || [];
@@ -33,7 +33,7 @@
   var NONE = { itemId: null, name: null, confidence: 0, isProduct: false };
 
   function viaServer(c, menu) {
-    var body = { kind: "product", image: c.toDataURL("image/jpeg", 0.8).split(",")[1], mediaType: "image/jpeg", menu: menu };
+    var body = { kind: "product", image: c.toDataURL("image/jpeg", 0.6).split(",")[1], mediaType: "image/jpeg", menu: menu };
     return fetch("/api/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Read failed"); return j; }); });
   }
