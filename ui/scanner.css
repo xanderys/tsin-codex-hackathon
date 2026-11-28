@@ -121,3 +121,5 @@ nav.tabs a.sc-pulse .glyph{animation:sc-pulse .45s linear both}
 .sc.sc-product .vf-tools,.sc.sc-product #sg-torch{display:none}
 .sc #demo-badge{left:auto;right:68px;top:calc(18px + env(safe-area-inset-top))}
 .sc.sc-steps #demo-badge{top:auto;bottom:172px;left:16px;right:auto}
+.sc-doing{margin:10px 0 0;min-height:18px;text-align:center;font-size:14px;font-weight:600;color:rgba(255,255,255,.8)}
+.sc-doing:empty{visibility:hidden}

@@ -217,7 +217,7 @@
     '<button class="sc-snap" data-sc="sc-snap" type="button" aria-label="Take photo" hidden><i></i></button>' +
     '<button class="sc-skip" data-sc="sc-skip" type="button" hidden>Skip</button><span class="sc-gap"></span>';
   var stage = document.createElement("div"); stage.className = "sc-stage"; stage.hidden = true; stage.setAttribute("role", "alertdialog"); stage.setAttribute("aria-live", "polite");
-  stage.innerHTML = '<div class="sc-card" data-sc="sc-card"><canvas data-sc="sc-cardc"></canvas><i class="sc-band" data-sc="sc-band"></i></div>' +
+  stage.innerHTML = '<div class="sc-card" data-sc="sc-card"><canvas data-sc="sc-cardc"></canvas><i class="sc-band" data-sc="sc-band"></i></div><p class="sc-doing" data-sc="sc-doing"></p>' +
     '<div class="sc-body" data-sc="sc-body"><div class="sc-verdict" data-sc="sc-verdict"><span class="sc-vg" data-sc="sc-vg"></span><div><p class="sc-vt" data-sc="sc-vt"></p><p class="sc-va" data-sc="sc-va"></p></div></div>' +
     '<p class="sc-sub" data-sc="sc-sub"></p><p class="sc-line" data-sc="sc-line"></p><div class="sc-rows" data-sc="sc-rows"></div></div>' +
     '<div class="sc-acts" data-sc="sc-acts"></div>';
@@ -395,7 +395,7 @@
       card.style.transform = "translate(" + (bx - left0) + "px," + (by - top) + "px) scale(" + (bw / fw) + "," + (bh / fh) + ")";
       void card.offsetWidth; card.style.transition = ""; card.style.transform = "none";
     }
-    revealed = false; v = null; endAt = 0; sweepT0 = performance.now(); sweepOn = true; band.classList.add("on"); sweepFrame();
+    revealed = false; v = null; endAt = 0; sweepT0 = performance.now(); doing(); sweepOn = true; band.classList.add("on"); sweepFrame();
     var opts = { scanner: true, onDraw: onDraw, onSaved: onSaved, cardUrl: small(cardImg) };
     if (o.expected) { var eo = o.expected.orderId ? core.orderById(o.expected.orderId) : null; opts.ctx = eo && (eo.status === "open" || eo.status === "paid") ? eo : null; opts.expect = o.expected.amount != null ? Number(o.expected.amount) : opts.ctx ? opts.ctx.total : null; }
     if (compact) opts.allowSave = true;
@@ -407,6 +407,12 @@
       if (st.payload) done[st.payload] = now();
       if (!compact) setThumb(opts.cardUrl);
     }, "image/jpeg", 0.9);
+  }
+  // Names the step that is running while the band sweeps.
+  function doing() {
+    var d = el("sc-doing"), w = v ? v.rows.filter(function (r) { return r.state == null && /Asking|Reading|Checking/.test(r.text || ""); }) : [];
+    var t = revealed ? "" : !v ? "Reading the code" : w.length ? w.map(function (r) { return /^Bank/.test(r.label) ? "Asking the bank" : /look/.test(r.label) ? "Checking the look" : "Reading the slip"; })[0] : "";
+    d.textContent = t;
   }
   function pending() { return !v || !v.final || v.kind === "wait"; }
   function sweepFrame() {
@@ -424,7 +430,7 @@
   var SPIN = '<svg class="sc-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9"/></svg>';
   function rowsHtml(rows) {
     return rows.map(function (x) {
-      var wait = x.state == null && /Asking|Reading/.test(x.text || "");
+      var wait = x.state == null && /Asking|Reading|Checking/.test(x.text || "");
       var st = x.state === "pass" ? ["pass", G("check", 18) + "Pass"] : x.state === "fail" ? ["fail", G("stop", 18) + "Fail"] : x.state === "warn" ? ["warn", G("warning", 18) + "Check"] : wait ? ["wait", SPIN] : ["none", esc(x.text || "")];
       return '<div class="sc-row ' + st[0] + '">' + G(RG(x.label), 18) + "<span>" + esc(x.label) + "</span><em>" + st[1] + "</em></div>";
     }).join("");
@@ -432,6 +438,7 @@
   function onDraw(nv, ns) {
     if (ns !== s && s) return;
     v = nv; if (!(revealed && v.kind === "bad")) el("sc-rows").innerHTML = rowsHtml(v.rows);
+    doing();
     if (revealed) paintVerdict();
   }
   var savedEntry = null;
@@ -444,7 +451,7 @@
   }
   function reveal() {
     if (!v) return;
-    revealed = true;
+    revealed = true; doing();
     if (s && s.logId) imgPut({ id: s.logId, entryId: s.entryId || null, time: new Date().toISOString(), url: s.cardUrl, kind: v.kind, title: v.title, rows: v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) });
     paintVerdict(); emit("verdict", null);
     if (compact) {
@@ -459,6 +466,7 @@
   function redWhy() {
     var t = (v.sub || "") + " " + v.rows.filter(function (r) { return r.state === "fail"; }).map(function (r) { return r.label; }).join(" ");
     var old = v.rows.filter(function (r) { return /^Old slip/.test(r.label); })[0];
+    if (s && s.fx && s.fx.verdict === "fake") return ["This slip looks fake", (s.fx.flags || []).map(function (f) { return f.label + (f.detail ? ": " + f.detail : "") + "."; }).join(" "), false];
     if (/Already used|Used before/.test(t)) return ["Already used", v.sub, true];
     if (/different image|Same image/.test(t)) return ["Edited image", v.sub, true];
     if (/Slip says .* Bank says/.test(v.sub || "")) return ["Edited image", v.sub, false];

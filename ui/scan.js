@@ -391,11 +391,19 @@
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
     if (o) { var paid = bankAmt != null ? bankAmt : printed; rows.unshift({ label: "Order #" + o.n + ", " + baht(o.total), state: paid == null ? null : Math.abs(paid - o.total) < 0.005 ? "pass" : "fail", text: "Not checked" }); }
     // Green only once the slip has been read too, so a verdict never turns from green to red.
-    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
+    // How the slip looks (forensics.js): fake is red, suspect is amber, ok is one passed row.
+    if (s.fxPending) row("Checking the look", null, true, "Checking");
+    else if (s.fx && !s.fx.unavailable) {
+      var fl = s.fx.flags || [];
+      if (s.fx.verdict === "fake") { red.unshift("This slip looks fake"); fl.forEach(function (f) { row(f.label + (f.detail ? ": " + f.detail : ""), f.severity === "amber" ? "warn" : "fail", true); }); }
+      else if (s.fx.verdict === "suspect") { amber.unshift("Check this slip by hand"); fl.forEach(function (f) { row(f.label + (f.detail ? ": " + f.detail : ""), "warn", true); }); }
+      else if (s.fx.verdict === "ok") row("Looks like a real " + ((r && r.bankName) || (read && read.bankName) || "bank") + " slip", "pass", true);
+    }
+    var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) && !s.fxPending ? "good" : "wait";
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
     var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Bank confirmed" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Bank confirmed") : "";
-    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
+    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait" && !s.fxPending, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
       orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
 
@@ -492,7 +500,7 @@
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
-      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
+      var meta = { forensics: s.fx && !s.fx.unavailable ? { verdict: s.fx.verdict, flags: s.fx.flags || [] } : null, senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
       if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
@@ -528,7 +536,10 @@
     }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }) : Promise.resolve();
     bank.then(function () { if (shown === s && !bad) draw(s); });
     var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
-    Promise.all([bank, look]).then(function (a) {
+    var fx = window.SlipForensics && file && !bad ? (s.fxPending = true, within(Promise.resolve().then(function () { return SlipForensics.check(file, { slip: r, payload: text }); }), 6500).catch(function () { return { unavailable: true }; }).then(function (x) {
+      s.fx = x || { unavailable: true }; s.fxPending = false; if (shown === s && s.read) draw(s);
+    })) : Promise.resolve();
+    Promise.all([bank, look, fx]).then(function (a) {
       s.read = a[1] || "failed";
       if (bad) s.file = null;
       if (shown === s) draw(s); else if (!s.saved && !s.discarded && !(s.scanner && judge(s).kind === "warn" && !s.allowSave)) save(s, judge(s));
