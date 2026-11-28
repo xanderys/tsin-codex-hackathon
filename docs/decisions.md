@@ -57,6 +57,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 48 | No cash in the app: every payment is PromptPay (Xander). | Cash sales could not be bank-checked, so they cannot back an income record. |
 | 49 | One demo slip always verifies, so the live demo can show it repeatedly. | Xander, 29 November. Only the SHA-256 of its reference is stored (`DEMO_SLIP` in `ui/scan.js`). |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
+| 50 | The customer screen (decision 39) is removed from the app (Xander). | Xander. |
 
 ## Built and checked in a browser
 
@@ -99,4 +100,3 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 - Move vision to an OpenAI model and commit a Codex log? Use of Codex is 20% of the score and is the weakest criterion today.
 - Stats to confirm before slides: SME credit has shrunk for 16 quarters according to the Nation (18 September 2026), the summary says 17. The GSB scheme's registration closed on 31 October 2026, so say "ran". The rows marked "Check" in the stats table. "About 2 million own a stall or shop" has no source.
 - "No tool checks slips for a stall on a personal account" should read: slip-check services exist for developers and online sellers (EasySlip, SlipOK); none is packaged for a stall owner with an income record.
-| 50 | The customer screen (decision 39) is removed from the app (Xander). | Xander. |
