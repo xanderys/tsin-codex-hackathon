@@ -1,0 +1,43 @@
+// Vendor menu and the side map of sale details by ledger entry id. Neither touches the hash chain.
+(function (root) {
+  var MK = "menu.v1", SK = "sales.v1";
+  var DEFAULT = [
+    { name: "Pad krapow", price: 60 }, { name: "Khao soi", price: 70 }, { name: "Som tam", price: 45 },
+    { name: "Mango sticky rice", price: 80 }, { name: "Moo ping skewer", price: 15 }, { name: "Thai iced tea", price: 35 }
+  ];
+  function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+
+  var Menu = {
+    get: function () { var m = load(MK, null); return m && m.length ? m : DEFAULT.slice(); },
+    set: function (m) { localStorage.setItem(MK, JSON.stringify(m)); },
+    names: function () { return Menu.get().map(function (x) { return x.name; }).filter(Boolean); },
+    price: function (name) { var x = Menu.get().filter(function (m) { return m.name === name; })[0]; return x ? Number(x.price) : null; }
+  };
+
+  // { itemName, qty, mismatch, paidAt, receiver, reviewed, removed }
+  var Sales = {
+    all: function () { return load(SK, {}); },
+    get: function (id) { return Sales.all()[id] || null; },
+    put: function (id, patch) { var m = Sales.all(); m[id] = Object.assign(m[id] || {}, patch); localStorage.setItem(SK, JSON.stringify(m)); return m[id]; }
+  };
+
+  root.Menu = Menu; root.Sales = Sales;
+
+  var box = document.getElementById("menu-rows");
+  if (!box) return;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function draw() {
+    box.innerHTML = Menu.get().map(function (x, i) {
+      return '<div class="detail-acts" style="flex-wrap:nowrap;margin-bottom:8px"><input data-i="' + i + '" data-f="name" type="text" value="' + esc(x.name) + '" aria-label="Item name" style="flex:1;min-width:0" autocomplete="off">' +
+        '<input data-i="' + i + '" data-f="price" type="text" inputmode="decimal" value="' + esc(x.price) + '" aria-label="Price" style="width:84px" autocomplete="off"></div>';
+    }).join("");
+  }
+  box.addEventListener("change", function (e) {
+    var i = e.target.getAttribute("data-i"); if (i === null) return;
+    var m = Menu.get(), f = e.target.getAttribute("data-f");
+    if (f === "price") { var p = parseFloat(e.target.value.replace(/,/g, "")); if (!(p > 0)) { e.target.value = m[i].price; return; } m[i].price = p; }
+    else { var n = e.target.value.trim(); if (!n) { e.target.value = m[i].name; return; } m[i].name = n; }
+    Menu.set(m);
+  });
+  draw();
+})(window);

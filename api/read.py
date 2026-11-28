@@ -25,10 +25,13 @@ class handler(BaseHTTPRequestHandler):
                 return self.send_json(413, {"error": "Body over 6 MB."})
             d = json.loads(self.rfile.read(n))
             kind = d.get("kind")
-            if kind not in ("slip", "receipt") or not d.get("image"):
-                return self.send_json(400, {"error": "Need kind (slip or receipt) and image."})
+            if kind not in ("slip", "receipt", "sale") or not d.get("image"):
+                return self.send_json(400, {"error": "Need kind (slip, receipt or sale) and image."})
+            menu = d.get("menu")
+            if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):
+                return self.send_json(400, {"error": "Sale needs menu, a list of names."})
             media = d.get("mediaType") or "image/jpeg"
-            self.send_json(200, server.read_image(kind, d["image"], media))
+            self.send_json(200, server.read_image(kind, d["image"], media, menu))
         except urllib.error.HTTPError as e:
             try:
                 err = json.load(e).get("error", {})

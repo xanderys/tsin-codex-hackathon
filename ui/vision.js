@@ -15,9 +15,10 @@
     });
   }
 
-  function read(kind, file) {
+  function read(kind, file, extra) {
     return shrink(file).then(function (b64) {
-      return fetch("/api/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, image: b64, mediaType: "image/jpeg" }) });
+      var body = Object.assign({ kind: kind, image: b64, mediaType: "image/jpeg" }, extra || {});
+      return fetch("/api/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     }).then(function (r) {
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Read failed"); return j; });
     });

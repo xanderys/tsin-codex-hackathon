@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Debt check</title>
+<title>Snap Ledger</title>
+<meta name="apple-mobile-web-app-title" content="Snap Ledger">
 <link rel="preload" href="fonts/satoshi-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fin.css">
 </head>
@@ -21,6 +22,10 @@
     </header>
     <div class="cards" id="cards"></div>
     <div id="upcoming" class="list"></div>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Menu</h2></div>
+      <div id="menu-rows"></div>
+    </div>
   </section>
 
   <!-- DEBTS: every debt as a row, tap for the sheet -->
@@ -33,15 +38,26 @@
   <!-- VERIFY: scan a transfer slip -->
   <section class="page" id="verify" data-page="verify" hidden>
     <h1>Verify <span class="tag later" id="demo-badge" hidden>demo bank</span></h1>
+    <div class="detail-acts">
+      <button class="primary" id="sale-start" type="button" style="flex:1">Snap a sale</button>
+      <input id="sale-photo" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <p class="bar-note bad" id="sale-note"></p>
+    <div class="panel glass" id="sale-review" hidden>
+      <div class="panel-head"><h2>Sale</h2></div>
+      <select id="sale-item" aria-label="Item" style="width:100%"></select>
+      <dl class="detail-rows" id="sale-rows" style="margin:12px 0"></dl>
+      <div class="detail-acts"><button class="primary" id="sale-save" type="button" style="flex:1">Save</button><button class="pill-act" id="sale-cancel" type="button">Cancel</button></div>
+    </div>
     <div class="panel glass">
-      <div class="panel-head"><h2>Expected amount</h2></div>
+      <div class="panel-head"><h2>Check a slip only</h2></div>
       <label class="qa-amt"><span>฿</span><input id="expect" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Expected amount" style="font-size:44px;min-height:76px"></label>
     </div>
     <div class="panel glass" id="cam" hidden>
       <video id="video" playsinline muted style="width:100%;border-radius:var(--rs);display:block"></video>
     </div>
     <div class="detail-acts" style="margin-top:10px">
-      <button class="primary" id="scan-start" type="button" style="flex:1">Scan slip</button>
+      <button class="pill-act" id="scan-start" type="button" style="flex:1">Scan slip</button>
       <label class="pill-act" for="scan-photo">Choose a photo</label>
       <input id="scan-photo" type="file" accept="image/*" hidden>
     </div>
@@ -57,11 +73,13 @@
     </header>
     <div id="l-list" class="list"></div>
     <div class="detail-acts" style="margin-top:10px">
-      <button class="primary" id="l-check" type="button" style="flex:1">Check record</button>
+      <button class="primary" id="l-close" type="button" style="flex:1">Close day</button>
+      <button class="pill-act" id="l-check" type="button">Check record</button>
       <label class="pill-act" for="l-photo">Add a cost</label>
       <input id="l-photo" type="file" accept="image/*" hidden>
     </div>
     <p class="bar-note" id="l-result"></p>
+    <div class="panel glass" id="close-day" hidden></div>
     <div class="panel glass" id="cost-form" hidden>
       <div class="panel-head"><h2>Cost</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
@@ -99,5 +117,6 @@
 <script src="vendor/jsQR.js"></script>
 <script src="scan.js"></script>
 <script src="vision.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>

@@ -12,6 +12,9 @@
   <h1>Demo slips</h1>
   <p class="sub">Fictional. Scan each in the Verify tab.</p>
   <div id="slips"></div>
+  <h1 style="margin-top:28px">Sale photos</h1>
+  <p class="sub">Phone slip beside a dish. Use Snap a sale.</p>
+  <div id="sales"></div>
 </main>
 <script src="../qr.js"></script>
 <script src="../slip.js"></script>
@@ -70,6 +73,46 @@
     var i = e.target.getAttribute("data-i"); if (i === null) return;
     var s = list[i];
     save(slipPng(s[2], s[3], s[4], s[1], s[5]), "slip-" + (+i + 1) + ".png");
+  });
+
+  // Sale photos: a phone with the slip beside a labelled dish. The slip time is the moment of drawing.
+  function salePhoto(amount, ref, price) {
+    var W = 1200, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d"), now = new Date(), pad = function (n) { return String(n).padStart(2, "0"); };
+    x.fillStyle = "#d9d4c8"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#b9b2a2"; x.fillRect(0, 620, W, 180);
+    x.fillStyle = "#111"; x.beginPath(); x.roundRect(60, 50, 440, 700, 44); x.fill();
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(76, 66, 408, 668, 32); x.fill();
+    x.fillStyle = "#000"; x.font = "700 28px Satoshi, sans-serif"; x.fillText("Transfer successful", 100, 120);
+    x.font = "500 20px Satoshi, sans-serif"; x.fillText("Kasikornbank", 100, 150);
+    x.fillText(now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "  " + pad(now.getHours()) + ":" + pad(now.getMinutes()), 100, 180);
+    var q = qrcode(0, "M"); q.addData(Slip.build("004", ref)); q.make();
+    var n = q.getModuleCount(), cell = Math.floor(250 / n), size = cell * n, ox = 76 + Math.round((408 - size) / 2);
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, 205 + r * cell, cell, cell);
+    x.font = "700 52px Satoshi, sans-serif"; x.fillText("฿" + amount, 100, 205 + size + 70);
+    x.font = "500 22px Satoshi, sans-serif";
+    x.fillText("From Somchai Demo", 100, 205 + size + 110); x.fillText("To Malee Demo", 100, 205 + size + 142); x.fillText("Ref " + ref, 100, 205 + size + 174);
+    x.fillStyle = "#f4f1ea"; x.beginPath(); x.ellipse(850, 520, 280, 90, 0, 0, 7); x.fill();
+    x.fillStyle = "#8a5a2b"; x.beginPath(); x.ellipse(850, 500, 210, 58, 0, 0, 7); x.fill();
+    x.fillStyle = "#4f7a2a"; [[760, 485], [830, 470], [910, 492], [980, 478]].forEach(function (p) { x.beginPath(); x.ellipse(p[0], p[1], 30, 14, 0.4, 0, 7); x.fill(); });
+    x.fillStyle = "#f6f3e4"; x.beginPath(); x.ellipse(850, 478, 46, 26, 0, 0, 7); x.fill();
+    x.fillStyle = "#f2c230"; x.beginPath(); x.ellipse(850, 478, 20, 12, 0, 0, 7); x.fill();
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(620, 150, 460, 150, 12); x.fill();
+    x.fillStyle = "#000"; x.textAlign = "center"; x.font = "700 64px Satoshi, sans-serif"; x.fillText("Pad krapow", 850, 245);
+    x.font = "500 30px Satoshi, sans-serif"; x.fillText("฿" + price, 850, 285);
+    return c;
+  }
+  var sales = [
+    ["Amount matches the menu", "60.00", "2026112800000000011", "sale-match.png"],
+    ["Amount does not match", "40.00", "2026112800000000012", "sale-mismatch.png"]
+  ];
+  document.getElementById("sales").innerHTML = sales.map(function (s, i) {
+    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2>' + s[0] + '</h2></div><img alt="" style="width:100%;border-radius:var(--rs)" src="' + salePhoto(s[1], s[2], 60).toDataURL("image/png") + '">' +
+      '<button class="primary" type="button" data-sale="' + i + '" style="margin-top:14px">Download PNG</button></div>';
+  }).join("");
+  document.getElementById("sales").addEventListener("click", function (e) {
+    var i = e.target.getAttribute("data-sale"); if (i === null) return;
+    var s = sales[i]; save(salePhoto(s[1], s[2], 60), s[3]);
   });
 })();
 </script>

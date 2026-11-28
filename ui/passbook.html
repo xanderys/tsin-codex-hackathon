@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passbook</title>
+<link rel="stylesheet" href="fin.css">
+</head>
+<body>
+<main class="screen" id="pbview">
+  <!-- Fictional sample business. -->
+  <h1>Passbook</h1>
+  <p class="sub" id="who"></p>
+  <header class="hero">
+    <p class="hero-label">Income confirmed by demo bank</p>
+    <h1 class="headline" id="conf"></h1>
+    <div class="pill-row"><span class="pill glass" id="period"></span></div>
+  </header>
+  <div class="panel glass">
+    <div class="panel-head"><h2 class="headline" id="headline" style="font-size:26px;margin:0"></h2></div>
+    <p class="verdict" id="line"></p>
+    <p class="bar-note">This record has not been changed since the vendor's phone signed it. Income marked confirmed was confirmed by: demo bank.</p>
+    <p class="bar-note" id="alg" style="margin-top:8px"></p>
+  </div>
+  <div class="panel glass">
+    <div class="panel-head"><h2>Latest sales</h2><span id="shown"></span></div>
+    <div class="group" id="list"></div>
+  </div>
+  <div class="panel glass">
+    <p class="bar-note">Demo control</p>
+    <div style="display:flex;margin-top:10px"><button class="pill-act" id="tamper" type="button">Change one sale</button></div>
+  </div>
+</main>
+<script src="passbook.js"></script>
+</body>
+</html>
