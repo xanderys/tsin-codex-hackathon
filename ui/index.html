@@ -48,6 +48,7 @@
   <div class="till-bar glass" id="till-bar" hidden>
     <button class="pos-sum" id="pos-sum" type="button" aria-label="Show order"><span id="till-count"></span><strong id="till-total">฿0</strong></button>
     <button class="pill-act till-act" id="till-cash" type="button" data-glyph="cash">Cash</button>
+    <a class="pill-act till-act" id="till-kiosk" href="kiosk.html" data-glyph="kiosk" aria-label="Hand to customer" title="Hand to customer"></a>
     <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">QR</button>
   </div>
 
@@ -155,6 +156,7 @@
       <a class="row" href="statement.html"><div class="m" data-glyph="statement" data-glyph-size="22">Income statement</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="record.html"><div class="m" data-glyph="record" data-glyph-size="22">Income record</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="statement.html#share"><div class="m" data-glyph="share" data-glyph-size="22">Share with a lender</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="kiosk.html"><div class="m" data-glyph="kiosk" data-glyph-size="22">Customer screen</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="customers.html"><div class="m" data-glyph="person" data-glyph-size="22">Customers</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="ask.html"><div class="m" data-glyph="ask" data-glyph-size="22">Ask about my business</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
       <a class="row" href="explain.html"><div class="m" data-glyph="explain" data-glyph-size="22">Explain my account</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
@@ -188,6 +190,7 @@
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <input id="pp-num" type="text" inputmode="tel" placeholder="Mobile number" aria-label="PromptPay mobile number" autocomplete="off">
         <input id="pp-name" type="text" placeholder="Name as shown on slips" aria-label="PromptPay name" autocomplete="off">
+        <input id="kiosk-pin" type="text" inputmode="numeric" maxlength="4" placeholder="Customer screen PIN (0000)" aria-label="Customer screen staff PIN" autocomplete="off" onchange="if(/^\d{4}$/.test(this.value))localStorage.setItem('kiosk.pin',this.value);this.value=''">
       </div>
     </div>
     <p style="text-align:center;margin-top:24px;display:flex;justify-content:center;gap:8px"><button class="ghost" id="reset" type="button" data-glyph="reset">Reset demo</button><button class="ghost" id="empty" type="button" data-glyph="trash">Start empty</button></p>

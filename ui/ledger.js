@@ -42,6 +42,35 @@
     return step(0);
   }
 
-  var api = { add: add, all: all, hasRef: hasRef, verify: verify, KEY: KEY, _store: store };
+  // Payment proof (decision 39): slip images in IndexedDB by id; a Ledger row opens the detail sheet with the image and its checks.
+  function db() { return new Promise(function (ok, no) { var r = indexedDB.open("snap-proof", 1); r.onupgradeneeded = function () { r.result.createObjectStore("img"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
+  function proofPut(blob) { var id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction("img", "readwrite"); t.objectStore("img").put(blob, id); t.oncomplete = function () { ok(id); }; t.onerror = function () { no(t.error); }; }); }); }
+  function proofGet(id) { return db().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction("img").objectStore("img").get(id); q.onsuccess = function () { q.result ? ok(URL.createObjectURL(q.result)) : no(new Error("missing")); }; q.onerror = function () { no(q.error); }; }); }); }
+  var list0 = root.document && document.getElementById("l-list"), sheet = list0 && document.getElementById("sheet");
+  if (sheet) list0.addEventListener("click", function (ev) {
+    var row = ev.target.closest("[data-entry]"), e = row && all().filter(function (x) { return x.id === row.dataset.entry; })[0]; if (!e) return;
+    var m = {}, o = null; try { m = JSON.parse(store.getItem("sales.v1"))[e.id] || {}; o = (JSON.parse(store.getItem("orders")) || []).filter(function (x) { return x.id === m.order; })[0] || null; } catch (x) {}
+    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var p = m.proof || (o && o.kiosk && o.kiosk.imageId ? o.kiosk : null), old = document.getElementById("sheet-proof"); if (old) old.remove();
+    document.getElementById("sheet-mark").className = "mark"; document.getElementById("sheet-mark").textContent = "";
+    document.getElementById("sheet-amt").textContent = "฿" + Number(e.amount).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+    document.getElementById("sheet-name").textContent = m.itemName || (e.type === "cost" ? "Cost" : "Income");
+    document.getElementById("sheet-when").textContent = new Date(e.time).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    var rows = [["Status", e.status === "confirmed" ? (m.source === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank") : m.cash ? "Cash" : e.status === "rejected" ? "Rejected" : "Not confirmed"]];
+    if (o) rows.push(["Order", "#" + o.n + (o.source === "kiosk" ? ", customer screen" : "")]);
+    if (e.ref) rows.push(["Slip ref", e.ref]);
+    document.getElementById("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
+    if (p && p.imageId) {
+      var box = document.createElement("div"); box.id = "sheet-proof"; box.className = "detail-card";
+      box.innerHTML = '<p class="hero-label" style="margin:0 0 10px">Payment proof</p><img alt="Payment slip" style="display:block;width:100%;max-height:360px;object-fit:contain;border-radius:var(--rs);background:#000">' +
+        (p.rows && p.rows.length ? '<dl class="detail-rows">' + p.rows.map(function (r) { return "<div><dt>" + esc(r.label) + "</dt><dd>" + (r.state === "pass" ? "Pass" : r.state === "fail" ? "Fail" : "Check") + "</dd></div>"; }).join("") + "</dl>" : "");
+      document.querySelector("#sheet .sheet-body").appendChild(box);
+      (root.SlipScanner && SlipScanner.image ? SlipScanner.image(p.imageId).catch(function () { return proofGet(p.imageId); }) : proofGet(p.imageId)).then(function (u) { box.querySelector("img").src = u; }, function () { box.querySelector("img").remove(); });
+    }
+    sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add("in"); });
+  });
+  if (sheet) document.addEventListener("click", function (ev) { if (ev.target.closest("[data-debt]")) { var b = document.getElementById("sheet-proof"); if (b) b.remove(); } }, true);
+
+  var api = { add: add, all: all, hasRef: hasRef, verify: verify, proofPut: proofPut, proofGet: proofGet, KEY: KEY, _store: store };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Ledger = api;
 })(this);

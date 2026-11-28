@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Order here</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/satoshi-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="kiosk.css">
+</head>
+<body class="ks" data-state="order">
+<header class="ks-top glass">
+  <button class="ks-stall" id="ks-stall" type="button" aria-label="Stall name. Staff: hold to leave"></button>
+  <span class="ks-no" id="ks-no"></span>
+  <button class="pill-act" id="ks-over" type="button" data-glyph="reset">Start over</button>
+</header>
+
+<main class="ks-main">
+  <section class="ks-view ks-order" id="ks-order">
+    <div class="ks-menu" id="ks-menu"></div>
+    <aside class="ks-cart">
+      <div class="ks-lines" id="ks-lines"></div>
+      <button class="primary ks-pay" id="ks-pay" type="button" disabled></button>
+    </aside>
+  </section>
+
+  <section class="ks-view ks-paynow" id="ks-paynow" hidden>
+    <div class="ks-qrside">
+      <div class="ks-qrbox"><canvas id="ks-qr" aria-label="PromptPay QR code"></canvas></div>
+      <p class="ks-total" id="ks-total"></p>
+      <p class="ks-meta" id="ks-meta"></p>
+    </div>
+    <div class="ks-camside">
+      <div class="ks-cam" id="ks-cam"></div>
+      <p class="ks-hint" id="ks-hint">Pay with your bank app, then hold your slip up to the camera</p>
+      <p class="ks-state" id="ks-state" role="status"></p>
+      <button class="pill-act ks-back" id="ks-back" type="button" data-glyph="back">Change order</button>
+    </div>
+  </section>
+
+  <section class="ks-view ks-result" id="ks-result" hidden>
+    <div class="ks-res-in">
+      <span class="ks-res-mark" id="ks-res-mark"></span>
+      <h1 class="ks-res-title" id="ks-res-title"></h1>
+      <p class="ks-res-sub" id="ks-res-sub"></p>
+      <p class="ks-res-items" id="ks-res-items"></p>
+      <div class="ks-res-acts" id="ks-res-acts"></div>
+    </div>
+  </section>
+</main>
+
+<div class="ks-idle glass" id="ks-idle" hidden role="alert">
+  <p>Still there?</p>
+  <p class="ks-idle-n" id="ks-idle-n"></p>
+  <button class="primary" id="ks-idle-stay" type="button">Keep my order</button>
+</div>
+
+<div class="sheet center ks-pin" id="ks-pin" hidden>
+  <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="ks-pin-t">
+    <p class="ks-pin-t" id="ks-pin-t">Staff PIN</p>
+    <p class="ks-dots" id="ks-dots" aria-live="polite"></p>
+    <div class="ks-keys" id="ks-keys"></div>
+    <button class="pill-act" id="ks-pin-x" type="button" data-glyph="close">Cancel</button>
+  </div>
+</div>
+
+<script src="glyphs.js"></script>
+<script src="menu.js"></script>
+<script src="qr.js"></script>
+<script src="slip.js"></script>
+<script src="bank.js"></script>
+<script src="ledger.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="vision.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="kiosk.js"></script>
+</body>
+</html>
