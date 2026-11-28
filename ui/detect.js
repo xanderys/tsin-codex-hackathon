@@ -71,12 +71,12 @@
     if (qw < 8) return null;
     var step = 1.2 / qw, eps = 2, N = 24;
     function px(x, y) { x = x | 0; y = y | 0; if (x < 0 || y < 0 || x >= G.w || y >= G.h) return -1; return G.g[y * G.w + x]; }
-    var cur = { l: FALLBACK.l, t: FALLBACK.t, r: FALLBACK.r, b: FALLBACK.b }, found = { l: false, t: false, r: false, b: false }, hit = {};
+    var cur = { l: FALLBACK.l, t: FALLBACK.t, r: FALLBACK.r, b: FALLBACK.b }, found = { l: false, t: false, r: false, b: false }, hit = {}, edge = {}, outside = {};
     function scan(side, a0, a1) {
       var horiz = side === "t" || side === "b", sgn = side === "l" || side === "t" ? -1 : 1, base = side === "r" || side === "b" ? 1 : 0;
-      var best = 0, bestD = null, border = false;
+      var best = 0, bestD = null, bestO = 0, border = false;
       for (var d = 0.15; d < 6; d += step) {
-        var off = base + sgn * d, pos = 0, neg = 0, n = 0, out = 0;
+        var off = base + sgn * d, pos = 0, neg = 0, n = 0, out = 0, osum = 0;
         for (var i = 0; i < N; i++) {
           var s = a0 + (a1 - a0) * (i + 0.5) / N;
           var p = horiz ? H(s, off) : H(off, s), p2 = horiz ? H(s, off + sgn * 0.02) : H(off + sgn * 0.02, s);
@@ -84,24 +84,30 @@
           var i1 = px(p.x - nx * eps, p.y - ny * eps), i2 = px(p.x - nx * eps * 2, p.y - ny * eps * 2);
           var o1 = px(p.x + nx * eps, p.y + ny * eps), o2 = px(p.x + nx * eps * 2, p.y + ny * eps * 2);
           if (i1 < 0 || i2 < 0 || o1 < 0 || o2 < 0) { out++; continue; }
-          var st = (i1 + i2 - o1 - o2) / 2; n++;
+          var st = (i1 + i2 - o1 - o2) / 2, o3 = px(p.x + nx * 6, p.y + ny * 6); n++; osum += o3 < 0 ? o2 : o3;
           if (st > STEP_T) pos++; else if (st < -STEP_T) neg++;
         }
         if (out > N / 2) { border = true; break; }
         var sc = Math.max(pos, neg) / N;
-        if (sc > best + 0.08) { best = sc; bestD = off; }
+        if (sc > best + 0.08) { best = sc; bestD = off; bestO = n ? osum / n : 0; }
       }
-      return { score: best, at: bestD, border: border };
+      return { score: best, at: bestD, border: border, outside: bestO };
     }
     for (var pass = 0; pass < 2; pass++) {
       var hs = pass ? [cur.l + 0.1, cur.r - 0.1] : [-0.1, 1.1], vs = pass ? [cur.t + 0.1, cur.b - 0.1] : [-0.1, 1.1];
       ["t", "b", "l", "r"].forEach(function (side) {
         var r = side === "t" || side === "b" ? scan(side, hs[0], hs[1]) : scan(side, vs[0], vs[1]);
         if (r.score >= SIDE_MIN) { cur[side] = r.at; found[side] = true; } else if (pass) found[side] = false;
-        hit[side] = r.border && r.score < SIDE_MIN;
+        hit[side] = r.border && r.score < SIDE_MIN; edge[side] = r.border; outside[side] = r.outside;
       });
     }
     var cut = (hit.l && !found.l) || (hit.t && !found.t) || (hit.r && !found.r) || (hit.b && !found.b);
+    // A side found inside the slip while the slip runs on past the frame: what lies beyond it differs from what lies beyond the other sides.
+    ["l", "t", "r", "b"].forEach(function (k) {
+      if (!found[k] || !edge[k]) return;
+      var o = ["l", "t", "r", "b"].filter(function (j) { return j !== k && found[j]; }).map(function (j) { return outside[j]; }).sort(function (a, b) { return a - b; });
+      if (o.length >= 2 && Math.abs(outside[k] - o[o.length >> 1]) > 60) { cut = true; found[k] = false; }
+    });
     return { sides: cur, found: found, cut: cut };
   }
 
@@ -231,7 +237,7 @@
       read(z).then(function (r) {
         busy = false;
         if (!running || locked) return;
-        step(r, z, performance.now());
+        var t1 = performance.now(); step(r, z, t1); if (root.__perf) root.__perf.push({ read: t1 - t, step: performance.now() - t1 });
       }, function () { busy = false; });
     }
 
@@ -251,7 +257,7 @@
         lastEdge = t;
         var o = outline(video, z, qr, grey(video, gc, gcx));
         // A side found before and missed now keeps its place, so the outline does not flicker.
-        if (sides && found && o.found) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
+        if (sides && found && o.found && !o.cut) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
         sides = o.sides; found = o.found; cut = lastCut = o.cut && !(found.l && found.t && found.r && found.b);
       } else cut = lastCut;
       var quad = quadFrom(qr, sides);
@@ -265,7 +271,6 @@
         else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.35, y: p.y + (quad[j].y - p.y) * 0.35 }; });
       } else { smooth = quad.slice(); rawPrev = qr; }
       var why = r ? gates(z, qr, quad, cut, video) : "no-code";
-      if (root.__dbg) root.__dbg.push({ move: Math.round(move), why: why, r: !!r, f: found && [found.l, found.t, found.r, found.b].join(''), cut: cut, s: Math.round(stable * 100), dt: Math.round(dt * 1000), q: quality(video, qr) });
       if (!why && move < diag * 0.008 && jump < diag * 0.05) stable = Math.min(1, stable + dt / LOCK_S);
       else if (why || move > diag * 0.025) stable = 0;
       else stable = Math.max(0, stable - dt / LOCK_S);
