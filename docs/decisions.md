@@ -58,6 +58,7 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 49 | One demo slip always verifies, so the live demo can show it repeatedly. | Xander, 29 November. Only the SHA-256 of its reference is stored (`DEMO_SLIP` in `ui/scan.js`). |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 | 50 | The customer screen (decision 39) is removed from the app (Xander). | Xander. |
+| 51 | Seeded sales carry sample attachments: the newest 8 single-dish seeded sales get a drawn demo slip and a dish photo (`ui/demo/attach.js`), added on load only where missing, never to a sale the user scanned. Moo ping has no CC0 photo, so its rows get none. | Xander. Photos are CC0, listed in `docs/photo-credits.md`. |
 
 ## Built and checked in a browser
 
