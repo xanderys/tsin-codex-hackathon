@@ -58,8 +58,19 @@
     <div id="l-list" class="list"></div>
     <div class="detail-acts" style="margin-top:10px">
       <button class="primary" id="l-check" type="button" style="flex:1">Check record</button>
+      <label class="pill-act" for="l-photo">Add a cost</label>
+      <input id="l-photo" type="file" accept="image/*" hidden>
     </div>
     <p class="bar-note" id="l-result"></p>
+    <div class="panel glass" id="cost-form" hidden>
+      <div class="panel-head"><h2>Cost</h2></div>
+      <div class="detail-acts" style="flex-direction:column;align-items:stretch">
+        <input id="c-merchant" type="text" placeholder="Merchant" aria-label="Merchant" autocomplete="off">
+        <input id="c-date" type="date" aria-label="Date">
+        <input id="c-total" type="text" inputmode="decimal" placeholder="Total" aria-label="Total" autocomplete="off">
+        <div class="detail-acts"><button class="primary" id="c-save" type="button" style="flex:1">Save</button><button class="pill-act" id="c-cancel" type="button">Cancel</button></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -87,5 +98,6 @@
 <script src="ledger.js"></script>
 <script src="vendor/jsQR.js"></script>
 <script src="scan.js"></script>
+<script src="vision.js"></script>
 </body>
 </html>

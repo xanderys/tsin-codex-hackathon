@@ -94,4 +94,31 @@
   }
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
   show(location.hash.slice(1));
+
+  // Ledger: add a cost from a receipt photo. The owner confirms every field.
+  (function () {
+    var photo = $("l-photo"), form = $("cost-form"), note = $("l-result");
+    if (!photo || !form) return;
+    var MK = "ledger.merchants";
+    photo.addEventListener("change", function () {
+      var f = photo.files[0]; photo.value = ""; if (!f) return;
+      note.textContent = "Reading..."; note.className = "bar-note";
+      Vision.read("receipt", f).then(function (r) {
+        $("c-merchant").value = r.merchant || ""; $("c-date").value = r.date || ""; $("c-total").value = r.total != null ? r.total : "";
+        form.hidden = false; note.textContent = "";
+      }).catch(function (e) { note.textContent = e.message; note.className = "bar-note bad"; });
+    });
+    $("c-cancel").addEventListener("click", function () { form.hidden = true; });
+    $("c-save").addEventListener("click", function () {
+      var amt = parseFloat($("c-total").value.replace(/,/g, "")), d = $("c-date").value;
+      if (!(amt > 0)) { note.textContent = "Enter the total"; note.className = "bar-note bad"; return; }
+      var e = { type: "cost", amount: amt, status: "manual" };
+      if (d) e.time = new Date(d + "T12:00:00").toISOString();
+      Ledger.add(e).then(function (entry) {
+        var m = {}; try { m = JSON.parse(localStorage.getItem(MK)) || {}; } catch (x) {}
+        m[entry.id] = $("c-merchant").value.trim(); localStorage.setItem(MK, JSON.stringify(m));
+        form.hidden = true; note.textContent = "Saved"; note.className = "bar-note";
+      });
+    });
+  })();
 })();
