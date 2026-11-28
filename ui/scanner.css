@@ -180,3 +180,7 @@ nav.tabs a.sc-pulse .glyph{animation:sc-pulse .45s linear both}
 .sc-pay #sg-torch{top:calc(72px + env(safe-area-inset-top))}
 .sc-pay .sc-chip{top:auto;bottom:calc(var(--pane-h,420px) + 96px)}
 .sc-pay .sc-skip{display:none!important}
+.sc-pay.sc-held .sc-snap,.sc-pay.sc-held .sc-up{visibility:hidden}
+#cam.cam-off.sc-held .sc-up{visibility:hidden}
+.sc-pay .sc-stage{padding-top:calc(76px + env(safe-area-inset-top))}
+#cam.sc-pay .tx-strip{z-index:6}

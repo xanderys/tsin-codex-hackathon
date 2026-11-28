@@ -210,7 +210,7 @@
   });
 
   // The pane: three views (menu, qr, done) in one glass sheet over the camera, dragged between a peek and about 70%.
-  var pane = $("pane"), camEl = $("cam"), current = null, last = null, PEEK = 148, paneH = 0, snapTo = "full";
+  var pane = $("pane"), camEl = $("cam"), current = null, last = null, PEEK = 172, paneH = 0, snapTo = "full";
   var scanner = window.Scanner, core = window.ScanCore || {};
   var RM = window.matchMedia("(prefers-reduced-motion: reduce)");
   function fullH() { var h = camEl.clientHeight || window.innerHeight - 80; return Math.max(PEEK + 120, Math.round(h * 0.7)); }
@@ -218,9 +218,11 @@
     paneH = Math.round(Math.max(PEEK, Math.min(fullH(), h)));
     pane.style.setProperty("--pane-h", paneH + "px"); camEl.style.setProperty("--pane-h", paneH + "px");
   }
-  function snap(k) { snapTo = k || snapTo; pane.dataset.snap = snapTo; if (snapTo === "full" && pane.dataset.view === "done") return doneH(); setH(snapTo === "peek" ? PEEK : fullH()); }
+  // Full height depends on the step: the menu takes about 70%, the QR only what it needs, the result less, so the camera keeps room.
+  var VIEW_H = { qr: 520, done: 340 };
+  function snap(k) { snapTo = k || snapTo; pane.dataset.snap = snapTo; setH(snapTo === "peek" ? PEEK : Math.min(fullH(), VIEW_H[pane.dataset.view] || 9999)); }
   // The result needs less room than the menu, so the camera keeps space for the product.
-  function doneH() { snapTo = "full"; pane.dataset.snap = "full"; setH(Math.min(fullH(), 316)); }
+  function doneH() { snap("full"); }
   function view(name) {
     if (pane.dataset.view === name) return;
     pane.dataset.view = name;
@@ -324,7 +326,7 @@
   function toMenu() {
     var was = last || current; current = null; last = null; checking = false; stopped = null; dishBusy = false;
     if (core.setCtx) core.setCtx(null);
-    if (scanner) { scanner.setExpected(null); scanner.reset(); scanner.stage("slip"); }
+    if (scanner) { scanner.setExpected(null); scanner.reset(); scanner.stage("off"); }
     pane.classList.remove("away", "checking");
     if (was) fresh();
     view("menu"); snap("full"); draw();
@@ -387,7 +389,7 @@
     if (st.phase === "locked" || st.phase === "checking") { if (current) checking = true; pane.classList.add("checking"); pane.classList.remove("away"); setH(PEEK); }
     else if (st.phase === "verdict") {
       checking = false; pane.classList.remove("checking");
-      if (k && (k.kind === "bad" || k.amount == null)) { pane.classList.add("away"); if (current) stopped = k.kind === "bad" ? (k.title || "slip stopped") : "no amount read"; }
+      if (k && (k.kind === "bad" || k.amount == null)) { pane.classList.add("away"); if (current) stopped = k.kind === "bad" ? (k.sub || k.title || "slip stopped") : "no amount read"; }
     }
     else if (st.phase === "searching") { checking = false; stopped = null; if (pane.classList.contains("checking") || pane.classList.contains("away")) snap(); pane.classList.remove("away", "checking"); }
     status();
@@ -480,7 +482,7 @@
     if (scanner) {
       if (v === "qr" && current) { scanner.setExpected({ orderId: current.order.id, amount: current.order.total }); scanner.stage("slip"); }
       else if (v === "done" && last) scanner.stage(last.product ? "off" : "dish", last.entry.id);
-      else { scanner.setExpected(null); scanner.stage("slip"); }
+      else { scanner.setExpected(null); scanner.stage("off"); }
     }
     requestAnimationFrame(function () { snap(); });
     status();

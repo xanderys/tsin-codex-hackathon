@@ -548,7 +548,7 @@
     var k = v.kind;
     if (k === "bad") {
       var why = redWhy(); stage.className = "sc-stage bad";
-      el("sc-vg").innerHTML = G("stop", 64); el("sc-vt").textContent = why[0]; el("sc-va").textContent = v.amount != null ? baht(v.amount) : "";
+      el("sc-vg").innerHTML = G("close", 64); el("sc-vt").textContent = why[0]; el("sc-va").textContent = v.amount != null ? baht(v.amount) : "";
       el("sc-verdict").classList.add("in"); el("sc-sub").textContent = why[1] || ""; el("sc-line").textContent = "Do not hand over goods";
       el("sc-rows").innerHTML = rowsHtml(v.rows.filter(function (r) { return r.state === "fail"; }));
       markCard(why[2]);
@@ -722,9 +722,9 @@
   function stageTo(k, entryId) {
     pmStop(); clearSince = 0;
     if (k === "dish") { paused = false; dishFor = entryId || null; productOn = true; dishSince = performance.now(); if (det) { det.stop(); det = null; } tgt = null; setHint("dish"); }
-    else { dishFor = null; productOn = false; paused = k === "off"; setHint(paused ? "locked" : "searching"); }
+    else { dishFor = null; productOn = false; paused = k === "off"; setHint(paused ? "locked" : "searching"); if (!paused && det) det.reset(); }
     snap.classList.remove("sc-nudge");
-    cam.classList.toggle("sc-dish", k === "dish");
+    cam.classList.toggle("sc-dish", k === "dish"); cam.classList.toggle("sc-held", k === "off");
   }
   // Payments: a sale saved green or amber is handed to the pane, and the camera holds until the next step.
   function paid() {
