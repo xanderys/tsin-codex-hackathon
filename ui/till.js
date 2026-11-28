@@ -131,7 +131,7 @@
     var p = payee();
     drawQr(PromptPay.build({ mobile: p.num, amount: o.total }));
     $("pay-payee").textContent = (p.name ? p.name + ", " : "") + p.num;
-    $("pay-no").textContent = "#" + o.n;
+    $("pay-no").setAttribute("data-glyph", "qr"); $("pay-no").textContent = "#" + o.n;
     $("pay-amt").textContent = baht(o.total); $("pay-items").textContent = itemsLine(o.items);
     mode("qr"); openSheet();
   }
@@ -140,7 +140,7 @@
     var items = cartItems(); if (!items.length) return;
     var total = items.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
     current = { items: items, total: total };
-    $("pay-no").textContent = "Cash";
+    $("pay-no").setAttribute("data-glyph", "cash"); $("pay-no").textContent = "Cash";
     $("pay-amt").textContent = baht(total); $("pay-items").textContent = itemsLine(items);
     $("pay-tender").innerHTML = [total, 100, 500, 1000].filter(function (v, i) { return i === 0 || v > total; }).map(function (v, i) {
       return '<button class="pill-act" type="button" data-glyph="cash" data-tender="' + v + '">' + (i ? baht(v) : "Exact") + "</button>";

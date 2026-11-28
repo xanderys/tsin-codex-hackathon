@@ -884,6 +884,9 @@ body[data-page="till"] .screen{padding-bottom:calc(var(--tabh) + 110px)}
 .ledger-acts .pill-act{min-height:48px;font-size:14px;padding:0 10px;gap:6px}
 .ledger-acts .pill-act .glyph{width:18px!important;height:18px!important}
 #close-day .row .a{display:flex;gap:6px}
+#close-day .group .row{grid-template-columns:1fr;gap:10px;padding:12px 14px}
+#close-day .group .row .m{white-space:normal}
+#close-day .row .a .pill-act{flex:1}
 #close-day .row .a .pill-act{padding:0 12px;min-height:44px;font-size:14px;gap:5px}
 #more .group .row{grid-template-columns:1fr auto;min-height:56px;padding:8px 16px}
 #more .group .row .m{display:flex;align-items:center}
