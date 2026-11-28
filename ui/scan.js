@@ -318,7 +318,10 @@
     var r = s.r, rows = [], red = [], amber = [], read = s.read && s.read !== "failed" ? s.read.slip || {} : null, o = s.ctx;
     var row = function (label, state, fromSlip, text) { rows.push({ label: label, state: state, fromSlip: !!fromSlip, text: text }); };
     var exp = function () { return o ? "Order #" + o.n + " is " + baht(o.total) : "You expected " + baht(s.expect); };
+    if (s.notSlip) return { kind: "wait", notSlip: true, title: "", sub: "That is not a payment slip", extra: "", rows: [], amount: null, printed: null, final: false, status: "unconfirmed", orderLine: null };
     if (s.manual) row("Reference ending " + s.manual, r.ref ? "pass" : null, false, "Not found");
+    else if (r.fromPrint) row("Code not readable, checked from the printed details", null, true, "Printed");
+    else if (s.fromPrint) { row("Code not readable, checked from the printed details", null, true, s.read ? "Printed" : "Reading"); if (read && read.amount != null) amber.push("Reference not readable. Not confirmed."); }
     else if (r.slip) {
       row("Slip code intact", r.ok ? "pass" : "fail");
       if (!r.ok) { red.push(r.crcPass ? r.errors.join(". ") : "Slip code broken"); row("Not used before", null, false, "Not checked"); row("Bank", null, false, "Not checked"); }
@@ -348,7 +351,7 @@
       if (printed != null && bankAmt != null && Math.abs(printed - bankAmt) > 0.004) { red.push("Slip says " + baht(printed) + ". Bank says " + baht(bankAmt) + "."); row("Slip " + baht(printed) + ", bank " + baht(bankAmt), "fail", true); }
       else if (printed != null && s.expect != null && Math.abs(printed - s.expect) > 0.004) { red.push("Slip says " + baht(printed) + ". " + exp() + "."); row("Slip " + baht(printed) + ", " + (o ? "order " : "expected ") + baht(s.expect), "fail", true); }
       // What the slip code says against what is printed.
-      if (r.ok && !s.manual) {
+      if (r.ok && !s.manual && !r.fromPrint) {
         // A printed reference of another length is a misread (a dropped digit), not a forgery: shown, not judged.
         var ra = Slip.refAgrees(read.reference, r.ref), pl = String(read.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "").length;
         if (ra === false && pl !== String(r.ref).length) row("Printed reference unclear", null, true, "Unclear");
@@ -403,7 +406,7 @@
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
     var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Bank confirmed" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Bank confirmed") : "";
-    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait" && !s.fxPending, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
+    return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait" && !s.fxPending && !s.bankPending, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
       orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
 
@@ -536,6 +539,7 @@
     }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }) : Promise.resolve();
     bank.then(function () { if (shown === s && !bad) draw(s); });
     var look = file && !bad ? (off ? Promise.reject(new Error("offline")) : within(Vision.read("sale", file, { menu: Menu.names() }), LIMIT)).catch(function () { return "failed"; }) : Promise.resolve("failed");
+    if (s.fromPrint && !r.slip) bank = look.then(function (x) { return fromPrint(s, x); });
     var fx = window.SlipForensics && file && !bad ? (s.fxPending = true, within(Promise.resolve().then(function () { return SlipForensics.check(file, { slip: r, payload: text }); }), 6500).catch(function () { return { unavailable: true }; }).then(function (x) {
       s.fx = x || { unavailable: true }; s.fxPending = false; if (shown === s && s.read) draw(s);
     })) : Promise.resolve();
@@ -545,6 +549,23 @@
       if (shown === s) draw(s); else if (!s.saved && !s.discarded && !(s.scanner && judge(s).kind === "warn" && !s.allowSave)) save(s, judge(s));
     });
     return s;
+  }
+
+  // No readable code: the printed reference stands in for it, then the same reuse check and bank step.
+  function fromPrint(s, x) {
+    var sl = x && x !== "failed" ? x.slip || {} : null;
+    if (sl && sl.amount == null && !sl.reference) { s.notSlip = true; s.read = x; if (shown === s) draw(s); return; }
+    var ref = sl ? String(sl.reference || "").replace(/^\s*ref\.?\s*/i, "").replace(/[^0-9A-Za-z*]/g, "") : "";
+    if (!ref || /\*/.test(ref) || ref.length < 8) return;
+    var r = s.r = { ok: true, slip: true, fromPrint: true, bank: Slip.bankCode(sl.bankName) || null, ref: ref };
+    var p = pendingRefs[ref];
+    s.used = Ledger.hasRef(ref) || (p && p !== s ? { time: p.at } : null);
+    if (s.used) return;
+    s.at = new Date().toISOString(); pendingRefs[ref] = s; s.read = x;
+    s.bankPending = true; if (shown === s) draw(s);
+    return within(confirmSlip({ bank: r.bank, ref: ref, amount: s.expect, payload: null }), LIMIT).then(function (b) {
+      s.bank = b; if (b.confirmed) return demoFacts(r).then(function (f) { s.facts = f; });
+    }).catch(function () { s.bank = { confirmed: false, reason: "unavailable" }; }).then(function () { s.bankPending = false; });
   }
 
   // Retry queue: an amber result whose bank lookup or slip read failed is checked again when online.
