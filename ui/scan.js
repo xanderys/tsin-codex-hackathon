@@ -222,7 +222,7 @@
     else if (s.file && !s.read) row("Reading slip", null, true);
     var total = bankAmt != null ? bankAmt : s.expect != null ? s.expect : printed;
     var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed ? "good" : "warn";
-    var title = kind === "bad" ? "Do not hand over goods" : kind === "warn" ? (amber[0] || "Checking") : "Bank confirmed";
+    var title = kind === "bad" ? "Do not hand over goods" : kind === "warn" ? (amber[0] || "Checking") : (window.Bank && Bank.source() === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank");
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.slice(1).join(". ") : "";
     return { kind: kind, title: title, sub: sub, rows: rows, amount: total, printed: printed, final: !!s.read, status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed" };
   }
@@ -238,10 +238,10 @@
     var list = function (a) { return a.map(function (x) { return "<div><dt>" + esc(x.label) + "</dt><dd>" + mark(x.state) + "</dd></div>"; }).join(""); };
     $("lv-checks").innerHTML = list(v.rows.filter(function (x) { return !x.fromSlip; }));
     var readRows = v.rows.filter(function (x) { return x.fromSlip; });
-    $("lv-read").innerHTML = readRows.length || v.printed != null ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
-      (v.printed != null ? "<div><dt>Amount " + esc(baht(v.printed)) + "</dt><dd></dd></div>" : "") + list(readRows) + "</dl>" : "";
+    $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
+      list(readRows) + "</dl>" : "";
     var it = $("lv-item");
-    if (s.sale) {
+    if (s.sale && !s.order) {
       it.hidden = false;
       it.innerHTML = '<option value="">Item: not on the menu</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">Item: ' + esc(n) + "</option>"; }).join("");
       it.value = s.sale.itemName || "";
@@ -258,7 +258,7 @@
     var el = $("live-verdict"); el.classList.remove("in");
     if (shown) done[shown.text] = Date.now();
     shown = null;
-    setTimeout(function () { el.hidden = true; busy = false; $("expect").value = ""; }, 150);
+    setTimeout(function () { el.hidden = true; busy = false; }, 150);
   }
   $("live-verdict").addEventListener("click", function (e) { if (e.target.id !== "lv-item") dismiss(); });
   $("lv-item").addEventListener("change", function () {
@@ -276,12 +276,16 @@
     if (v.amount == null) { if (v.kind !== "bad") $("lv-sub").textContent = "Not saved. Amount not read."; return; }
     if (v.kind === "bad") { var key = s.text || ("img" + Date.now()); if (logged[key]) return; logged[key] = 1; }
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
+    var order = null;
+    if (v.kind !== "bad" && window.Orders && typeof Orders.matchPaid === "function") { try { order = Orders.matchPaid(v.amount) || null; } catch (e) { order = null; } }
+    if (order && order.items) { s.order = order; $("lv-item").hidden = true; }
     var when = slipTime(read.date, read.time) || (s.facts && s.facts.time ? recent(s.facts.time) : undefined);
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
-      var meta = { senderName: sender, receiver: read.receiverName || null };
-      if (s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
+      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo" };
+      if (s.order) meta.items = s.order.items;
+      else if (s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       if (pendingRefs[r.ref] === s) delete pendingRefs[r.ref];
       renderLedger();
@@ -316,7 +320,7 @@
   }
 
   // Ledger
-  var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
+  var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
 
   function renderLedger() {
     var list = Ledger.all(), today = new Date().toDateString();
@@ -339,9 +343,9 @@
     $("l-list").innerHTML = order.map(function (d) {
       return '<div class="day"><span>' + d + '</span></div><div class="group glass">' + days[d].map(function (e) {
         var s = STATUS[e.status] || STATUS.manual, cost = e.type === "cost";
-        var sm = Sales.get(e.id) || {}, what = sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
+        var sm = Sales.get(e.id) || {}, what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
         return '<div class="item"><div class="row"><span class="mark">' + (cost ? "C" : "I") + '</span><div class="m">' + hhmm(e.time) + '<small>' +
-          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
+          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
       }).join("") + "</div>";
     }).join("");
   }

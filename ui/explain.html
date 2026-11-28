@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explain my account</title>
+<link rel="stylesheet" href="fin.css">
+<style>
+.fp{display:flex;gap:14px;align-items:center;margin-top:14px}
+.fp code{font-size:15px;font-weight:700;word-break:break-all}
+.acts{display:flex;gap:10px;margin-top:14px}
+.per{display:flex;gap:8px;margin:14px 0 0}
+.per .pill-act[aria-pressed="true"]{background:var(--accent);color:#fff}
+.dish{width:100%;border-collapse:collapse;font-size:15px}
+.dish th{font-size:13px;color:var(--mute);font-weight:500;text-align:right;padding:0 0 8px}
+.dish td{padding:10px 0;border-top:1px solid var(--edge);text-align:right;font-variant-numeric:tabular-nums}
+.dish th:first-child,.dish td:first-child{text-align:left}
+@media print{
+  :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
+  body{background:#fff}
+  .screen{padding:0;max-width:none}
+  .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc}
+  .acts,.per{display:none}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<main class="screen">
+  <!-- Fictional sample business. -->
+  <p class="acts" style="margin:0"><a class="pill-act" href="./">Back</a></p>
+  <h1>Explain my account</h1>
+  <p class="sub" id="who"></p>
+  <div class="per" id="per">
+    <button class="pill-act" type="button" data-p="1" aria-pressed="true">Today</button>
+    <button class="pill-act" type="button" data-p="7" aria-pressed="false">7 days</button>
+    <button class="pill-act" type="button" data-p="90" aria-pressed="false">90 days</button>
+  </div>
+  <div id="empty" class="panel glass" hidden>
+    <p class="bar-note">No records yet.</p>
+    <div class="acts"><button class="primary" id="sample" type="button" style="flex:1">Load sample 90 days</button></div>
+  </div>
+  <div id="none" class="panel glass" hidden>
+    <p class="bar-note">No transfers in this period.</p>
+    <p class="bar-note" id="none-cash"></p>
+  </div>
+  <div id="body" hidden>
+    <header class="hero">
+      <p class="hero-label" id="total-label"></p>
+      <h1 class="headline" id="count"></h1>
+      <div class="pill-row"><span class="pill glass" id="total"></span><span class="pill glass" id="period"></span></div>
+    </header>
+    <div class="panel glass">
+      <div class="panel-head"><h2>By dish</h2></div>
+      <table class="dish"><thead><tr><th>Dish</th><th>Count</th><th>Total</th><th>Share</th></tr></thead><tbody id="dishes"></tbody></table>
+      <p class="bar-note" id="cash"></p>
+    </div>
+    <dl class="stats">
+      <div><dt>Bank checked</dt><dd id="checked"></dd></div>
+      <div><dt>Busiest hour</dt><dd id="busy"></dd></div>
+    </dl>
+    <p class="bar-note" id="checked-note"></p>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Record</h2><span class="verdict" id="verdict"></span></div>
+      <p class="bar-note" id="intact"></p>
+      <div class="fp"><div id="qr"></div><div><p class="bar-note">Fingerprint</p><code id="fp"></code></div></div>
+    </div>
+    <p class="bar-note">Each line is a sale recorded on this phone when the transfer arrived. This page is produced by the vendor and is not a bank or tax document.</p>
+    <div class="acts"><button class="primary" id="print" type="button" style="flex:1">Print</button></div>
+  </div>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="ledger.js"></script>
+<script src="demo/seed.js"></script>
+<script src="menu.js"></script>
+<script src="explain.js"></script>
+</body>
+</html>

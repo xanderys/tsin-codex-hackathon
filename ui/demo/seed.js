@@ -39,7 +39,10 @@
   function link(prev, e) { return sha256(prev + JSON.stringify([e.id, e.time, e.type, e.amount, e.bank, e.ref, e.status])); }
 
   function build(days, end) {
-    var seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0;
+    var seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {};
+    // Dish and price match the default menu in menu.js, so amount = price x quantity.
+    var dishes = [['Pad krapow', 60], ['Khao soi', 70], ['Som tam', 45], ['Mango sticky rice', 80], ['Moo ping skewer', 15], ['Thai iced tea', 35]];
+    var weight = [28, 20, 16, 12, 14, 10];
     function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
     function add(t, type, amount, bank, ref, status) {
       var e = { id: 'e' + (++n), time: t.toISOString(), type: type, amount: amount, bank: bank, ref: ref, status: status, prevHash: prev };
@@ -56,16 +59,21 @@
       add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, null, null, 'manual');
       for (var k = 0; k < sales; k++) {
         var t = new Date(base + (4 + Math.floor(rnd() * 10) + rnd() * 0.9) * 36e5);
-        var amt = [40, 50, 60, 80, 100, 120, 150][Math.floor(rnd() * 7)] + (rnd() < 0.1 ? 100 : 0);
+        var pick = rnd() * 100, di = 0;
+        while (di < weight.length - 1 && pick >= weight[di]) { pick -= weight[di]; di++; }
+        var qty = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3, unlisted = rnd() < 0.07, amt = dishes[di][1] * qty;
         add(t, 'income', amt, banks[Math.floor(rnd() * 4)], 'PP' + (100000 + n * 37), rnd() < 0.04 ? 'rejected' : rnd() < 0.12 ? 'unconfirmed' : 'confirmed');
+        if (!unlisted) side[out[out.length - 1].id] = { itemName: dishes[di][0], qty: qty, menuPrice: dishes[di][1], mismatch: false, source: 'demo' };
       }
     }
+    out.side = side;
     return out;
   }
 
   function load(days) {
     var rows = build(days || 90, new Date());
     root.localStorage.setItem(root.Ledger ? root.Ledger.KEY : 'ledger.v1', JSON.stringify(rows));
+    root.localStorage.setItem('sales.v1', JSON.stringify(rows.side));
     return rows.length;
   }
 

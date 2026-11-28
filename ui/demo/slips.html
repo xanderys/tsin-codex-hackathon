@@ -31,7 +31,7 @@
     ["4. Same as 1, duplicate", "500.00", ok]
   ];
   var named = { "004": "Somchai Demo", "014": "Malee Demo", "006": "Somchai Demo" };
-  function slipPng(slip, bank, ref, amount, tweak, late) {
+  function slipPng(slip, bank, ref, amount, tweak, late, nocode) {
     var W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#000";
@@ -39,7 +39,8 @@
     x.font = "500 24px Satoshi, sans-serif"; x.fillText(Slip.BANKS[bank] || bank, 40, 110);
     var q = qrcode(0, "M"); q.addData(slip); q.make();
     var n = q.getModuleCount(), cell = Math.floor(400 / n), size = cell * n, ox = Math.round((W - size) / 2), oy = 150;
-    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
+    if (nocode) { x.font = "500 24px Satoshi, sans-serif"; x.fillText("Transfer successful", ox, oy + 40); }
+    else for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
     x.font = "700 56px Satoshi, sans-serif"; x.fillText("฿" + amount, 40, oy + size + 80);
     x.font = "500 24px Satoshi, sans-serif";
     x.fillText("To " + (named[bank] || "Malee Demo"), 40, oy + size + 125);
@@ -62,7 +63,8 @@
     ["4. Same as 1, duplicate", "500.00", ok, "004", "2026112800000000001", false],
     ["5. Same as 1, one pixel changed", "500.00", ok, "004", "2026112800000000001", true],
     ["6. Same as 1, amount edited", "5,000", ok, "004", "2026112800000000001", false],
-    ["7. Large transfer at 03:04", "10,000.00", Slip.build("004", "2026112800000000021"), "004", "2026112800000000021", false, true]
+    ["7. Large transfer at 03:04", "10,000.00", Slip.build("004", "2026112800000000021"), "004", "2026112800000000021", false, true],
+    ["8. Slip fields, no slip code", "80.00", Slip.build("004", "2026112800000000005"), "004", "2026112800000000005", false, false, true]
   ];
   document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
@@ -74,7 +76,7 @@
   document.getElementById("slips").addEventListener("click", function (e) {
     var i = e.target.getAttribute("data-i"); if (i === null) return;
     var s = list[i];
-    save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6]), "slip-" + (+i + 1) + ".png");
+    save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7]), "slip-" + (+i + 1) + ".png");
   });
 
   // Sale photos: a phone with the slip beside a labelled dish. The slip time is the moment of drawing.
