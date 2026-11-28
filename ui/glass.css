@@ -7,7 +7,7 @@
   --solid:#fbfcf9;--card:#fbfcf9;--card-hi:#f6f7f3;--hair:#e1e4dc;--edge:#d6dad1;--edge-top:#d6dad1;
   --pressed:#e8ebe4;--glass:#fbfcf9;--glass-hi:#fbfcf9;--glass-flat:#fbfcf9;--menu:#fbfcf9;
   --accent:#b8ff3d;--on-accent:#141615;--accent-ink:#3b6600;--accent-tint:rgba(150,220,30,.2);
-  --good:#17762f;--bad:#c4281c;--bad-fill:#d92d20;--warn:#ffc233;--warn-ink:#8a5a00;
+  --good:#17762f;--bad:#b3261e;--bad-fill:#d92d20;--warn:#ffc233;--warn-ink:#8a5a00;
   --font:"Host Grotesk",-apple-system,"SF Pro Text",system-ui,sans-serif;
   --r:14px;--rs:8px;--rf:14px;--rb:7px;
   --shadow:none;--bar-shadow:0 10px 30px rgba(20,22,21,.08);
@@ -64,7 +64,11 @@ label.pill-act,label.primary{flex-direction:row}
 .verdict{border-radius:var(--rs);font-weight:600}
 .tag{border-radius:6px;font-weight:600}
 input,select,.field-area{background:var(--card-hi);border-radius:var(--rs);box-shadow:inset 0 0 0 1px var(--edge)}
-input:focus-visible,select:focus-visible,.field-area:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--accent)}
+input:focus-visible,select:focus-visible,.field-area:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
+:focus-visible{outline-color:var(--ink)}
+.ask-bar input,.search.field input,.qa-amt input,.m-amt-field input,.px input{box-shadow:none}
+#more .group .row,#more .group .row .m{font-weight:500}
+#more .ghost[data-glyph]{white-space:nowrap;padding:10px 8px;font-size:14px;gap:6px}
 .link,.panel-head a,.pill-btn,.grp-open{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--faint)}
 
 /* Anything filled with the accent carries dark text */
