@@ -21,7 +21,7 @@
     return (lo + hi) / 2;
   }
 
-  DEBTS.forEach(function (d) {
+  function prep(d) {
     if (d.loan) {
       d.r = periodicRate(d.loan, d.pay, d.n);
       d.eff = Math.pow(1 + d.r, d.ppy) - 1;
@@ -31,13 +31,16 @@
       d.eff = Math.pow(1 + d.rate / d.monthly, d.monthly) - 1;
     }
     d.yearly = d.balance * d.eff;
-  });
-
-  var total = DEBTS.reduce(function (s, d) { return s + d.yearly; }, 0);
-  var owed = DEBTS.reduce(function (s, d) { return s + d.balance; }, 0);
+  }
+  DEBTS.forEach(prep);
+  var NK = "debts.notes";
+  try { (JSON.parse(localStorage.getItem(NK)) || []).forEach(function (d) { DEBTS.push(d); prep(d); }); } catch (x) {}
   var pct = function (x) { return (x * 100).toFixed(x > 1 ? 0 : 1) + "%"; };
   var mark = function (d, cls) { return '<span class="mark ' + (cls || "") + '" style="--h:' + d.hue + '">' + d.short + "</span>"; };
 
+  function render() {
+  var total = DEBTS.reduce(function (s, d) { return s + d.yearly; }, 0);
+  var owed = DEBTS.reduce(function (s, d) { return s + d.balance; }, 0);
   // Home
   $("headline").textContent = baht(total);
   $("headline-note").textContent = baht(owed) + " owed across " + DEBTS.length + " debts";
@@ -55,13 +58,15 @@
       '<div class="group glass">' + g.items.map(function (d) { return row(d, baht(d.pay), "payment"); }).join("") + "</div>";
   }).join("");
 
+  $("debt-list").innerHTML = DEBTS.map(function (d) { return row(d, baht(d.balance), d.kind); }).join("");
+  }
+
   function row(d, amt, sub) {
     return '<div class="item"><div class="row" data-debt="' + d.id + '" role="button" tabindex="0">' + mark(d) +
       '<div class="m">' + d.name + "<small>" + sub + '</small></div><div class="a">' + amt + "<em>" + pct(d.eff) + " a year</em></div></div></div>";
   }
 
-  // Debts
-  $("debt-list").innerHTML = DEBTS.map(function (d) { return row(d, baht(d.balance), d.kind); }).join("");
+  render();
 
   // Detail sheet
   var sheet = $("sheet");
@@ -69,7 +74,7 @@
     var d = DEBTS.filter(function (x) { return x.id === id; })[0]; if (!d) return;
     var m = $("sheet-mark"); m.className = "mark"; m.style.setProperty("--h", d.hue); m.textContent = d.short;
     $("sheet-amt").textContent = baht(d.balance); $("sheet-name").textContent = d.name; $("sheet-when").textContent = "Next payment " + d.next;
-    var rows = [["Type", d.kind], ["Effective yearly rate", pct(d.eff)], ["Cost over a year", baht(d.yearly)], ["Payment", baht(d.pay) + (d.ppy === 365 ? " a day" : " a month")]];
+    var rows = [["Type", d.kind], ["Effective yearly rate", pct(d.eff)], ["Cost over a year", baht(d.yearly)], ["Payment", baht(d.pay) + (d.ppy === 365 ? " a day" : d.ppy === 52 ? " a week" : " a month")]];
     if (d.loan) rows.push(["Borrowed", baht(d.loan)], ["Extra paid over the loan", baht(d.totalCost)], ["Payments left", String(d.left)]);
     else rows.push(["Stated rate", pct(d.rate) + " a year"]);
     $("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("");
@@ -94,6 +99,53 @@
   }
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
   show(location.hash.slice(1));
+
+  // Debts: read a loan note. The model reads; note.js computes; the borrower confirms every field.
+  (function () {
+    var photo = $("n-photo"), form = $("n-form"), res = $("n-result"), note = $("n-note"), calc = null, fields = null;
+    if (!photo) return;
+    var num = function (id) { var v = parseFloat($(id).value.replace(/,/g, "")); return isNaN(v) ? null : v; };
+    var put = function (id, v) { $(id).value = v != null ? v : ""; };
+    function msg(t, bad) { note.textContent = t; note.className = "bar-note" + (bad ? " bad" : ""); }
+    photo.addEventListener("change", function () {
+      var f = photo.files[0]; photo.value = ""; if (!f) return;
+      res.hidden = true; msg("Reading...");
+      Vision.read("note", f).then(function (r) {
+        put("n-lender", r.lender); put("n-principal", r.principal); put("n-repayment", r.repayment);
+        put("n-every", r.repaymentEvery); put("n-periods", r.periods); put("n-fee", r.upfrontFee);
+        form.hidden = false; msg("");
+      }).catch(function (e) { msg(e.message, true); });
+    });
+    $("n-cancel").addEventListener("click", function () { form.hidden = true; res.hidden = true; });
+    $("n-calc").addEventListener("click", function () {
+      fields = { lender: $("n-lender").value.trim(), principal: num("n-principal"), repayment: num("n-repayment"), repaymentEvery: $("n-every").value, periods: num("n-periods"), upfrontFee: num("n-fee") };
+      calc = Note.compute(fields);
+      if (!calc) { msg("Fill in what was borrowed, each payment, how often and how many", true); res.hidden = true; return; }
+      msg("");
+      $("n-label").textContent = "You repay " + baht(calc.total) + " on " + baht(fields.principal) + ". That is";
+      $("n-rate").textContent = pct(calc.apr) + " a year";
+      $("n-cap").textContent = "The legal cap is " + Math.round(calc.capPersonal * 100) + "%. With compounding this is " + pct(calc.effective) + ".";
+      var inc = {};
+      (window.Ledger ? Ledger.all() : []).forEach(function (e) {
+        if (e.type === "income" && e.status === "confirmed") { var k = new Date(e.time).toDateString(); inc[k] = (inc[k] || 0) + e.amount; }
+      });
+      var ks = Object.keys(inc), avg = ks.length ? ks.reduce(function (t, k) { return t + inc[k]; }, 0) / ks.length : 0;
+      $("n-share").textContent = avg > 0 ? "At your average daily income of " + baht(avg) + ", this takes " + (calc.perDay / avg * 100).toFixed(0) + "% of each day's takings." : "";
+      res.hidden = false;
+    });
+    $("n-add").addEventListener("click", function () {
+      if (!calc) return;
+      var every = fields.repaymentEvery, d = {
+        id: "note" + Date.now().toString(36), name: fields.lender || "Informal loan", short: "IN", hue: 28, kind: "Informal",
+        loan: calc.received, pay: fields.repayment, n: fields.periods, ppy: Note.PER_YEAR[every], left: fields.periods,
+        next: every === "day" ? "Tomorrow" : every === "week" ? "In a week" : "In a month", day: every === "day" ? 1 : every === "week" ? 7 : 30
+      };
+      prep(d); DEBTS.push(d);
+      var saved = []; try { saved = JSON.parse(localStorage.getItem(NK)) || []; } catch (x) {}
+      saved.push(d); localStorage.setItem(NK, JSON.stringify(saved));
+      render(); form.hidden = true; res.hidden = true; msg("Added");
+    });
+  })();
 
   // Ledger: add a cost from a receipt photo. The owner confirms every field.
   (function () {

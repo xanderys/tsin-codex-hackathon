@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo loan notes</title>
+<link rel="stylesheet" href="../fin.css">
+</head>
+<body>
+<!-- Fictional loan notes drawn on a canvas. Download one, then use Read a loan note in the Debts tab. -->
+<main class="screen">
+  <h1>Demo loan notes</h1>
+  <p class="sub">Fictional. Download a note, then read it in the Debts tab.</p>
+  <div id="notes"></div>
+</main>
+<script>
+(function () {
+  var THAI = "Sathu, Thonburi, Krungthep, 'Noto Sans Thai', sans-serif", EN = "'Bradley Hand', 'Noteworthy', cursive";
+  var notes = [
+    { name: "loan-note-thai.png", font: THAI, lines: ["สัญญายืมเงิน", "ยืมเงิน 10,000 บาท", "จ่ายคืนวันละ 200 บาท", "60 วัน เริ่มพรุ่งนี้", "ผู้ให้ยืม: ป้าแดง (สมมติ)"] },
+    { name: "loan-note-english.png", font: EN, lines: ["Loan note", "Borrowed 10,000 baht", "Pay back 200 baht a day", "for 60 days", "Lender: Auntie Daeng (fictional)"] }
+  ];
+  function draw(n) {
+    var c = document.createElement("canvas"); c.width = 900; c.height = 640;
+    var x = c.getContext("2d");
+    x.fillStyle = "#f6f1e4"; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = "#c9d4e6"; x.lineWidth = 2;
+    for (var y = 130; y < 620; y += 90) { x.beginPath(); x.moveTo(30, y); x.lineTo(870, y); x.stroke(); }
+    x.fillStyle = "#1c2a5a";
+    n.lines.forEach(function (t, i) {
+      x.font = (i === 0 ? "700 54px " : "400 46px ") + n.font;
+      x.save(); x.translate(50, 100 + i * 90); x.rotate(i % 2 ? 0.006 : -0.006); x.fillText(t, 0, 0); x.restore();
+    });
+    return c;
+  }
+  function save(c, name) {
+    c.toBlob(function (b) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }, "image/png");
+  }
+  var host = document.getElementById("notes");
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+    notes.forEach(function (n) {
+      var c = draw(n), box = document.createElement("div"), b = document.createElement("button");
+      box.className = "panel glass"; c.style.cssText = "width:100%;border-radius:var(--rs);display:block;margin-bottom:12px";
+      b.className = "pill-act"; b.type = "button"; b.textContent = "Download"; b.addEventListener("click", function () { save(c, n.name); });
+      box.appendChild(c); box.appendChild(b); host.appendChild(box);
+    });
+  });
+})();
+</script>
+</body>
+</html>

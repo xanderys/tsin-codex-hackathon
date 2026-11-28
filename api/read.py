@@ -25,8 +25,12 @@ class handler(BaseHTTPRequestHandler):
                 return self.send_json(413, {"error": "Body over 6 MB."})
             d = json.loads(self.rfile.read(n))
             kind = d.get("kind")
-            if kind not in ("slip", "receipt", "sale") or not d.get("image"):
-                return self.send_json(400, {"error": "Need kind (slip, receipt or sale) and image."})
+            if kind == "explain":
+                if not server.valid_flags(d.get("flags")):
+                    return self.send_json(400, {"error": "Explain needs flags, a list of {rule, detail}."})
+                return self.send_json(200, server.explain(d["flags"]))
+            if kind not in ("slip", "receipt", "sale", "note") or not d.get("image"):
+                return self.send_json(400, {"error": "Need kind (slip, receipt, sale or note) and image."})
             menu = d.get("menu")
             if kind == "sale" and not (isinstance(menu, list) and menu and all(isinstance(x, str) for x in menu)):
                 return self.send_json(400, {"error": "Sale needs menu, a list of names."})

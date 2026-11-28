@@ -33,6 +33,32 @@
     <h1>Debts</h1>
     <p class="sub">Effective yearly rate worked out from what you actually repay.</p>
     <div class="group glass" id="debt-list"></div>
+    <div class="detail-acts" style="margin-top:10px">
+      <label class="pill-act" for="n-photo" style="flex:1;text-align:center">Read a loan note</label>
+      <input id="n-photo" type="file" accept="image/*" hidden>
+    </div>
+    <p class="bar-note bad" id="n-note"></p>
+    <div class="panel glass" id="n-form" hidden>
+      <div class="panel-head"><h2>Loan note</h2></div>
+      <div class="detail-acts" style="flex-direction:column;align-items:stretch">
+        <input id="n-lender" type="text" placeholder="Lender" aria-label="Lender" autocomplete="off">
+        <input id="n-principal" type="text" inputmode="decimal" placeholder="Borrowed" aria-label="Borrowed" autocomplete="off">
+        <input id="n-repayment" type="text" inputmode="decimal" placeholder="Each payment" aria-label="Each payment" autocomplete="off">
+        <select id="n-every" aria-label="Paid every"><option value="">Paid every</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select>
+        <input id="n-periods" type="text" inputmode="numeric" placeholder="Number of payments" aria-label="Number of payments" autocomplete="off">
+        <input id="n-fee" type="text" inputmode="decimal" placeholder="Fee taken at the start" aria-label="Fee taken at the start" autocomplete="off">
+        <div class="detail-acts"><button class="primary" id="n-calc" type="button" style="flex:1">Work it out</button><button class="pill-act" id="n-cancel" type="button">Cancel</button></div>
+      </div>
+    </div>
+    <div id="n-result" hidden>
+      <header class="hero">
+        <p class="hero-label" id="n-label"></p>
+        <h1 class="headline bad" id="n-rate"></h1>
+        <div class="pill-row"><span class="pill glass" id="n-cap"></span></div>
+      </header>
+      <p class="sub" id="n-share"></p>
+      <div class="detail-acts"><button class="primary" id="n-add" type="button" style="flex:1">Add to my debts</button></div>
+    </div>
   </section>
 
   <!-- VERIFY: scan a transfer slip -->
@@ -110,6 +136,7 @@
 </div>
 
 <script src="qr.js"></script>
+<script src="note.js"></script>
 <script src="app.js"></script>
 <script src="slip.js"></script>
 <script src="bank.js"></script>
