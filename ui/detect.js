@@ -134,7 +134,7 @@
     for (var by = 0; by < 4 && !glare; by++) for (var bx = 0; bx < 4 && !glare; bx++) {
       var mn = 255, m = 0;
       for (y = by * 24 + 2; y < by * 24 + 22; y++) for (x = bx * 24 + 2; x < bx * 24 + 22; x++) { var v2 = g[y * 96 + x]; if (v2 < mn) mn = v2; m += v2; }
-      if (mn > mid && m / 400 >= 245) glare = true;
+      if (mn > mid && m / 400 >= 235) glare = true;
     }
     return { sharp: sharp, glare: glare };
   }
@@ -187,7 +187,7 @@
     var video = opts.video, onUpdate = opts.onUpdate || function () {};
     var dc = canvas(), dcx = ctx2(dc), rc = canvas(), rcx = ctx2(rc), gc = canvas(), gcx = ctx2(gc);
     var running = false, busy = false, lastDecode = 0, lastEdge = 0, handle = null, useVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-    var track = null, smooth = null, stable = 0, lastT = 0, locked = null, sides = null, cls = null, lastCut = false, found = null;
+    var track = null, smooth = null, stable = 0, lastT = 0, locked = null, sides = null, cls = null, lastCut = false, found = null, rawPrev = null;
 
     function schedule() {
       if (!running) return;
@@ -238,10 +238,10 @@
     function step(r, z, t) {
       var dt = lastT ? Math.min(0.25, (t - lastT) / 1000) : 0; lastT = t;
       if (r) {
-        if (!track || track.text !== r.text) { cls = classify(r.text); sides = null; smooth = null; stable = 0; }
+        if (!track || track.text !== r.text) { cls = classify(r.text); sides = null; smooth = null; rawPrev = null; stable = 0; }
         track = { text: r.text, qr: r.corners, at: t };
       } else if (!track || t - track.at > HOLD_MS) {
-        track = null; smooth = null; stable = 0; sides = null;
+        track = null; smooth = null; stable = 0; sides = null; rawPrev = null;
         return emit(state("searching", { reason: "no-code" }));
       }
       var qr = track.qr;
@@ -250,20 +250,24 @@
       if (!sides || t - lastEdge >= EDGE_MS) {
         lastEdge = t;
         var o = outline(video, z, qr, grey(video, gc, gcx));
-        sides = o.sides; cut = lastCut = o.cut; found = o.found;
+        // A side found before and missed now keeps its place, so the outline does not flicker.
+        if (sides && found && o.found) ["l", "t", "r", "b"].forEach(function (k) { if (!o.found[k] && found[k]) { o.sides[k] = sides[k]; o.found[k] = true; } });
+        sides = o.sides; found = o.found; cut = lastCut = o.cut && !(found.l && found.t && found.r && found.b);
       } else cut = lastCut;
       var quad = quadFrom(qr, sides);
       if (!(found && found.l && found.t && found.r && found.b)) quad = clampQuad(quad, z.w, z.h);
       // Exponential smoothing; snaps when the outline jumps.
-      var diag = Math.hypot(z.w, z.h), move = 0;
+      var diag = Math.hypot(z.w, z.h), move = 0, jump = 0;
       if (smooth) {
-        for (var i = 0; i < 4; i++) move = Math.max(move, dist(smooth[i], quad[i]));
-        if (move > diag * 0.12) smooth = quad.slice();
-        else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.5, y: p.y + (quad[j].y - p.y) * 0.5 }; });
-      } else smooth = quad.slice();
+        for (var i = 0; i < 4; i++) { jump = Math.max(jump, dist(smooth[i], quad[i])); move = Math.max(move, rawPrev ? dist(rawPrev[i], qr[i]) : diag); }
+        rawPrev = qr;
+        if (jump > diag * 0.12) smooth = quad.slice();
+        else smooth = smooth.map(function (p, j) { return { x: p.x + (quad[j].x - p.x) * 0.35, y: p.y + (quad[j].y - p.y) * 0.35 }; });
+      } else { smooth = quad.slice(); rawPrev = qr; }
       var why = r ? gates(z, qr, quad, cut, video) : "no-code";
-      if (!why && move < diag * 0.015) stable = Math.min(1, stable + dt / LOCK_S);
-      else if (why || move > diag * 0.04) stable = 0;
+      if (root.__dbg) root.__dbg.push({ move: Math.round(move), why: why, r: !!r, f: found && [found.l, found.t, found.r, found.b].join(''), cut: cut, s: Math.round(stable * 100), dt: Math.round(dt * 1000), q: quality(video, qr) });
+      if (!why && move < diag * 0.008 && jump < diag * 0.05) stable = Math.min(1, stable + dt / LOCK_S);
+      else if (why || move > diag * 0.025) stable = 0;
       else stable = Math.max(0, stable - dt / LOCK_S);
       if (stable >= 1 && !why) {
         var full = canvas(z.w, z.h); full.getContext("2d").drawImage(video, 0, 0);
@@ -280,7 +284,7 @@
         if (handle !== null) { if (useVFC && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(handle); else cancelAnimationFrame(handle); }
         handle = null;
       },
-      reset: function () { locked = null; track = null; smooth = null; stable = 0; sides = null; lastT = 0; }
+      reset: function () { locked = null; track = null; smooth = null; stable = 0; sides = null; found = null; rawPrev = null; lastT = 0; }
     };
   }
 
