@@ -174,21 +174,22 @@
       b.insertAdjacentHTML("beforebegin", '<img class="sc-past" alt="Slip" src="' + r.url + '">');
     });
   };
-  // A ledger row with a saved slip opens it.
-  var viewer = document.createElement("div"); viewer.className = "sc-viewer"; viewer.hidden = true; viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-label", "Slip");
+  // A slip chosen as a photo: the same store and the same imageId as a camera capture.
+  core.keepImage = function (file, entryId, v) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var id = "u" + Date.now().toString(36);
+      imgPut({ id: id, entryId: entryId, time: new Date().toISOString(), url: small(img), kind: v && v.kind, title: v && v.title, rows: v ? v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) : [] });
+      if (window.Sales) Sales.put(entryId, { imageId: id });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  };
+  // Tray items open here; Ledger rows open the detail sheet (txdetail.js).
+  var viewer = document.createElement("div"); viewer.className = "sc-viewer"; viewer.hidden = true; viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-label", "Captured");
   document.body.appendChild(viewer);
   viewer.addEventListener("click", function () { viewer.hidden = true; });
-  document.getElementById("l-list").addEventListener("click", function (e) {
-    var it = e.target.closest("[data-eid]"); if (!it) return;
-    var id = it.getAttribute("data-eid");
-    imgFind(function (r) { return r.entryId === id; }).then(function (r) {
-      if (!r) return;
-      var st = function (x) { return x.state === "pass" ? "Pass" : x.state === "fail" ? "Fail" : x.state === "warn" ? "Check" : esc(x.text || ""); };
-      viewer.innerHTML = '<div class="sc-proof"><h2>Payment proof</h2><img alt="Slip" src="' + r.url + '"><div class="sc-rows">' +
-        (r.rows || []).map(function (x) { return '<div class="sc-row ' + (x.state || "none") + '"><span>' + esc(x.label) + "</span><em>" + st(x) + "</em></div>"; }).join("") + "</div></div>";
-      viewer.hidden = false;
-    });
-  });
   function mount(cam, opts) {
   // ---- DOM
   var o = opts || {}, compact = !!o.compact, mirror = o.facing === "user", useCore = !compact && cam === document.getElementById("cam") && o.facing !== "user";
@@ -232,6 +233,7 @@
   var HINT = { "no-camera": "No camera found", searching: "Hold the slip inside the frame", "no-code": "Hold the slip inside the frame", "not-slip": "That is not a payment slip", "too-far": "Move closer", "too-blurred": "Hold steady", tracking: "Hold steady",
     glare: "Too much glare", "pay-qr": "That is a payment code, not a slip", "not-a-slip": "Not a bank slip", "cut-off": "Keep the whole slip in view", locked: "" };
   if (mirror) HINT.searching = HINT["no-code"] = "Show your payment slip to the camera";
+  else if (!compact || o.product) { HINT.searching = HINT["no-code"] = "Point at the customer's slip / goods and services"; HINT["not-slip"] = "Not recognised"; }
   var HG = { "pay-qr": "qr", "not-a-slip": "warning", glare: "warning", "cut-off": "verify", "too-far": "search" };
   var hintNow = null, hintAt = 0, hintWant = HINT.searching, hintKey = "searching";
   function setHint(key) { hintKey = key; hintWant = HINT[key] != null ? HINT[key] : HINT.searching; }
@@ -325,8 +327,7 @@
   // ---- Live loop
   var det = null, detKind = null, last = 0, rafId = 0, cardImg = null;
   var noCodeSince = 0, shutter = el("sc-shutter"), snap = el("sc-snap"), skip = el("sc-skip"), seen = {};
-  snap.addEventListener("click", function () { if (mode === "product") takeProduct(null); else capture(null); });
-  skip.addEventListener("click", function () { finishProduct(); });
+  snap.addEventListener("click", function () { capture(null); });
   function ensureDet() {
     var live = alive && stream() && (compact || location.hash === "#verify");
     if (live && (!det || detKind !== Det())) {
@@ -339,7 +340,7 @@
     rafId = requestAnimationFrame(loop);
     var dt = Math.min(1 / 30, (t - (last || t)) / 1000); last = t;
     if (!W) resize();
-    ensureDet(); pumpHint(t);
+    ensureDet(); pumpHint(t); pmPump(t);
     if (mode === "live") {
       var bad = hintKey === "no-code" || hintKey === "not-a-slip" || hintKey === "searching";
       if (!bad) noCodeSince = 0; else if (!noCodeSince) noCodeSince = t;
@@ -398,14 +399,15 @@
   var done = {};
   function left(p) { return now() - (seen[p] || 0) > 1500; }
   function now() { return performance.now(); }
-  var sweepDone = setInterval(function () { Object.keys(done).forEach(function (p) { if (left(p)) delete done[p]; }); }, 500);
+  var sweepDone = setInterval(function () { if (mode !== "live") return; Object.keys(done).forEach(function (p) { if (left(p)) delete done[p]; }); }, 500);
 
   // ---- Lock, flatten, check
   var qrOnCard = null, endAt = 0, s = null, v = null, sweepT0 = 0, sweepOn = false, revealed = false, flyTimer = 0;
   function lock(st, manual, fromPrint) {
     mode = "locked"; cam.classList.add("sc-locked"); setHint("locked"); hintWant = ""; shutter.hidden = true; bar.classList.add("hide");
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-    var fr = st.frame, vw = fr.width, vh = fr.height;
+    pmStop(); clearTimeout(endTimer);
+    var fr = st.frame, vw = fr.width, vh = fr.height; lastFrame = fr;
     var q = st.quad || [{ x: vw * 0.1, y: vh * 0.1 }, { x: vw * 0.9, y: vh * 0.1 }, { x: vw * 0.9, y: vh * 0.9 }, { x: vw * 0.1, y: vh * 0.9 }];
     var m = map(vw, vh), fx = freeze.getContext("2d");
     fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.drawImage(fr, m.x, m.y, vw * m.s, vh * m.s); freeze.hidden = false;
@@ -472,7 +474,18 @@
   }
   function onDraw(nv, ns) {
     if (ns !== s && s) return;
-    if (nv.notSlip) { reset(); setHint("not-slip"); calmUntil = performance.now() + 2500; return; }
+    // Not a slip: with the dish on, the same frame is tried as what was sold; neither gives a calm "Not recognised".
+    if (nv.notSlip) {
+      if (ns.dishTried) return; ns.dishTried = true;
+      var fr = lastFrame, calm = function () { resume(); setHint("not-slip"); calmUntil = performance.now() + 2500; if (sale.slip) endTimer = setTimeout(finishSale, 6000); };
+      if (!productOn || !fr || !(window.ProductMatch && ProductMatch.fromImage)) return calm();
+      el("sc-doing").textContent = "Looking at what was sold";
+      Promise.resolve().then(function () { return ProductMatch.fromImage(fr, window.Menu ? Menu.get() : []); }).then(function (r) {
+        if (ns !== s) return;
+        if (r && r.isProduct && r.name) { resume(); takeDish(r, fr); } else calm();
+      }, function () { if (ns === s) calm(); });
+      return;
+    }
     v = nv; if (!(revealed && v.kind === "bad")) el("sc-rows").innerHTML = rowsHtml(v.rows);
     doing();
     if (revealed) paintVerdict();
@@ -483,7 +496,7 @@
     if (s && s.logId) imgPatch(s.logId, { entryId: entry.id });
     if (s && s.logId && window.Sales) Sales.put(entry.id, { imageId: s.logId });
     if (compact && revealed && !o.product) result();
-    if (wantFly) next();
+    if (wantFly) slipDone();
   }
   function reveal() {
     if (!v) return;
@@ -492,11 +505,11 @@
     paintVerdict(); emit("verdict", null);
     if (compact) {
       if (v.kind === "bad" && navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}
-      if (o.product && v.kind !== "bad" && v.amount != null) { wantFly = true; if (savedEntry) next(); return; }
+      if (o.product && v.kind !== "bad" && v.amount != null) { wantFly = true; if (savedEntry) slipDone(); return; }
       if (v.kind === "bad" || v.amount == null || savedEntry) result(); return;
     }
     if (v.kind === "bad") { if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {} if (!RM.matches) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); } }
-    if (v.kind === "good" && !core.offers(v, s).length) { clearTimeout(flyTimer); flyTimer = setTimeout(function () { wantFly = true; if (savedEntry) next(); }, 1200); }
+    if (v.kind === "good" && !core.offers(v, s).length) { clearTimeout(flyTimer); flyTimer = setTimeout(function () { wantFly = true; if (savedEntry) slipDone(); }, 900); }
   }
   // One headline and one sentence of evidence per red reason.
   function redWhy() {
@@ -547,93 +560,144 @@
     else if (k === "bad") acts += '<button class="sc-act pri" type="button" data-a="again">' + G("verify") + "Scan another</button>";
     el("sc-acts").innerHTML = compact ? "" : acts;
   }
-  var wantFly = false, told = null, productId = null;
+  var wantFly = false, told = null;
   function result() {
-    if (!o.onResult || !v || !s || told === s) return;
-    told = s;
-    var f = v.rows.filter(function (r) { return r.state === "fail"; })[0];
-    o.onResult({ verdict: v.kind === "good" ? "green" : v.kind === "warn" ? "amber" : "red", entry: savedEntry || null, reason: v.kind === "good" ? v.extra : v.kind === "bad" ? redWhy()[0] : "Not confirmed",
-      rows: v.rows.map(function (r) { return { label: r.label, state: r.state }; }), imageId: s.logId || null, productImageId: productId || null });
+    if (!o.onResult || told === (sale.slip || s)) return;
+    if (sale.slip) { told = sale.slip; o.onResult(Object.assign({}, sale.slip.res, { productImageId: sale.dish ? sale.dish.id : null })); return; }
+    if (!v || !s) return;
+    told = s; o.onResult(resOf());
+  }
+  function resOf() {
+    return { verdict: v.kind === "good" ? "green" : v.kind === "warn" ? "amber" : "red", entry: savedEntry || null, reason: v.kind === "good" ? v.extra : v.kind === "bad" ? redWhy()[0] : "Not confirmed",
+      rows: v.rows.map(function (r) { return { label: r.label, state: r.state }; }), imageId: s ? s.logId || null : null, productImageId: null };
   }
   el("sc-acts").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b || !s) return;
     var oid = b.getAttribute("data-oid"), a = b.getAttribute("data-a");
     if (oid) { core.attachTo(s, oid); return; }
-    if (a === "again") reset();
-    else if (a === "discard") { core.discard(s); reset(); }
-    else if (a === "save") { wantFly = true; el("sc-acts").innerHTML = ""; core.commit(s); if (v.amount == null) setTimeout(reset, 600); }
-    else if (a === "go") { wantFly = true; el("sc-acts").innerHTML = ""; if (savedEntry) next(); }
+    if (a === "again") resume();
+    else if (a === "discard") { core.discard(s); resume(); }
+    else if (a === "save") { wantFly = true; el("sc-acts").innerHTML = ""; core.commit(s); if (v.amount == null) setTimeout(resume, 600); }
+    else if (a === "go") { wantFly = true; el("sc-acts").innerHTML = ""; if (savedEntry) slipDone(); }
   });
 
-  // ---- Step two: a photo of what was sold. The slip card flies to the corner thumbnail first.
-  var productOn = !compact || !!o.product, pm = null, entryKeep = null, logKeep = null;
-  function setStep(n) { stepEl.hidden = compact && !o.product; stepEl.innerHTML = G(n === 2 ? "dish" : "receipt", 18) + "<span>" + (n === 2 ? "Scan what was sold" : "Scan payment slip") + '</span><i class="' + (n === 1 ? "on" : "") + '"></i><i class="' + (n === 2 ? "on" : "") + '"></i>'; }
-  function toThumb(elx, done) {
-    var r = elx.getBoundingClientRect(), tr = thumb.getBoundingClientRect();
+  // ---- One camera for the slip and what was sold, in any order. Each lands in the tray for this sale.
+  var productOn = !compact || !!o.product, pm = null, clearSince = 0, sale = { slip: null, dish: null }, endTimer = 0, lastFrame = null;
+  var tray = document.createElement("div"); tray.className = "sc-tray"; tray.hidden = true; bar.insertBefore(tray, bar.firstChild);
+  skip.textContent = "Done";
+  function setStep() { stepEl.hidden = !(!compact || o.product); stepEl.innerHTML = G("verify", 18) + "<span>Show the slip or what was sold</span>"; }
+  function drawTray() {
+    var items = [];
+    if (sale.slip) items.push(["slip", sale.slip.url, "Payment slip"]);
+    if (sale.dish) items.push(["dish", sale.dish.url, sale.dish.name || "What was sold"]);
+    tray.innerHTML = items.map(function (it) { return '<button class="sc-ti" type="button" data-k="' + it[0] + '" aria-label="' + esc(it[2]) + '" style="background-image:url(' + it[1] + ')"><i>' + G("tick", 12) + "</i></button>"; }).join("");
+    tray.hidden = !items.length; thumb.hidden = compact || !!items.length;
+    skip.hidden = !sale.slip;
+  }
+  function toTray(elx, idx, done) {
+    var r = elx.getBoundingClientRect(), tr = thumb.getBoundingClientRect(), x0 = tr.left + idx * 58;
     if (RM.matches || !tr.width) { elx.style.transition = "opacity .2s linear"; elx.style.opacity = "0"; setTimeout(done, 200); return; }
-    var sc = tr.width / r.width, sy = tr.height / r.height, k = Math.max(sc, sy);
-    var dx = tr.left + tr.width / 2 - (r.left + r.width * k / 2), dy = tr.top + tr.height / 2 - (r.top + r.height * k / 2);
+    var k = Math.max(tr.width / r.width, tr.height / r.height);
+    var dx = x0 + tr.width / 2 - (r.left + r.width * k / 2), dy = tr.top + tr.height / 2 - (r.top + r.height * k / 2);
     elx.style.transition = ""; elx.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + k + ")"; elx.style.opacity = "0.4";
     setTimeout(done, 480);
   }
-  function next() {
-    if (!savedEntry || mode === "flying" || mode === "product") return;
-    wantFly = false;
-    if (!productOn) return fly();
-    mode = "product"; cam.classList.add("sc-product"); entryKeep = savedEntry; logKeep = s && s.logId; productId = null;
-    bar.classList.remove("hide"); thumb.hidden = false;
-    el("sc-body").style.opacity = "0"; el("sc-acts").style.opacity = "0";
-    toThumb(card, function () {
-      if (mode !== "product") return;
-      setThumb(s && s.cardUrl); thumb.classList.add("stack");
-      stage.hidden = true; freeze.hidden = true; lockQuad = null; dim = 0; cam.classList.remove("sc-locked");
-      setStep(2); setHint("locked"); hintWant = ""; snap.hidden = false; skip.hidden = false; shutter.hidden = true; chip.hidden = true;
-      emit("product", null);
-      if (window.ProductMatch && ProductMatch.watch) {
-        try { pm = ProductMatch.watch(video, { menu: window.Menu ? Menu.get() : [], onUpdate: function (u) { if (mode === "product" && u && u.phase === "matched") takeProduct(u); } }); } catch (e) { pm = null; }
-      }
-    });
+  function pmStop() { if (pm) { try { pm.stop(); } catch (e) {} pm = null; } }
+  // Runs from the loop: dish recognition only while no slip is in view and nothing is being checked, so a slip always wins.
+  function pmPump(t) {
+    if (!productOn) return;
+    var want = mode === "live" && !tgt && !capturing && !!stream() && (compact || location.hash === "#verify");
+    if (!want) { clearSince = 0; pmStop(); return; }
+    if (!clearSince) clearSince = t;
+    if (!pm && t - clearSince > 700 && window.ProductMatch && ProductMatch.watch) {
+      try { pm = ProductMatch.watch(video, { menu: window.Menu ? Menu.get() : [], onUpdate: onDish }); } catch (e) { pm = null; }
+    }
   }
-  function takeProduct(match) {
-    if (mode !== "product" || video.readyState < 2) return;
-    mode = "product-shot"; if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
-    snap.hidden = true;
-    var c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
+  function onDish(u) {
+    if (!u || u.phase !== "matched" || mode !== "live" || tgt) return;
+    if (sale.dish && sale.dish.itemId != null && sale.dish.itemId === u.itemId) return;
+    takeDish(u, null);
+  }
+  function grab() { var c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0); return c; }
+  function showFrozen(c) {
     var m = map(c.width, c.height), fx = freeze.getContext("2d");
     fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H); fx.drawImage(c, m.x, m.y, c.width * m.s, c.height * m.s); freeze.hidden = false;
+  }
+  function takeDish(match, frame) {
+    if (mode !== "live" || (!frame && video.readyState < 2)) return;
+    mode = "dish"; pmStop();
+    var c = frame || grab(); showFrozen(c);
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-    var url = small(c), id = "p" + (logKeep || Date.now().toString(36));
-    productId = id;
-    imgPut({ id: id, entryId: entryKeep && entryKeep.id, time: new Date().toISOString(), url: url, product: true });
-    var meta = { productImageId: id };
-    if (match && match.name) { meta.productItemId = match.itemId || null; meta.productName = match.name; chip.innerHTML = G("dish", 18) + "<span>" + esc(match.name) + "</span>"; chip.hidden = false; }
-    if (entryKeep && window.Sales) Sales.put(entryKeep.id, meta);
-    // A manual shot is named in the background; nothing waits for it.
-    if (!match && window.ProductMatch && ProductMatch.fromImage) {
-      var eid = entryKeep && entryKeep.id;
-      Promise.resolve().then(function () { return ProductMatch.fromImage(c, window.Menu ? Menu.get() : []); }).then(function (r) {
-        if (r && r.isProduct !== false && r.name && eid && window.Sales) Sales.put(eid, { productItemId: r.itemId || null, productName: r.name });
-      }).catch(function () {});
-    }
+    var url = small(c), id = "p" + Date.now().toString(36);
+    sale.dish = { id: id, url: url, itemId: match && match.itemId != null ? match.itemId : null, name: match && match.name || null };
+    imgPut({ id: id, entryId: sale.slip ? sale.slip.entry.id : null, time: new Date().toISOString(), url: url, product: true });
+    attachDish();
+    if (sale.dish.name) { chip.innerHTML = G("dish", 18) + "<span>" + esc(sale.dish.name) + "</span>"; chip.hidden = false; }
     var fl = document.createElement("canvas"); fl.className = "sc-fly"; fl.width = freeze.width; fl.height = freeze.height;
-    fl.getContext("2d").drawImage(freeze, 0, 0); cam.appendChild(fl);
-    freeze.hidden = true;
+    fl.getContext("2d").drawImage(freeze, 0, 0); cam.appendChild(fl); freeze.hidden = true;
     setTimeout(function () {
-      toThumb(fl, function () { setThumb(url); fl.remove(); setTimeout(finishProduct, match ? 500 : 0); });
-    }, match ? 450 : 120);
+      toTray(fl, sale.slip ? 1 : 0, function () {
+        fl.remove(); drawTray(); chip.hidden = true;
+        if (mode === "dish") { mode = "live"; if (det) det.reset(); }
+        if (sale.slip) { clearTimeout(endTimer); endTimer = setTimeout(finishSale, 400); }
+      });
+    }, sale.dish.name ? 450 : 120);
   }
-  function finishProduct() {
-    if (mode !== "product" && mode !== "product-shot") return;
-    if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
-    snap.hidden = true; skip.hidden = true; chip.hidden = true; setStep(1);
-    if (compact) { mode = "done"; result(); return; }
-    var id = entryKeep && entryKeep.id, tab = document.querySelector('nav.tabs a[data-tab="ledger"]');
+  function attachDish() {
+    var e = sale.slip && sale.slip.entry, d = sale.dish; if (!e || !d || !window.Sales) return;
+    Sales.put(e.id, { productImageId: d.id, productItemId: d.itemId, productName: d.name });
+    imgPatch(d.id, { entryId: e.id });
+  }
+  // A slip saved green or amber: a short result chip, the card goes to the tray, the camera resumes.
+  function slipDone() {
+    if (!savedEntry || mode === "flying" || mode === "tray") return;
+    wantFly = false;
+    if (!productOn) return fly();
+    mode = "tray";
+    var line = v.amount != null ? "Paid " + baht(v.amount) + (v.kind === "good" ? ", bank confirmed" : ", not confirmed") : "Saved, not confirmed";
+    sale.slip = { entry: savedEntry, url: s && s.cardUrl, line: line, res: resOf() };
+    attachDish();
+    chip.innerHTML = G(v.kind === "good" ? "tick" : "pause", 18) + "<span>" + esc(line) + "</span>"; chip.hidden = false;
+    el("sc-body").style.opacity = "0"; el("sc-acts").style.opacity = "0"; el("sc-doing").textContent = "";
+    toTray(card, 0, function () {
+      drawTray(); resume(); chip.hidden = false;
+      setTimeout(function () { if (mode === "live") chip.hidden = true; }, 900);
+      clearTimeout(endTimer); endTimer = setTimeout(finishSale, sale.dish ? 1000 : 6000);
+    });
+  }
+  // Ends the sale: to the Ledger with the row highlighted (or onResult in the kiosk). A dish with no slip is dropped.
+  function finishSale() {
+    clearTimeout(endTimer);
+    if (!sale.slip) { reset(); return; }
+    if (compact) { result(); mode = "done"; pmStop(); return; }
+    var id = sale.slip.entry.id, tab = document.querySelector('nav.tabs a[data-tab="ledger"]');
     if (tab) { tab.classList.remove("sc-pulse"); void tab.offsetWidth; tab.classList.add("sc-pulse"); }
-    mode = "flying";
-    setTimeout(function () { reset(); location.hash = "#ledger"; if (id) highlight(id); }, RM.matches ? 0 : 180);
+    mode = "flying"; pmStop();
+    setTimeout(function () { reset(); location.hash = "#ledger"; highlight(id); }, RM.matches ? 0 : 180);
   }
+  skip.addEventListener("click", finishSale);
+  tray.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-k]"); if (!b) return;
+    var k = b.getAttribute("data-k"), it = sale[k]; if (!it) return;
+    clearTimeout(endTimer);
+    viewer.dataset.k = k;
+    viewer.innerHTML = '<div class="sc-proof"><h2>' + esc(k === "slip" ? "Payment slip" : it.name || "What was sold") + '</h2><img alt="" src="' + it.url + '">' +
+      (k === "slip" ? '<p class="sc-pline">' + esc(it.line) + "</p>" : "") +
+      '<div class="sc-two"><button class="sc-act" type="button" data-a="keep">Keep</button><button class="sc-act" type="button" data-a="remove">' + G("trash") + "Remove</button></div></div>";
+    viewer.hidden = false;
+  });
+  viewer.addEventListener("click", function (e) {
+    var k = viewer.dataset.k; if (!k) return;
+    delete viewer.dataset.k;
+    if (e.target.closest('[data-a="remove"]')) {
+      if (k === "dish" && sale.dish) { if (sale.slip && window.Sales) Sales.put(sale.slip.entry.id, { productImageId: null, productItemId: null, productName: null }); sale.dish = null; }
+      if (k === "slip" && sale.slip) { if (window.Sales) Sales.put(sale.slip.entry.id, { removed: true }); core.renderLedger(); sale.slip = null; }
+      drawTray();
+    }
+    if (sale.slip && mode === "live") endTimer = setTimeout(finishSale, 6000);
+  });
 
-  // ---- Green (or saved amber) with no product step: the card flies to the Ledger tab, the tab pulses, the new row is highlighted.
+  // ---- Kiosk without the dish: the card flies to the Ledger tab, the tab pulses, the new row is highlighted.
   function fly() {
     if (!savedEntry || mode === "flying") return;
     mode = "flying"; wantFly = false;
@@ -649,26 +713,32 @@
     card.style.transition = ""; card.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + sc + ")"; card.style.opacity = "0.2";
     setTimeout(done2, 520);
   }
+  // The Ledger list redraws as it opens, so the highlight is held on whichever row node is current for 2 s.
   function highlight(id) {
-    var go = function (n) {
-      var row = document.querySelector('#l-list [data-eid="' + id + '"]');
-      if (!row) { if (n < 10) setTimeout(function () { go(n + 1); }, 100); return; }
-      row.classList.add("sc-hl"); row.scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" });
-      setTimeout(function () { row.classList.remove("sc-hl"); }, 2000);
+    var t0 = performance.now(), scrolled = false;
+    var tick = function () {
+      var row = document.querySelector('#l-list [data-entry="' + id + '"]'), on = performance.now() - t0 < 2000;
+      if (row) { row.classList.toggle("sc-hl", on); if (!scrolled) { scrolled = true; row.scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" }); } }
+      if (on || !row) { if (performance.now() - t0 < 3000) setTimeout(tick, 120); }
     };
-    go(0);
+    tick();
   }
 
-  function reset() {
+  // Back to the live camera after a slip; what is in the tray stays.
+  function resume() {
     clearTimeout(flyTimer); sweepOn = false; band.classList.remove("on");
     if (s) core.finish(s);
-    if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
-    snap.hidden = true; skip.hidden = true; chip.hidden = true; thumb.classList.remove("stack"); cam.classList.remove("sc-product"); if (compact) thumb.hidden = true; setStep(1);
-    s = null; v = null; savedEntry = null; wantFly = false; revealed = false; productId = null;
+    s = null; v = null; savedEntry = null; wantFly = false; revealed = false; lastFrame = null;
     stage.hidden = true; stage.className = "sc-stage"; freeze.hidden = true; lockQuad = null; dim = 0; cur = null; tgt = null; alpha = 0;
     card.classList.remove("shake"); card.style.transform = ""; card.style.opacity = ""; el("sc-body").style.opacity = ""; el("sc-acts").style.opacity = "";
     bar.classList.remove("hide"); cam.classList.remove("sc-locked"); mode = "live"; setHint("searching"); noCodeSince = 0; told = null; emit("searching", null);
+    // A slip just checked counts as still in view from here, so it is not checked again until it leaves.
+    Object.keys(done).forEach(function (p) { seen[p] = now(); });
     if (det) det.reset();
+  }
+  function reset() {
+    resume(); clearTimeout(endTimer); pmStop();
+    sale = { slip: null, dish: null }; chip.hidden = true; drawTray(); setStep();
   }
 
   // ---- Manual fallback: never green by itself; the frame goes through the same checks.
@@ -688,7 +758,7 @@
       reset: reset,
       stop: function () { alive = false; cancelAnimationFrame(rafId); clearInterval(sweepDone); if (det) det.stop(); det = null; if (own) own.getTracks().forEach(function (t) { t.stop(); }); own = null;
         if (!useCore) video.remove(); if (pm) { try { pm.stop(); } catch (e) {} } [freeze, ov, hintEl, closeBtn, bar, stage, stepEl, chip].forEach(function (x) { x.remove(); }); cam.classList.remove("sc", "sc-compact", "sc-mirror", "sc-steps", "sc-locked"); },
-      state: function () { return { mode: mode, hint: hintNow, revealed: revealed, kind: v && v.kind }; }
+      state: function () { return { mode: mode, hint: hintNow, revealed: revealed, kind: v && v.kind, slip: !!sale.slip, dish: sale.dish ? sale.dish.name || true : null }; }
     };
   }
   window.SlipScanner = {

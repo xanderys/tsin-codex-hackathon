@@ -125,6 +125,7 @@
       }
     };
     img.src = fake; var timer = setInterval(paint, 33); paint();
+    window.fakeSwap = function (u) { var n = new Image(); n.onload = function () { img = n; }; n.src = u; };
     var s = c.captureStream(30), tr = s.getTracks()[0], end = tr.stop.bind(tr);
     tr.stop = function () { clearInterval(timer); end(); };
     return Promise.resolve(s);
@@ -517,6 +518,8 @@
       if (pendingRefs[r.ref] === s) delete pendingRefs[r.ref];
       renderLedger();
       if (s.onSaved) s.onSaved(entry);
+      // An uploaded photo keeps its image as payment proof too (the scanner stores its own capture).
+      else if (s.file && s.file instanceof Blob && core.keepImage) core.keepImage(s.file, entry.id, v);
     });
   }
 
