@@ -213,7 +213,9 @@
   closeBtn.innerHTML = '<svg class="glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var bar = document.createElement("div"); bar.className = "sc-bar";
   bar.innerHTML = '<button class="sc-thumb" data-sc="sc-thumb" type="button" aria-label="Checks"></button>' +
-    '<button class="sc-shutter" data-sc="sc-shutter" type="button" hidden><i></i><span>Capture anyway</span></button><span class="sc-gap"></span>';
+    '<button class="sc-shutter" data-sc="sc-shutter" type="button" hidden><i></i><span>Capture anyway</span></button>' +
+    '<button class="sc-snap" data-sc="sc-snap" type="button" aria-label="Take photo" hidden><i></i></button>' +
+    '<button class="sc-skip" data-sc="sc-skip" type="button" hidden>Skip</button><span class="sc-gap"></span>';
   var stage = document.createElement("div"); stage.className = "sc-stage"; stage.hidden = true; stage.setAttribute("role", "alertdialog"); stage.setAttribute("aria-live", "polite");
   stage.innerHTML = '<div class="sc-card" data-sc="sc-card"><canvas data-sc="sc-cardc"></canvas><i class="sc-band" data-sc="sc-band"></i></div>' +
     '<div class="sc-body" data-sc="sc-body"><div class="sc-verdict" data-sc="sc-verdict"><span class="sc-vg" data-sc="sc-vg"></span><div><p class="sc-vt" data-sc="sc-vt"></p><p class="sc-va" data-sc="sc-va"></p></div></div>' +
@@ -221,6 +223,9 @@
     '<div class="sc-acts" data-sc="sc-acts"></div>';
   [freeze, ov, hintEl, closeBtn, bar, stage].forEach(function (el) { cam.appendChild(el); });
   if (compact) { closeBtn.hidden = true; bar.querySelector(".sc-thumb").hidden = true; }
+  var stepEl = document.createElement("div"); stepEl.className = "sc-step"; cam.appendChild(stepEl);
+  var chip = document.createElement("div"); chip.className = "sc-chip"; chip.hidden = true; cam.appendChild(chip);
+  if (!compact || o.product) cam.classList.add("sc-steps");
   var card = el("sc-card"), cardc = el("sc-cardc"), band = el("sc-band");
 
   // ---- Hint: each line holds at least 0.6 s, then crossfades.
@@ -313,12 +318,15 @@
   }
 
   var thumb = el("sc-thumb");
+  setStep(1);
   function setThumb(url) { thumb.style.backgroundImage = url ? "url(" + url + ")" : ""; thumb.classList.toggle("has", !!url); }
   imgFind(function () { return true; }).then(function (r) { setThumb(r && r.url); });
   thumb.addEventListener("click", function () { core.openChecks(); });
   // ---- Live loop
   var det = null, detKind = null, last = 0, rafId = 0, cardImg = null;
-  var noCodeSince = 0, shutter = el("sc-shutter"), seen = {};
+  var noCodeSince = 0, shutter = el("sc-shutter"), snap = el("sc-snap"), skip = el("sc-skip"), seen = {};
+  snap.addEventListener("click", function () { takeProduct(null); });
+  skip.addEventListener("click", function () { finishProduct(); });
   function ensureDet() {
     var live = alive && stream() && (compact || location.hash === "#verify");
     if (live && (!det || detKind !== Det())) {
@@ -431,17 +439,21 @@
     savedEntry = entry;
     if (s && s.logId) imgPatch(s.logId, { entryId: entry.id });
     if (s && s.logId && window.Sales) Sales.put(entry.id, { imageId: s.logId });
-    if (compact && revealed) result();
-    if (wantFly) fly();
+    if (compact && revealed && !o.product) result();
+    if (wantFly) next();
   }
   function reveal() {
     if (!v) return;
     revealed = true;
     if (s && s.logId) imgPut({ id: s.logId, entryId: s.entryId || null, time: new Date().toISOString(), url: s.cardUrl, kind: v.kind, title: v.title, rows: v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) });
     paintVerdict(); emit("verdict", null);
-    if (compact) { if (v.kind === "bad" && navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {} if (v.kind === "bad" || v.amount == null || savedEntry) result(); return; }
+    if (compact) {
+      if (v.kind === "bad" && navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}
+      if (o.product && v.kind !== "bad" && v.amount != null) { wantFly = true; if (savedEntry) next(); return; }
+      if (v.kind === "bad" || v.amount == null || savedEntry) result(); return;
+    }
     if (v.kind === "bad") { if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {} if (!RM.matches) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); } }
-    if (v.kind === "good" && !core.offers(v, s).length) { clearTimeout(flyTimer); flyTimer = setTimeout(function () { wantFly = true; if (savedEntry) fly(); }, 1200); }
+    if (v.kind === "good" && !core.offers(v, s).length) { clearTimeout(flyTimer); flyTimer = setTimeout(function () { wantFly = true; if (savedEntry) next(); }, 1200); }
   }
   // One headline and one sentence of evidence per red reason.
   function redWhy() {
@@ -506,10 +518,78 @@
     if (a === "again") reset();
     else if (a === "discard") { core.discard(s); reset(); }
     else if (a === "save") { wantFly = true; el("sc-acts").innerHTML = ""; core.commit(s); if (v.amount == null) setTimeout(reset, 600); }
-    else if (a === "go") { wantFly = true; el("sc-acts").innerHTML = ""; if (savedEntry) fly(); }
+    else if (a === "go") { wantFly = true; el("sc-acts").innerHTML = ""; if (savedEntry) next(); }
   });
 
-  // ---- Green (or saved amber): the card flies to the Ledger tab, the tab pulses, the new row is highlighted.
+  // ---- Step two: a photo of what was sold. The slip card flies to the corner thumbnail first.
+  var productOn = !compact || !!o.product, pm = null, entryKeep = null, logKeep = null;
+  function setStep(n) { stepEl.hidden = compact && !o.product; stepEl.innerHTML = G(n === 2 ? "dish" : "receipt", 18) + "<span>" + (n === 2 ? "Scan what was sold" : "Scan payment slip") + '</span><i class="' + (n === 1 ? "on" : "") + '"></i><i class="' + (n === 2 ? "on" : "") + '"></i>'; }
+  function toThumb(elx, done) {
+    var r = elx.getBoundingClientRect(), tr = thumb.getBoundingClientRect();
+    if (RM.matches || !tr.width) { elx.style.transition = "opacity .2s linear"; elx.style.opacity = "0"; setTimeout(done, 200); return; }
+    var sc = tr.width / r.width, sy = tr.height / r.height, k = Math.max(sc, sy);
+    var dx = tr.left + tr.width / 2 - (r.left + r.width * k / 2), dy = tr.top + tr.height / 2 - (r.top + r.height * k / 2);
+    elx.style.transition = ""; elx.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + k + ")"; elx.style.opacity = "0.4";
+    setTimeout(done, 480);
+  }
+  function next() {
+    if (!savedEntry || mode === "flying" || mode === "product") return;
+    wantFly = false;
+    if (!productOn) return fly();
+    mode = "product"; cam.classList.add("sc-product"); entryKeep = savedEntry; logKeep = s && s.logId; productId = null;
+    bar.classList.remove("hide"); thumb.hidden = false;
+    el("sc-body").style.opacity = "0"; el("sc-acts").style.opacity = "0";
+    toThumb(card, function () {
+      if (mode !== "product") return;
+      setThumb(s && s.cardUrl); thumb.classList.add("stack");
+      stage.hidden = true; freeze.hidden = true; lockQuad = null; dim = 0; cam.classList.remove("sc-locked");
+      setStep(2); setHint("locked"); hintWant = ""; snap.hidden = false; skip.hidden = false; shutter.hidden = true; chip.hidden = true;
+      emit("product", null);
+      if (window.ProductMatch && ProductMatch.watch) {
+        try { pm = ProductMatch.watch(video, { menu: window.Menu ? Menu.get() : [], onUpdate: function (u) { if (mode === "product" && u && u.phase === "matched") takeProduct(u); } }); } catch (e) { pm = null; }
+      }
+    });
+  }
+  function takeProduct(match) {
+    if (mode !== "product" || video.readyState < 2) return;
+    mode = "product-shot"; if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
+    snap.hidden = true;
+    var c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
+    var m = map(c.width, c.height), fx = freeze.getContext("2d");
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H); fx.drawImage(c, m.x, m.y, c.width * m.s, c.height * m.s); freeze.hidden = false;
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+    var url = small(c), id = "p" + (logKeep || Date.now().toString(36));
+    productId = id;
+    imgPut({ id: id, entryId: entryKeep && entryKeep.id, time: new Date().toISOString(), url: url, product: true });
+    var meta = { productImageId: id };
+    if (match && match.name) { meta.productItemId = match.itemId || null; meta.productName = match.name; chip.innerHTML = G("dish", 18) + "<span>" + esc(match.name) + "</span>"; chip.hidden = false; }
+    if (entryKeep && window.Sales) Sales.put(entryKeep.id, meta);
+    // A manual shot is named in the background; nothing waits for it.
+    if (!match && window.ProductMatch && ProductMatch.fromImage) {
+      var eid = entryKeep && entryKeep.id;
+      Promise.resolve().then(function () { return ProductMatch.fromImage(c, window.Menu ? Menu.get() : []); }).then(function (r) {
+        if (r && r.isProduct !== false && r.name && eid && window.Sales) Sales.put(eid, { productItemId: r.itemId || null, productName: r.name });
+      }).catch(function () {});
+    }
+    var fl = document.createElement("canvas"); fl.className = "sc-fly"; fl.width = freeze.width; fl.height = freeze.height;
+    fl.getContext("2d").drawImage(freeze, 0, 0); cam.appendChild(fl);
+    freeze.hidden = true;
+    setTimeout(function () {
+      toThumb(fl, function () { setThumb(url); fl.remove(); setTimeout(finishProduct, match ? 500 : 0); });
+    }, match ? 450 : 120);
+  }
+  function finishProduct() {
+    if (mode !== "product" && mode !== "product-shot") return;
+    if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
+    snap.hidden = true; skip.hidden = true; chip.hidden = true; setStep(1);
+    if (compact) { mode = "done"; result(); return; }
+    var id = entryKeep && entryKeep.id, tab = document.querySelector('nav.tabs a[data-tab="ledger"]');
+    if (tab) { tab.classList.remove("sc-pulse"); void tab.offsetWidth; tab.classList.add("sc-pulse"); }
+    mode = "flying";
+    setTimeout(function () { reset(); location.hash = "#ledger"; if (id) highlight(id); }, RM.matches ? 0 : 180);
+  }
+
+  // ---- Green (or saved amber) with no product step: the card flies to the Ledger tab, the tab pulses, the new row is highlighted.
   function fly() {
     if (!savedEntry || mode === "flying") return;
     mode = "flying"; wantFly = false;
@@ -538,7 +618,9 @@
   function reset() {
     clearTimeout(flyTimer); sweepOn = false; band.classList.remove("on");
     if (s) core.finish(s);
-    s = null; v = null; savedEntry = null; wantFly = false; revealed = false;
+    if (pm) { try { pm.stop(); } catch (e) {} pm = null; }
+    snap.hidden = true; skip.hidden = true; chip.hidden = true; thumb.classList.remove("stack"); cam.classList.remove("sc-product"); if (compact) thumb.hidden = true; setStep(1);
+    s = null; v = null; savedEntry = null; wantFly = false; revealed = false; productId = null;
     stage.hidden = true; stage.className = "sc-stage"; freeze.hidden = true; lockQuad = null; dim = 0; cur = null; tgt = null; alpha = 0;
     card.classList.remove("shake"); card.style.transform = ""; card.style.opacity = ""; el("sc-body").style.opacity = ""; el("sc-acts").style.opacity = "";
     bar.classList.remove("hide"); cam.classList.remove("sc-locked"); mode = "live"; setHint("searching"); noCodeSince = 0; told = null; emit("searching", null);
@@ -569,7 +651,7 @@
     return {
       reset: reset,
       stop: function () { alive = false; cancelAnimationFrame(rafId); clearInterval(sweepDone); if (det) det.stop(); det = null; if (own) own.getTracks().forEach(function (t) { t.stop(); }); own = null;
-        if (!useCore) video.remove(); [freeze, ov, hintEl, closeBtn, bar, stage].forEach(function (el) { el.remove(); }); cam.classList.remove("sc", "sc-compact", "sc-mirror"); },
+        if (!useCore) video.remove(); if (pm) { try { pm.stop(); } catch (e) {} } [freeze, ov, hintEl, closeBtn, bar, stage, stepEl, chip].forEach(function (x) { x.remove(); }); cam.classList.remove("sc", "sc-compact", "sc-mirror", "sc-steps", "sc-locked"); },
       state: function () { return { mode: mode, hint: hintNow, revealed: revealed, kind: v && v.kind }; }
     };
   }
