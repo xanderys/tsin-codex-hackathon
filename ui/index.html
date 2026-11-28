@@ -16,22 +16,22 @@
   <!-- HOME: headline, account-style cards, day-grouped list -->
   <section class="page" id="home" data-page="home">
     <header class="hero">
-      <p class="hero-label">True yearly cost of your debts</p>
-      <h1 class="headline bad" id="headline">฿0</h1>
+      <p class="hero-label">Takings today <span class="tag later">demo bank</span></p>
+      <h1 class="headline" id="headline">฿0</h1>
       <div class="pill-row"><span class="pill glass" id="headline-note"></span></div>
     </header>
-    <div class="cards" id="cards"></div>
     <div id="upcoming" class="list"></div>
     <div class="panel glass">
       <div class="panel-head"><h2>Menu</h2></div>
       <div id="menu-rows"></div>
+      <button class="pill-act" id="menu-add" type="button">Add item</button>
     </div>
+    <p style="text-align:center;margin-top:24px"><button class="ghost" id="reset" type="button">Reset demo</button></p>
   </section>
 
   <!-- DEBTS: every debt as a row, tap for the sheet -->
   <section class="page" id="debts" data-page="debts" hidden>
     <h1>Debts</h1>
-    <p class="sub">Effective yearly rate worked out from what you actually repay.</p>
     <div class="group glass" id="debt-list"></div>
     <div class="detail-acts" style="margin-top:10px">
       <label class="pill-act" for="n-photo" style="flex:1;text-align:center">Read a loan note</label>
@@ -54,8 +54,8 @@
       <header class="hero">
         <p class="hero-label" id="n-label"></p>
         <h1 class="headline bad" id="n-rate"></h1>
-        <div class="pill-row"><span class="pill glass" id="n-cap"></span></div>
       </header>
+      <p class="sub" id="n-cap" style="text-align:center"></p>
       <p class="sub" id="n-share"></p>
       <div class="detail-acts"><button class="primary" id="n-add" type="button" style="flex:1">Add to my debts</button></div>
     </div>
@@ -107,6 +107,7 @@
       <button class="primary" id="l-close" type="button" style="flex:1">Close day</button>
       <button class="pill-act" id="l-check" type="button">Check record</button>
       <label class="pill-act" for="l-photo">Add a cost</label>
+      <a class="pill-act" href="statement.html">Statement</a>
       <input id="l-photo" type="file" accept="image/*" hidden>
     </div>
     <p class="bar-note" id="l-result"></p>
@@ -140,6 +141,7 @@
   </div>
 </div>
 
+<script src="menu.js"></script>
 <script src="qr.js"></script>
 <script src="note.js"></script>
 <script src="app.js"></script>
@@ -149,6 +151,5 @@
 <script src="vendor/jsQR.js"></script>
 <script src="scan.js"></script>
 <script src="vision.js"></script>
-<script src="menu.js"></script>
 </body>
 </html>

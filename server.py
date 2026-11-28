@@ -24,7 +24,7 @@ PROMPTS = {
 
 EXPLAIN = ("A street-food stall's payments were flagged. Write at most two plain sentences for a lender, saying why these "
            "payments look unlike this stall's normal trade. Use only the facts below, add none, and make no accusation of "
-           "fraud. Return only the text.\n\nFlags:\n%s")
+           "fraud. Write in British English. Return only the text.\n\nFlags:\n%s")
 
 SALE = ("This photo shows a customer's phone with a bank transfer slip, next to the product a street-food "
         "vendor sold. Return only a JSON object: {\"slip\": {amount (number), date (YYYY-MM-DD), time (HH:MM), "

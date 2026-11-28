@@ -61,8 +61,8 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .hero{text-align:center;padding:52px 0 8px}
 .hero-label{font-size:15px;color:var(--ink);opacity:.86;font-weight:500;margin:0}
 .headline{font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1.02;margin:6px 0 14px}
-.pill{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700}
-.pill-row{display:flex;justify-content:center;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap}
+.pill-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
 .eye svg,.cog svg{width:20px;height:20px}.push{margin-left:auto}
 button.avatar{border:0;padding:0;color:var(--ink);font:inherit;font-weight:700;font-size:15px}.eye .eye-shut{display:none}
 :root[data-private] .eye .eye-open{display:none}:root[data-private] .eye .eye-shut{display:block}
@@ -809,3 +809,7 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 .lv-label{font-size:12px;font-weight:700;margin:4px 0 4px;opacity:.75}
 #lv-item{max-width:420px;margin:0 auto;width:100%;color:inherit;background:transparent;border:1px solid currentColor}
 @media(prefers-reduced-motion:reduce){.live-verdict{transition:opacity .15s linear}}
+/* Rows without a mark give the text the first column. */
+.row:not(:has(>.mark)){grid-template-columns:1fr auto}
+.row .a .pill-act{padding:0 12px}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .tag.large{color:#8a6100}}

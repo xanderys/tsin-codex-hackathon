@@ -114,20 +114,20 @@
       var q = root.qrcode(0, 'M'); q.addData(r.link); q.make();
       var p = root.document.getElementById('sharepanel');
       if (!p) { p = root.document.createElement('div'); p.id = 'sharepanel'; p.className = 'panel glass'; root.document.getElementById('body').appendChild(p); }
-      p.innerHTML = '<div class="panel-head"><h2>Share with a lender</h2><span>' + r.included + ' of ' + r.total + ' sales</span></div><div id="shareqr"></div><p class="bar-note" style="margin-top:12px">Signed with ' + r.alg + '</p><code id="sharelink" style="font-size:12px;word-break:break-all;display:block;margin-top:8px"></code><div class="acts"><button class="pill-act" id="copy" type="button">Copy link</button></div>';
-      root.document.getElementById('sharelink').textContent = r.link;
-      var box = root.document.getElementById('shareqr'); box.innerHTML = q.createSvgTag(4, 0);
+      p.innerHTML = '<div class="panel-head"><h2>Share with a lender</h2><span>' + r.included + ' of ' + r.total + ' sales</span></div><div id="shareqr"></div><p class="bar-note" style="margin-top:12px">Signed with ' + r.alg + '</p><div class="acts"><button class="pill-act" id="copy" type="button">Copy link</button><a class="pill-act" id="openpb">Open</a></div>';
+      root.document.getElementById('openpb').href = r.link;
+      var box = root.document.getElementById('shareqr'); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
       var sv = box.querySelector('svg'); if (sv) { sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.cssText = 'width:100%;max-width:360px;aspect-ratio:1;background:#fff;border-radius:14px;padding:12px;display:block;margin:0 auto;box-sizing:border-box'; }
       root.document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(r.link).then(function () { root.document.getElementById('copy').textContent = 'Copied'; }); };
       root.passbookLast = { link: r.link, length: r.link.length, version: (q.getModuleCount() - 17) / 4, alg: r.alg, included: r.included };
       p.scrollIntoView();
-    }).catch(function (e) { root.passbookLast = { error: String(e) }; }).then(function () { share.disabled = false; });
+    }).catch(function (e) { root.passbookLast = { error: String(e) }; alert('Could not build the link: ' + e.message); }).then(function () { share.disabled = false; });
   };
 
   // Lender side.
   if (root.document.getElementById('pbview')) {
     var $ = function (i) { return root.document.getElementById(i); }, baht = function (n) { return '฿' + Math.round(n / 100).toLocaleString('en-GB'); };
-    var d = null, orig = null;
+    var d = null, orig = null, BANKS = { '002': 'Bangkok Bank', '004': 'Kasikornbank', '006': 'Krungthai', '011': 'TTB', '014': 'SCB', '025': 'Krungsri', '030': 'GSB' };
     var show = function () {
       check(d).then(function (r) {
         var ok = r.sig && r.bad < 0 && r.totals, n = d.entries.length;
@@ -139,10 +139,9 @@
         $('list').innerHTML = '';
         d.entries.slice().reverse().forEach(function (e, j) {
           var i = n - 1 - j, t = new Date(e.m * 6e4), row = root.document.createElement('div');
-          row.className = 'row'; row.innerHTML = '<span class="mark"></span><div class="m"><span></span><small></small></div><div class="a"><span></span><em></em></div>';
-          row.querySelector('.mark').textContent = e.bank ? String(e.bank - 1).padStart(3, '0') : '';
-          row.querySelector('.m span').textContent = 'Entry ' + (i + 1);
-          row.querySelector('small').textContent = t.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+          row.className = 'row'; row.innerHTML = '<div class="m"><span></span><small></small></div><div class="a"><span></span><em></em></div>';
+          row.querySelector('.m span').textContent = BANKS[String(e.bank - 1).padStart(3, '0')] || 'Entry ' + (i + 1);
+          row.querySelector('small').textContent = t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
           row.querySelector('.a span').textContent = baht(e.amt); row.querySelector('em').textContent = ST[e.st];
           if (i === r.bad) row.querySelector('.a span').className = 'bad';
           $('list').appendChild(row);
@@ -153,7 +152,7 @@
     try {
       orig = parse(unb64(root.location.hash.slice(1)));
       d = orig;
-      var tot = orig.daily.reduce(function (a, b) { return a + b; }, 0), f = function (k) { return new Date((orig.day0 + k) * DAY).toISOString().slice(0, 10); };
+      var tot = orig.daily.reduce(function (a, b) { return a + b; }, 0), f = function (k) { return new Date((orig.day0 + k) * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
       $('who').textContent = orig.name;
       $('period').textContent = f(0) + ' to ' + f(orig.daily.length - 1);
       $('conf').textContent = baht(tot);

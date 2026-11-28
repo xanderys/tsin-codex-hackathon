@@ -1,15 +1,10 @@
-// Sample app logic. Fictional data, baht. Replace DEBTS with real data later.
+// Home, Debts and the cost form. Baht. Debts come only from loan notes the owner confirmed.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var baht = function (n) { return "฿" + Math.round(n).toLocaleString("en-GB"); };
 
-  // loan: amount borrowed, pay: each payment, n: payments, ppy: payments per year, left: payments remaining.
-  // rate: nominal yearly rate for revolving debt (no fixed schedule).
-  var DEBTS = [
-    { id: "daily", name: "Daily collection loan", short: "DC", hue: 28, kind: "Informal", loan: 10000, pay: 120, n: 100, ppy: 365, left: 62, next: "Tomorrow", day: 1 },
-    { id: "card", name: "Credit card", short: "CC", hue: 215, kind: "Revolving", balance: 38000, rate: 0.16, monthly: 12, pay: 1900, ppy: 12, next: "Mon 1 Dec", day: 3 },
-    { id: "pico", name: "Pico finance loan", short: "PF", hue: 150, kind: "Instalment", loan: 20000, pay: 2100, n: 12, ppy: 12, left: 8, next: "Fri 5 Dec", day: 7 }
-  ];
+  // loan: amount received, pay: each payment, n: payments, ppy: payments per year, left: payments remaining.
+  var DEBTS = [];
 
   // Periodic rate that makes the discounted payments equal the amount borrowed (bisection).
   function periodicRate(loan, pay, n) {
@@ -25,7 +20,7 @@
     if (d.loan) {
       d.r = periodicRate(d.loan, d.pay, d.n);
       d.eff = Math.pow(1 + d.r, d.ppy) - 1;
-      d.balance = d.r === 0 ? d.pay * d.left : d.pay * (1 - Math.pow(1 + d.r, -d.left)) / d.r;
+      d.balance = d.pay * d.left; d.apr = d.r * d.ppy;
       d.totalCost = d.pay * d.n - d.loan;
     } else {
       d.eff = Math.pow(1 + d.rate / d.monthly, d.monthly) - 1;
@@ -38,35 +33,42 @@
   var pct = function (x) { return (x * 100).toFixed(x > 1 ? 0 : 1) + "%"; };
   var mark = function (d, cls) { return '<span class="mark ' + (cls || "") + '" style="--h:' + d.hue + '">' + d.short + "</span>"; };
 
+  // Today's takings, counted as the Ledger counts them: confirmed income, not rejected or removed.
+  function takings() {
+    if (!window.Ledger) return;
+    var today = new Date().toDateString(), side = window.Sales ? Sales.all() : {};
+    var td = Ledger.all().filter(function (e) { return e.type === "income" && e.status !== "rejected" && !(side[e.id] && side[e.id].removed) && new Date(e.time).toDateString() === today; });
+    var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
+    var conf = sum(td.filter(function (e) { return e.status === "confirmed"; })), unc = sum(td) - conf;
+    $("headline").textContent = baht(conf);
+    $("headline-note").textContent = td.length ? td.length + (td.length > 1 ? " sales" : " sale") + (unc ? ", " + baht(unc) + " not confirmed" : "") : "No sales yet today";
+  }
+
   function render() {
-  var total = DEBTS.reduce(function (s, d) { return s + d.yearly; }, 0);
-  var owed = DEBTS.reduce(function (s, d) { return s + d.balance; }, 0);
-  // Home
-  $("headline").textContent = baht(total);
-  $("headline-note").textContent = baht(owed) + " owed across " + DEBTS.length + " debts";
-  $("cards").innerHTML = DEBTS.map(function (d) {
-    return '<button class="card glass" data-debt="' + d.id + '" type="button" style="text-align:left;border:0">' +
-      '<span class="card-name">' + d.name + '</span><span class="card-amt">' + baht(d.balance) + '</span>' +
-      '<span class="card-note">' + pct(d.eff) + ' a year</span></button>';
-  }).join("");
-
-  var days = {};
-  DEBTS.slice().sort(function (a, b) { return a.day - b.day; }).forEach(function (d) { (days[d.day] = days[d.day] || { label: d.next, items: [] }).items.push(d); });
-  $("upcoming").innerHTML = Object.keys(days).map(function (k) {
-    var g = days[k], sum = g.items.reduce(function (s, d) { return s + d.pay; }, 0);
-    return '<div class="day"><span>' + g.label + '</span><span class="day-net">' + baht(sum) + ' due</span></div>' +
-      '<div class="group glass">' + g.items.map(function (d) { return row(d, baht(d.pay), "payment"); }).join("") + "</div>";
-  }).join("");
-
-  $("debt-list").innerHTML = DEBTS.map(function (d) { return row(d, baht(d.balance), d.kind); }).join("");
+    takings();
+    var owed = DEBTS.reduce(function (s, d) { return s + d.balance; }, 0), days = {};
+    DEBTS.slice().sort(function (a, b) { return a.day - b.day; }).forEach(function (d) { (days[d.day] = days[d.day] || { label: d.next, items: [] }).items.push(d); });
+    $("upcoming").innerHTML = DEBTS.length ? '<div class="day"><span>Debts</span><span class="day-net">' + baht(owed) + " owed</span></div>" + Object.keys(days).map(function (k) {
+      var g = days[k], sum = g.items.reduce(function (s, d) { return s + d.pay; }, 0);
+      return '<div class="day"><span class="day-net">' + g.label + '</span><span class="day-net">' + baht(sum) + " due</span></div>" +
+        '<div class="group glass">' + g.items.map(function (d) { return row(d, baht(d.pay), "payment"); }).join("") + "</div>";
+    }).join("") : "";
+    $("debt-list").hidden = !DEBTS.length;
+    $("debt-list").innerHTML = DEBTS.map(function (d) { return row(d, baht(d.balance), d.kind); }).join("");
   }
 
   function row(d, amt, sub) {
     return '<div class="item"><div class="row" data-debt="' + d.id + '" role="button" tabindex="0">' + mark(d) +
-      '<div class="m">' + d.name + "<small>" + sub + '</small></div><div class="a">' + amt + "<em>" + pct(d.eff) + " a year</em></div></div></div>";
+      '<div class="m">' + d.name + "<small>" + sub + '</small></div><div class="a">' + amt + "<em>" + pct(d.apr != null ? d.apr : d.eff) + " a year</em></div></div></div>";
   }
 
   render();
+  document.addEventListener("DOMContentLoaded", takings);
+
+  $("reset").addEventListener("click", function () {
+    if (!confirm("Clear all sales, costs, debts and menu changes?")) return;
+    localStorage.clear(); location.replace(location.pathname);
+  });
 
   // Detail sheet
   var sheet = $("sheet");
@@ -74,7 +76,7 @@
     var d = DEBTS.filter(function (x) { return x.id === id; })[0]; if (!d) return;
     var m = $("sheet-mark"); m.className = "mark"; m.style.setProperty("--h", d.hue); m.textContent = d.short;
     $("sheet-amt").textContent = baht(d.balance); $("sheet-name").textContent = d.name; $("sheet-when").textContent = "Next payment " + d.next;
-    var rows = [["Type", d.kind], ["Effective yearly rate", pct(d.eff)], ["Cost over a year", baht(d.yearly)], ["Payment", baht(d.pay) + (d.ppy === 365 ? " a day" : d.ppy === 52 ? " a week" : " a month")]];
+    var rows = [["Type", d.kind], ["Yearly rate", pct(d.apr != null ? d.apr : d.eff)], ["With compounding", pct(d.eff)], ["Payment", baht(d.pay) + (d.ppy === 365 ? " a day" : d.ppy === 52 ? " a week" : " a month")]];
     if (d.loan) rows.push(["Borrowed", baht(d.loan)], ["Extra paid over the loan", baht(d.totalCost)], ["Payments left", String(d.left)]);
     else rows.push(["Stated rate", pct(d.rate) + " a year"]);
     $("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("");
@@ -95,6 +97,7 @@
     if (!$(name)) name = "home";
     document.querySelectorAll(".page").forEach(function (p) { p.hidden = p.id !== name; });
     document.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (name === "home") takings();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
@@ -113,7 +116,7 @@
       Vision.read("note", f).then(function (r) {
         put("n-lender", r.lender); put("n-principal", r.principal); put("n-repayment", r.repayment);
         put("n-every", r.repaymentEvery); put("n-periods", r.periods); put("n-fee", r.upfrontFee);
-        form.hidden = false; msg("");
+        form.hidden = false; msg(""); form.scrollIntoView({ block: "start" });
       }).catch(function (e) { msg(e.message, true); });
     });
     $("n-cancel").addEventListener("click", function () { form.hidden = true; res.hidden = true; });
@@ -127,11 +130,12 @@
       $("n-cap").textContent = "The legal cap is " + Math.round(calc.capPersonal * 100) + "%. With compounding this is " + pct(calc.effective) + ".";
       var inc = {};
       (window.Ledger ? Ledger.all() : []).forEach(function (e) {
-        if (e.type === "income" && e.status === "confirmed") { var k = new Date(e.time).toDateString(); inc[k] = (inc[k] || 0) + e.amount; }
+        var sm = window.Sales && Sales.get(e.id);
+        if (e.type === "income" && e.status === "confirmed" && !(sm && sm.removed)) { var k = new Date(e.time).toDateString(); inc[k] = (inc[k] || 0) + e.amount; }
       });
       var ks = Object.keys(inc), avg = ks.length ? ks.reduce(function (t, k) { return t + inc[k]; }, 0) / ks.length : 0;
       $("n-share").textContent = avg > 0 ? "At your average daily income of " + baht(avg) + ", this takes " + (calc.perDay / avg * 100).toFixed(0) + "% of each day's takings." : "";
-      res.hidden = false;
+      res.hidden = false; res.scrollIntoView({ block: "start" });
     });
     $("n-add").addEventListener("click", function () {
       if (!calc) return;
@@ -157,7 +161,7 @@
       note.textContent = "Reading..."; note.className = "bar-note";
       Vision.read("receipt", f).then(function (r) {
         $("c-merchant").value = r.merchant || ""; $("c-date").value = r.date || ""; $("c-total").value = r.total != null ? r.total : "";
-        form.hidden = false; note.textContent = "";
+        form.hidden = false; note.textContent = ""; form.scrollIntoView({ block: "center" });
       }).catch(function (e) { note.textContent = e.message; note.className = "bar-note bad"; });
     });
     $("c-cancel").addEventListener("click", function () { form.hidden = true; });
@@ -170,6 +174,7 @@
         var m = {}; try { m = JSON.parse(localStorage.getItem(MK)) || {}; } catch (x) {}
         m[entry.id] = $("c-merchant").value.trim(); localStorage.setItem(MK, JSON.stringify(m));
         form.hidden = true; note.textContent = "Saved"; note.className = "bar-note";
+        window.dispatchEvent(new HashChangeEvent("hashchange")); // redraws the Ledger list and totals
       });
     });
   })();
