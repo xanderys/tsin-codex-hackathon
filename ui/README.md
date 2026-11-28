@@ -28,6 +28,7 @@ Files:
 - `till.js`: tiles, order ticket, pay screen, cash, open orders, receipt, shift summary (`window.Orders`).
 - `menu.js`: menu, categories, sold out, menu import from a photo, per-sale details (`window.Sales`).
 - `scan.js`: Verify (camera or photo, verdict, Checks log, retry queue, manual reference) and Ledger with Close day.
+- `product.js`: names the menu item the camera shows (`ProductMatch.watch`, `ProductMatch.fromImage`) through `/api/read` kind `product`.
 - `slip.js`: slip mini-QR parse. `bank.js`: bank check. `vision.js`: photo reading through the server.
 - `qr.js`: PromptPay QR build and check (EMVCo TLV, CRC-16/CCITT-FALSE), also in node.
 - `ledger.js`: hash-chained ledger in localStorage. `note.js`: loan note maths. `flags.js`: consistency checks. `glyphs.js`: icons.
