@@ -193,7 +193,7 @@ FORENSIC = ("This image should be a Thai mobile banking transfer slip%s. Judge o
             "format wrong for that bank, wrong account masking, figures that disagree). field is amount, name, date, "
             "reference, account, logo or null. detail is under 15 words. severity is amber or red. Report only what you can "
             "see. In a photo of a phone screen, glare, moire, blur and skew are not signs of editing. With nothing wrong, "
-            "flags is [].")
+            "flags is []. Never put double quotes inside a string value.")
 FORENSIC_IDS = ("not_a_slip", "template_mismatch", "font_mismatch", "pasted_text", "ai_generated", "garbled_text", "data_inconsistent")
 FORENSIC_FIELDS = ("amount", "name", "date", "reference", "account", "logo")
 
@@ -206,7 +206,12 @@ def forensic(image, media, bank=None):
     m = re.search(r"\{.*\}", text, re.S)
     if not m:
         raise ValueError("No JSON in model reply")
-    out = json.loads(m.group(0))
+    try:
+        out = json.loads(m.group(0))
+    except ValueError:  # quotes inside a detail: keep the fields that can still be read
+        g = lambda k, pat: (re.search(r'"%s"\s*:\s*%s' % (k, pat), text) or [None, None])[1]
+        out = {"templateMatch": float(g("templateMatch", r"([\d.]+)") or 0.5), "date": g("date", r'"([\d-]+)"'),
+               "time": g("time", r'"([\d:]+)"'), "flags": [{"id": i} for i in re.findall(r'"id"\s*:\s*"(\w+)"', text)]}
     tm = out.get("templateMatch")
     tm = min(1.0, max(0.0, float(tm))) if isinstance(tm, (int, float)) and not isinstance(tm, bool) else None
     flags = []

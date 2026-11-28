@@ -215,8 +215,9 @@
         clearTimeout(timer);
         var app = ctx.bank && BANK[ctx.bank] ? BANK[ctx.bank].app : null, flags = [], tm = typeof j.templateMatch === "number" ? j.templateMatch : null;
         (j.flags || []).forEach(function (f) {
-          if (T.model.ignore.indexOf(f.id) >= 0 || (ctx.demo && /ai_generated|font_mismatch/.test(f.id))) return;
-          var sev = f.id === "not_a_slip" || f.id === "garbled_text" ? "red" : "amber";
+          if (T.model.ignore.indexOf(f.id) >= 0 || (ctx.demo && /ai_generated|font_mismatch|not_a_slip/.test(f.id))) return;
+          // With a valid slip code read, "not a slip" is a doubt, not a verdict.
+          var sev = f.id === "garbled_text" || (f.id === "not_a_slip" && !ctx.codeOk) ? "red" : "amber";
           flags.push({ id: f.id, layer: "model", severity: sev, field: f.field || null, detail: f.detail || "", app: app });
         });
         if (!ctx.demo && app && tm != null && tm < T.model.redTemplate)
@@ -283,7 +284,7 @@
     // A named File is a chosen photo; a canvas or an unnamed Blob is a camera frame.
     var src = opts.source || (typeof File !== "undefined" && input instanceof File ? "file" : "camera");
     var bank = payload && payload.bank ? payload.bank : slip && slip.bankName && root.Slip ? root.Slip.bankCode(slip.bankName) : null;
-    var ctx = { source: src, bank: bank, bankName: slip && slip.bankName, demo: !!(payload && DEMO_REF.test(payload.ref || "")), debug: !!opts.debug };
+    var ctx = { source: src, bank: bank, bankName: slip && slip.bankName, demo: !!(payload && DEMO_REF.test(payload.ref || "")), debug: !!opts.debug, codeOk: !!(payload && payload.ok) };
     return load(input).then(function (im) {
       var small = draw(im.img, im.w, im.h, T.side), big = draw(im.img, im.w, im.h, T.modelSide);
       var m = model(big, ctx).catch(function () { return { flags: [], checked: [{ label: "Model look check", pass: false }], unavailable: true }; });
