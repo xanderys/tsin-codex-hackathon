@@ -1,0 +1,92 @@
+/* Liquid Glass layer. Load after fin.css. Glass goes on floating chrome only (tab bar, bars, sheets, buttons, pills,
+   toasts); cards, tiles and rows stay solid so figures read cleanly. */
+:root{
+  --lg-fill:rgba(28,30,34,.5);
+  --lg-fill-strong:rgba(24,26,30,.74);
+  --lg-tint:rgba(255,255,255,.07);
+  --lg-edge:rgba(255,255,255,.13);
+  --lg-spec:rgba(255,255,255,.28);
+  --lg-blur:blur(22px) saturate(185%) brightness(1.06);
+  --lg-blur-strong:blur(34px) saturate(170%);
+  --card:#141518;--card-hi:#1b1c20;--hair:rgba(255,255,255,.07);
+  --wash-g:rgba(50,160,96,.32);--wash-a:rgba(196,138,48,.26);--wash-b:rgba(40,110,200,.30);
+  --spring:cubic-bezier(.32,.72,0,1);
+  --rf:30px;
+}
+
+/* Ground: dark, with a slow soft wash of the app's own green, amber and blue behind everything */
+html{background:#060708}
+body::before{content:"";position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38vmax 30vmax at 22% 18%,var(--wash-g),transparent 70%),
+    radial-gradient(34vmax 34vmax at 84% 46%,var(--wash-b),transparent 70%),
+    radial-gradient(40vmax 28vmax at 30% 88%,var(--wash-a),transparent 72%);
+  animation:lg-drift 48s ease-in-out infinite alternate;will-change:transform}
+@keyframes lg-drift{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  50%{transform:translate3d(4vmax,-3vmax,0) rotate(8deg)}
+  100%{transform:translate3d(-3vmax,3vmax,0) rotate(-6deg)}}
+
+/* The fade under the tab bar thins so content visibly passes beneath the glass */
+body::after{height:calc(70px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(6,7,8,0),rgba(6,7,8,.55))}
+
+/* Solid surfaces: cards, panels, list groups, tiles, rows */
+.screen .panel.glass,.screen .group.glass,.screen .panel,.screen .group:not(.inset),.tile,.order-card,.card,.detail-card{
+  background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.tile,.order-card{background:var(--card-hi)}
+
+/* The glass material */
+.tabs,.till-bar,.sheet-body,.sheet-body.glass,.sheet.center .sheet-body,.pill,.pill.glass,.screen .pill.glass,.pill-act,.toast,.qa-toast,.icon-btn,.detail-top .icon-btn,.primary,.selbar,.back{
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 1px 0 var(--lg-spec),inset 0 0 0 1px var(--lg-edge),inset 0 -1px 0 rgba(255,255,255,.04)}
+.pill-act,.pill,.pill.glass,.screen .pill.glass,.icon-btn,.detail-top .icon-btn,.back{
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));color:var(--ink)}
+.pill-act,.primary,.back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;padding:10px 18px;border-radius:999px}
+.primary{background:linear-gradient(180deg,rgba(64,160,255,.92),rgba(22,122,240,.86));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.16)}
+.primary:disabled{background:var(--lg-tint);color:var(--mute)}
+.pill{gap:7px;min-height:38px}
+
+/* Floating chrome: large continuous radius, heavier frost so text holds over anything */
+.tabs{background:var(--lg-fill);-webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.08);backdrop-filter:blur(26px) saturate(190%) brightness(1.08);height:66px;padding:6px}
+.tabs a{gap:2px;font-size:11px;letter-spacing:.01em}
+.tabs a[aria-current]{color:var(--ink);background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+.tabs .glyph{width:24px;height:24px}
+.till-bar{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);border-radius:var(--rf)}
+.sheet-body,.sheet-body.glass{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);border-radius:34px 34px 0 0}
+.sheet.center .sheet-body{border-radius:var(--rf)}
+.sheet.in{background:rgba(0,0,0,.5)}
+.toast,.qa-toast{background:var(--lg-fill-strong);-webkit-backdrop-filter:var(--lg-blur-strong);backdrop-filter:var(--lg-blur-strong);display:inline-flex;align-items:center;gap:8px}
+.icon-btn,.detail-top .icon-btn{width:44px;height:44px}
+
+/* Back: a glass capsule with a chevron at the top left of an inner page */
+.back,.pill-act[data-glyph="back"]{padding-left:12px}
+
+/* Glyphs */
+.glyph{flex:none;stroke-width:1.75}
+h1 .glyph,h2 .glyph{vertical-align:-3px;margin-right:8px;opacity:.9}
+h1 .glyph{vertical-align:-2px}
+.row .m .glyph{vertical-align:-4px;margin-right:12px;color:var(--mute)}
+
+/* Refraction: Chromium can run an SVG displacement in backdrop-filter; glyphs.js turns it on only there */
+html.lg-refract .tabs{-webkit-backdrop-filter:url(#lg-refract) blur(22px) saturate(190%) brightness(1.08);backdrop-filter:url(#lg-refract) blur(22px) saturate(190%) brightness(1.08)}
+
+/* Motion: presses respond at once, release on a bounce-free spring */
+.pill-act,.primary,.icon-btn,.tabs a,.tile,.back{transition:transform .35s var(--spring),background-color .2s,color .2s}
+.pill-act:active,.primary:active,.icon-btn:active,.back:active{transform:scale(.96);transition-duration:0s}
+
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
+@media(prefers-reduced-transparency:reduce){
+  body::before{display:none}
+  .tabs,.till-bar,.sheet-body,.sheet-body.glass,.pill,.pill.glass,.pill-act,.toast,.qa-toast,.icon-btn,.primary,.selbar,.back{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .tabs,.till-bar,.sheet-body,.sheet-body.glass,.toast,.qa-toast,.selbar{background:#1c1d21}
+  .pill-act,.pill,.pill.glass,.icon-btn,.back{background:#2a2b30}
+  .primary{background:#167af0}
+}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --lg-fill:rgba(255,255,255,.55);--lg-fill-strong:rgba(250,250,248,.78);--lg-edge:rgba(0,0,0,.06);--lg-spec:rgba(255,255,255,.95);
+  --card:#fff;--card-hi:#fff;--hair:rgba(0,0,0,.06)}
+  :root:not([data-theme="dark"]) html,html:root:not([data-theme="dark"]){background:#eef0ee}
+  :root:not([data-theme="dark"]) .pill-act,:root:not([data-theme="dark"]) .pill,:root:not([data-theme="dark"]) .icon-btn,:root:not([data-theme="dark"]) .back{background:rgba(255,255,255,.6)}
+  :root:not([data-theme="dark"]) body::after{background:linear-gradient(to bottom,rgba(238,240,238,0),rgba(238,240,238,.55))}
+}
+@media print{body::before,body::after{display:none}}
