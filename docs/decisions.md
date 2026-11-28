@@ -26,6 +26,10 @@ Live app: https://tsin-codex-hackathon.vercel.app (redeploys on every push to `m
 | 17 | Main tabs are Till, Verify, Ledger, More. Loan notes, the statement, the passbook and the consistency flags sit under More and Close day. | The app must read as one product a stall runs on. |
 | 18 | "Explain my account": one page that groups a period's transfers by dish with the share that was bank checked, verifiable by QR. A tax position meter was proposed and is not built. | Banks already report busy personal accounts by count alone, and vendors' accounts were frozen in September 2025; the record says what the transfers were for. |
 | 19 | The Bangkok pitch income cap is not shown on screen (the figure is unconfirmed). It is a prepared answer: the record stays on the phone and the vendor chooses what to share. | Unconfirmed number. |
+| 20 | The income record page (`ui/record.html`, with a sample "Apply with this record" step) is part of the app and is linked from More above "Share with a lender". The demo ends on it. Lender names, the limit and "Sent" are samples. | Xander, 14:45: it is the page a lender would see, so the demo needs it. |
+| 21 | No Codex log is kept and no work is moved to Codex. The submission declares how the app was built. | Xander, 14:45: not worth the time before the 17:30 freeze. |
+| 22 | Vision stays on Claude and is declared in the submission. | Xander, 14:45: no model swap before the freeze. |
+| 23 | From 14:45 to the freeze, work is UI and UX fixes across the whole app, no new features. | Xander, 14:45. |
 | 10 | No accuracy figure is quoted for the vision model unless measured on our own photos ("x of 15"). | No published figure exists for Thai slips or receipts. |
 
 ## Built and checked in a browser
