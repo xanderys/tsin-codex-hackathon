@@ -30,33 +30,36 @@
     <div class="group glass" id="debt-list"></div>
   </section>
 
-  <!-- VERIFY: PromptPay QR string check -->
+  <!-- VERIFY: scan a transfer slip -->
   <section class="page" id="verify" data-page="verify" hidden>
-    <h1>Verify</h1>
-    <p class="sub">Paste the text inside a PromptPay QR code.</p>
-    <textarea class="field-area" id="qr-input" spellcheck="false" autocomplete="off" aria-label="PromptPay QR string"></textarea>
+    <h1>Verify <span class="tag later" id="demo-badge" hidden>demo bank</span></h1>
+    <div class="panel glass">
+      <div class="panel-head"><h2>Expected amount</h2></div>
+      <label class="qa-amt"><span>฿</span><input id="expect" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Expected amount" style="font-size:44px;min-height:76px"></label>
+    </div>
+    <div class="panel glass" id="cam" hidden>
+      <video id="video" playsinline muted style="width:100%;border-radius:var(--rs);display:block"></video>
+    </div>
     <div class="detail-acts" style="margin-top:10px">
-      <button class="primary" id="qr-check" type="button" style="flex:1">Check</button>
-      <button class="pill-act" id="qr-sample" type="button">Use sample</button>
+      <button class="primary" id="scan-start" type="button" style="flex:1">Scan slip</button>
+      <label class="pill-act" for="scan-photo">Choose a photo</label>
+      <input id="scan-photo" type="file" accept="image/*" hidden>
     </div>
-    <div class="panel glass" id="qr-result" hidden>
-      <div class="panel-head"><h2>Result</h2><span class="verdict" id="qr-verdict"></span></div>
-      <dl class="detail-rows" id="qr-rows"></dl>
-      <p class="bar-note bad" id="qr-errors"></p>
-    </div>
+    <p class="bar-note bad" id="scan-note"></p>
   </section>
 
-  <!-- PLAN: order to pay -->
-  <section class="page" id="plan" data-page="plan" hidden>
-    <h1>Plan</h1>
-    <p class="sub">Pay the most expensive debt first. Pay the minimum on the rest.</p>
-    <div class="group glass" id="plan-list"></div>
-    <div class="panel glass">
-      <div class="panel-head"><h2>Saving</h2></div>
-      <div class="burn-row">
-        <div class="burn-big pos" id="plan-save">฿0<small>a year, if the first debt is cleared</small></div>
-      </div>
+  <!-- LEDGER: standing record of every checked payment -->
+  <section class="page" id="ledger" data-page="ledger" hidden>
+    <header class="hero">
+      <p class="hero-label">Net today</p>
+      <h1 class="headline" id="l-net">฿0</h1>
+      <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-out"></span></div>
+    </header>
+    <div id="l-list" class="list"></div>
+    <div class="detail-acts" style="margin-top:10px">
+      <button class="primary" id="l-check" type="button" style="flex:1">Check record</button>
     </div>
+    <p class="bar-note" id="l-result"></p>
   </section>
 </main>
 
@@ -64,7 +67,7 @@
   <a href="#home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
   <a href="#debts" data-tab="debts"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="2.5"/><path d="M3.5 10.5h17"/></svg><span>Debts</span></a>
   <a href="#verify" data-tab="verify"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verify</span></a>
-  <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg><span>Plan</span></a>
+  <a href="#ledger" data-tab="ledger"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg><span>Ledger</span></a>
 </nav>
 
 <!-- Detail sheet: opened from any row, filled by openSheet() in app.js -->
@@ -79,5 +82,10 @@
 
 <script src="qr.js"></script>
 <script src="app.js"></script>
+<script src="slip.js"></script>
+<script src="bank.js"></script>
+<script src="ledger.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="scan.js"></script>
 </body>
 </html>

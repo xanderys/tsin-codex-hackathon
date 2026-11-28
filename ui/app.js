@@ -63,11 +63,6 @@
   // Debts
   $("debt-list").innerHTML = DEBTS.map(function (d) { return row(d, baht(d.balance), d.kind); }).join("");
 
-  // Plan
-  var order = DEBTS.slice().sort(function (a, b) { return b.eff - a.eff; });
-  $("plan-list").innerHTML = order.map(function (d, i) { return row(d, "#" + (i + 1), i === 0 ? "pay extra here" : "minimum only"); }).join("");
-  $("plan-save").innerHTML = baht(order[0].yearly) + "<small>a year, if the first debt is cleared</small>";
-
   // Detail sheet
   var sheet = $("sheet");
   function openSheet(id) {
@@ -99,18 +94,4 @@
   }
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
   show(location.hash.slice(1));
-
-  // Verify
-  function check() {
-    var r = PromptPay.parse($("qr-input").value);
-    $("qr-result").hidden = false;
-    var v = $("qr-verdict"); v.textContent = r.crcPass ? "Checksum pass" : "Checksum fail"; v.className = "verdict " + (r.crcPass ? "pass" : "fail");
-    var rows = [["Payee type", r.payeeType || "Not found"], ["Payee ID", r.payeeId || "Not found"],
-      ["Amount", r.amount === null ? "Not set (payer types it)" : r.amount.toFixed(2) + " " + (r.currency || "")], ["Country", r.country || "Not found"],
-      ["Type", r.initiation || "Not found"], ["Checksum", r.crcGiven ? r.crcGiven + (r.crcPass ? "" : " (expected " + r.crcExpected + ")") : "Missing"]];
-    $("qr-rows").innerHTML = rows.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("");
-    $("qr-errors").textContent = r.errors.join(". ");
-  }
-  $("qr-check").addEventListener("click", check);
-  $("qr-sample").addEventListener("click", function () { $("qr-input").value = PromptPay.TEST_VECTOR; check(); });
 })();

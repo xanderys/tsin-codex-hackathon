@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo slips</title>
+<link rel="stylesheet" href="../fin.css">
+</head>
+<body>
+<!-- Fictional slip QR codes. Point the phone at one at a time. -->
+<main class="screen">
+  <h1>Demo slips</h1>
+  <p class="sub">Fictional. Scan each in the Verify tab.</p>
+  <div id="slips"></div>
+</main>
+<script src="../qr.js"></script>
+<script src="../slip.js"></script>
+<script src="../vendor/qrcode.js"></script>
+<script>
+(function () {
+  var ok = Slip.build("004", "2026112800000000001");
+  var bad = Slip.build("014", "2026112800000000003");
+  bad = bad.slice(0, 20) + (bad[20] === "0" ? "1" : "0") + bad.slice(21);
+  var list = [
+    ["1. Confirmed by demo bank", "250.00", ok],
+    ["2. Valid, unknown to the bank", "120.00", Slip.build("014", "2026112800000000002")],
+    ["3. One character changed", "120.00", bad],
+    ["4. Same as 1, duplicate", "250.00", ok]
+  ];
+  document.getElementById("slips").innerHTML = list.map(function (s) {
+    var q = qrcode(0, "M"); q.addData(s[2]); q.make();
+    return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2>' + s[0] + '</h2><span>฿' + s[1] + '</span></div>' +
+      '<div style="background:#fff;padding:16px;border-radius:var(--rs);width:100%;max-width:340px;box-sizing:border-box;margin:0 auto">' +
+      q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div></div>';
+  }).join("");
+})();
+</script>
+</body>
+</html>
