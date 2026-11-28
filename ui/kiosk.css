@@ -57,9 +57,11 @@ body.ks-nocam .ks-hint{font-size:30px}
 
 /* State 3: result */
 .ks-result{display:flex;align-items:center;justify-content:center;min-height:calc(100dvh - 140px);border-radius:var(--r);background:var(--card);cursor:default}
-.ks-result[data-kind="good"]{background:#123d22}
-.ks-result[data-kind="warn"]{background:#3d2f10}
-.ks-result[data-kind="bad"]{background:#421613}
+.ks-result[data-kind="good"]{background:#32d75b;color:#141615}
+.ks-result[data-kind="warn"]{background:#ffc233;color:#141615}
+.ks-result[data-kind="bad"]{background:var(--bad-fill);color:#fff}
+.ks-result[data-kind] .ks-res-mark,.ks-result[data-kind] .ks-res-items{color:inherit!important}
+.ks-result[data-kind] .pill-act{background:rgba(255,255,255,.9);color:#141615;box-shadow:none}
 .ks-res-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px;max-width:640px}
 .ks-res-mark{line-height:0}
 .ks-result[data-kind="good"] .ks-res-mark{color:var(--good)}

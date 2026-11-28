@@ -13,7 +13,7 @@
   --font:"Host Grotesk",-apple-system,"SF Pro Text",system-ui,sans-serif;
   --r:22px;--rs:14px;--tabh:calc(74px + env(safe-area-inset-bottom));
 }
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+@media all{:root:not([data-theme="dark"]){
   --bg:#f2f1ee;--ink:#111114;--mute:rgba(60,60,67,.64);--faint:rgba(60,60,67,.36);
   --glass:rgba(255,255,255,.62);--glass-hi:rgba(255,255,255,.8);--edge:rgba(0,0,0,.06);--edge-top:rgba(255,255,255,.9);
   --solid:#fff;--pressed:rgba(0,0,0,.05);--accent:#0a7aff;--good:#24b84c;--bad:#ff3b30;
@@ -45,7 +45,7 @@ h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
     linear-gradient(to bottom,transparent 0%,var(--fade-mid,rgba(0,0,0,.35)) 60%,var(--fade-end,rgba(0,0,0,.55)) 100%)}
 .ambient.cool{--a1:rgba(120,150,210,.55);--a2:rgba(40,70,140,.55);--a3:rgba(170,185,210,.35);--a4:rgba(40,60,120,.45)}
 .ambient.warm{--a1:rgba(214,176,128,.55);--a2:rgba(120,78,40,.55);--a3:rgba(220,200,170,.35);--a4:rgba(110,70,35,.45)}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .ambient.cool{--a1:rgba(130,170,240,.45);--a2:rgba(170,200,250,.5);--a3:rgba(255,255,255,.6);--a4:rgba(170,200,250,.4)}:root:not([data-theme="dark"]) .ambient.warm{--a1:rgba(240,200,150,.45);--a2:rgba(250,220,190,.5);--a3:rgba(255,255,255,.6);--a4:rgba(250,220,190,.4)}}
+@media all{:root:not([data-theme="dark"]) .ambient.cool{--a1:rgba(130,170,240,.45);--a2:rgba(170,200,250,.5);--a3:rgba(255,255,255,.6);--a4:rgba(170,200,250,.4)}:root:not([data-theme="dark"]) .ambient.warm{--a1:rgba(240,200,150,.45);--a2:rgba(250,220,190,.5);--a3:rgba(255,255,255,.6);--a4:rgba(250,220,190,.4)}}
 
 /* top bar */
 .topbar{display:flex;gap:10px;align-items:center;margin:4px 0 0}
@@ -132,7 +132,7 @@ button.avatar{border:0;padding:0;color:var(--ink);font:inherit;font-weight:600;f
 .mark.logo{background:#fff}.mark img{width:100%;height:100%;object-fit:cover}
 .mark.sm{width:34px;height:34px;font-size:12px}
 .mark.lg{width:64px;height:64px;font-size:22px}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .mark{color:hsl(var(--h,0) 45% 30%);background:hsl(var(--h,0) 55% 90%)}:root:not([data-theme="dark"]) .mark:not([style]){color:var(--ink);background:rgba(120,120,128,.16)}}
+@media all{:root:not([data-theme="dark"]) .mark{color:hsl(var(--h,0) 45% 30%);background:hsl(var(--h,0) 55% 90%)}:root:not([data-theme="dark"]) .mark:not([style]){color:var(--ink);background:rgba(120,120,128,.16)}}
 
 /* insights */
 .bars{display:flex;gap:6px;align-items:flex-end;height:200px;overflow-x:auto;padding:0 0 4px;margin:0 -4px;scrollbar-width:none}
@@ -206,7 +206,7 @@ input,select{font:inherit;color:var(--ink);background:var(--pressed);border:0;bo
 .tx-sep{height:6px;margin:4px -5px;background:var(--pressed)}
 .tx-menu button:active{background:var(--pressed);transition-duration:0s}
 :root{--menu:#2c2c32}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--menu:#fbfbfa}}
+@media all{:root:not([data-theme="dark"]){--menu:#fbfbfa}}
 .tx-menu svg{width:19px;height:19px;flex:0 0 auto;stroke-width:1.9}
 
 /* Delete's confirm: a small glass card in the middle, Delete in red */
@@ -225,7 +225,7 @@ input,select{font:inherit;color:var(--ink);background:var(--pressed);border:0;bo
 /* floating glass tab bar, with a fade behind it so the list dissolves before reaching the glass */
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));z-index:29;pointer-events:none;
   background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.72) 45%,#000 100%)}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) body::after{background:linear-gradient(to bottom,rgba(242,241,238,0) 0%,rgba(242,241,238,.75) 45%,#f2f1ee 100%)}}
+@media all{:root:not([data-theme="dark"]) body::after{background:linear-gradient(to bottom,rgba(242,241,238,0) 0%,rgba(242,241,238,.75) 45%,#f2f1ee 100%)}}
 body:not(:has(.tabs))::after{display:none}
 body.home::after{background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.7) 100%)}
 .tabs{position:fixed;z-index:30;background:rgba(40,40,46,.42);-webkit-backdrop-filter:blur(36px) saturate(190%);backdrop-filter:blur(36px) saturate(190%);left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;height:64px;border-radius:999px;display:flex;padding:6px}
@@ -558,7 +558,7 @@ body.selecting .tabs{opacity:0;pointer-events:none;transform:translateY(12px);tr
 .sel-btn:disabled{background:var(--pressed);color:var(--faint)}
 .sel-btn[hidden]{display:none}
 .sel-btn.quiet-x{width:52px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--mute)}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .selbar{background:rgba(255,255,255,.62)}}
+@media all{:root:not([data-theme="dark"]) .selbar{background:rgba(255,255,255,.62)}}
 
 /* IOUs: a red pill on the row, and who he owes on the Owed to friends page */
 .tag.iou{background:rgba(255,74,61,.18);color:var(--bad)}
@@ -575,7 +575,7 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 .tabs .tab-add{flex:0 0 50px;align-self:center;width:50px;height:50px;margin:0 6px;padding:0;border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
   background:var(--ink);color:var(--bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px -6px rgba(0,0,0,.7);transform:translateY(-2px);transition:transform .15s}
 .tabs .tab-add svg{width:22px;height:22px;stroke-width:2.4}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .ambient{--fade-mid:transparent;--fade-end:transparent}
+@media all{:root:not([data-theme="dark"]) .ambient{--fade-mid:transparent;--fade-end:transparent}
   :root:not([data-theme="dark"]) .tabs{background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 var(--edge-top),inset 0 0 0 1px rgba(0,0,0,.07),0 10px 28px -10px rgba(40,40,60,.28),0 2px 6px rgba(40,40,60,.08)}
   :root:not([data-theme="dark"]) .tabs a[aria-current]{background:rgba(0,0,0,.06)}
   :root:not([data-theme="dark"]) .tabs .tab-add{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 14px -6px rgba(0,0,0,.45)}}
@@ -645,7 +645,7 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 .qa-toast[hidden]{display:none}
 .qa-toast-t{overflow:hidden;text-overflow:ellipsis;padding-right:8px}
 .qa-undo{height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--pressed);color:var(--accent);font-weight:600;font-size:15px}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .qa-toast{background:rgba(255,255,255,.7)}:root:not([data-theme="dark"]) .qa-preview.wait::after{background-image:linear-gradient(100deg,transparent 30%,rgba(0,0,0,.05) 50%,transparent 70%)}}
+@media all{:root:not([data-theme="dark"]) .qa-toast{background:rgba(255,255,255,.7)}:root:not([data-theme="dark"]) .qa-preview.wait::after{background-image:linear-gradient(100deg,transparent 30%,rgba(0,0,0,.05) 50%,transparent 70%)}}
 /* What fin knows, and the sheet's category picker */
 .mem-row{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .mem-row:active{background:var(--pressed)}
@@ -675,7 +675,7 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
    denser fill looks the same. */
 .screen .glass:not(.sheet-body):not(.selbar){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-flat)}
 :root{--glass-flat:rgba(38,38,44,.5)}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--glass-flat:rgba(255,255,255,.66)}}
+@media all{:root:not([data-theme="dark"]){--glass-flat:rgba(255,255,255,.66)}}
 .screen .chip.glass:not(.on){background:transparent}.screen .chip.glass.on{background:var(--glass-hi)}
 .screen .group.inset{background:var(--pressed)}
 
@@ -813,7 +813,7 @@ a.quiet{display:flex;align-items:center;justify-content:center;text-decoration:n
 /* Rows without a mark give the text the first column. */
 .row:not(:has(>.mark)){grid-template-columns:1fr auto}
 .row .a .pill-act{padding:0 12px}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .tag.large{color:#8a6100}}
+@media all{:root:not([data-theme="dark"]) .tag.large{color:#8a6100}}
 
 /* Till: dish tiles, the order bar above the tabs, the payment sheet */
 .till-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:14px}
