@@ -9,6 +9,7 @@
 <link rel="preload" href="fonts/satoshi-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fin.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="scanner.css">
 <link rel="stylesheet" href="kiosk.css">
 </head>
 <body class="ks" data-state="order">
@@ -67,15 +68,19 @@
   </div>
 </div>
 
+<!-- Verify (scan.js) expects these; the customer screen keeps them hidden. -->
+<div hidden aria-hidden="true" id="verify-stubs"><div id="cam"></div><div id="close-day"></div><div id="demo-badge"></div><div id="l-check"></div><div id="l-close"></div><div id="l-in"></div><div id="l-list"></div><div id="l-net"></div><div id="l-out"></div><div id="l-result"></div><div id="live-verdict"></div><div id="lv-amt"></div><div id="lv-checks"></div><div id="lv-demo"></div><div id="lv-glyph"></div><div id="lv-offers"></div><div id="lv-order"></div><div id="lv-read"></div><div id="lv-saved"></div><div id="lv-sub"></div><div id="lv-title"></div><div id="man-err"></div><div id="scan-note"></div><div id="slip-only"></div><input id="expect"><input id="me-name"><input id="man-amt"><input id="man-ref"><button id="man-go" type="button"></button><button id="slip-only-toggle" type="button"></button><input id="sale-photo" type="file"><input id="scan-photo" type="file"><select id="lv-item"></select><video id="video" muted playsinline></video></div>
 <script src="glyphs.js"></script>
-<script src="menu.js"></script>
 <script src="qr.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script src="slip.js"></script>
 <script src="bank.js"></script>
 <script src="ledger.js"></script>
-<script src="vendor/jsQR.js"></script>
+<script src="menu.js"></script>
 <script src="vision.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="scan.js"></script>
+<script src="scanner.js"></script>
 <script src="kiosk.js"></script>
 </body>
 </html>

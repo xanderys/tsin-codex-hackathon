@@ -60,12 +60,16 @@
     if (o) rows.push(["Order", "#" + o.n + (o.source === "kiosk" ? ", customer screen" : "")]);
     if (e.ref) rows.push(["Slip ref", e.ref]);
     document.getElementById("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
-    if (p && p.imageId) {
+    var shots = [[p && p.imageId, "Payment proof"], [m.productImageId, "What was sold"]].filter(function (x) { return x[0]; });
+    if (shots.length) {
       var box = document.createElement("div"); box.id = "sheet-proof"; box.className = "detail-card";
-      box.innerHTML = '<p class="hero-label" style="margin:0 0 10px">Payment proof</p><img alt="Payment slip" style="display:block;width:100%;max-height:360px;object-fit:contain;border-radius:var(--rs);background:#000">' +
-        (p.rows && p.rows.length ? '<dl class="detail-rows">' + p.rows.map(function (r) { return "<div><dt>" + esc(r.label) + "</dt><dd>" + (r.state === "pass" ? "Pass" : r.state === "fail" ? "Fail" : "Check") + "</dd></div>"; }).join("") + "</dl>" : "");
+      box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(' + shots.length + ',1fr);gap:10px">' + shots.map(function (x) { return '<figure style="margin:0"><figcaption class="hero-label" style="margin:0 0 8px">' + x[1] + '</figcaption><a target="_blank" rel="noopener" style="display:block"><img alt="' + x[1] + '" style="display:block;width:100%;height:180px;object-fit:contain;border-radius:var(--rs);background:#000"></a></figure>'; }).join("") + "</div>" +
+        (p && p.rows && p.rows.length ? '<dl class="detail-rows">' + p.rows.map(function (r) { return "<div><dt>" + esc(r.label) + "</dt><dd>" + (r.state === "pass" ? "Pass" : r.state === "fail" ? "Fail" : "Check") + "</dd></div>"; }).join("") + "</dl>" : "");
       document.querySelector("#sheet .sheet-body").appendChild(box);
-      (root.SlipScanner && SlipScanner.image ? SlipScanner.image(p.imageId).catch(function () { return proofGet(p.imageId); }) : proofGet(p.imageId)).then(function (u) { box.querySelector("img").src = u; }, function () { box.querySelector("img").remove(); });
+      shots.forEach(function (x, i) {
+        var fig = box.querySelectorAll("figure")[i], get = root.SlipScanner && SlipScanner.image ? SlipScanner.image(x[0]).then(function (u) { return u || proofGet(x[0]); }, function () { return proofGet(x[0]); }) : proofGet(x[0]);
+        get.then(function (u) { fig.querySelector("img").src = u; fig.querySelector("a").href = u; }, function () { fig.remove(); });
+      });
     }
     sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add("in"); });
   });

@@ -22,6 +22,9 @@
     patch: function (id, p) { var l = Orders.all(); l.forEach(function (o) { if (o.id === id) { if (p.kiosk) p.kiosk = Object.assign({}, o.kiosk, p.kiosk); Object.assign(o, p); } }); Orders.set(l); }
   };
 
+  Orders.open = function () { return Orders.all().filter(function (o) { return o.status === "open"; }); };
+  window.Orders = window.Orders || Orders;
+
   var cart = [], order = null, scanner = null, busyRef = {};
 
   // State 1: order
@@ -96,9 +99,9 @@
   });
 
   function setState(s) {
-    var t = s.phase === "checking" ? "Checking your slip" : s.phase === "tracking" || s.phase === "locked" ? "Hold still" : s.hint || "";
+    var t = s.phase === "checking" ? "Checking your slip" : s.phase === "tracking" || s.phase === "locked" ? "Hold still" : "";
     $("ks-state").textContent = t;
-    if (/denied|blocked|NotAllowed|no camera/i.test(s.reason || "")) noCam();
+    if (/denied|blocked|NotAllowed|no.camera/i.test(s.reason || "")) noCam();
   }
   function noCam() {
     stopCam(); document.body.classList.add("ks-nocam");
@@ -121,7 +124,8 @@
   function onResult(r) {
     var o = order && Orders.get(order.id); if (!o) return;
     var proof = { imageId: r.imageId || null, rows: r.rows || [], ref: r.ref || null };
-    if (r.verdict === "green" && o.status === "open" && Math.abs((r.amount != null ? r.amount : o.total) - o.total) < 0.005 && !(r.ref && busyRef[r.ref])) {
+    var mine = r.entry && o.entryId === r.entry.id && o.status === "done";
+    if (r.verdict === "green" && (o.status === "open" || mine) && Math.abs((r.amount != null ? r.amount : o.total) - o.total) < 0.005 && !(r.ref && busyRef[r.ref])) {
       if (r.ref) busyRef[r.ref] = 1;
       var meta = { itemName: o.items.length === 1 ? o.items[0].name : o.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", "), qty: o.items.length === 1 ? o.items[0].qty : 1,
         items: o.items, order: o.id, orderChecked: true, kiosk: true, source: window.Bank ? Bank.source() : "demo", senderName: r.senderName || null, proof: proof };
@@ -136,6 +140,8 @@
       backT = setTimeout(reset, 5000);
       return;
     }
+    // Amber and red keep the order open for the vendor; an unconfirmed entry the scanner saved is set aside so accepting it is not counted twice.
+    if (r.entry && r.entry.id) { Sales.put(r.entry.id, { removed: true, replacedBy: "kiosk" }); Orders.patch(o.id, { status: "open", entryId: null }); }
     if (r.verdict === "amber") {
       Orders.patch(o.id, { kiosk: { state: "needs", reason: r.reason || "slip not confirmed", imageId: proof.imageId, rows: proof.rows, ref: proof.ref } });
       stopCam();
