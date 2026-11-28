@@ -53,8 +53,12 @@
   render();
 
   $("reset").addEventListener("click", function () {
+    if (!confirm("Restore the demo stall? Your changes will be lost.")) return;
+    localStorage.clear(); LedgerSeed.load(90); location.replace(location.pathname);
+  });
+  $("empty").addEventListener("click", function () {
     if (!confirm("Clear all sales, costs, debts and menu changes?")) return;
-    localStorage.clear(); location.replace(location.pathname);
+    localStorage.clear(); localStorage.setItem("demo.empty", "1"); location.replace(location.pathname);
   });
 
   // Detail sheet

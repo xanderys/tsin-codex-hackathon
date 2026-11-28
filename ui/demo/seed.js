@@ -38,43 +38,100 @@
 
   function link(prev, e) { return sha256(prev + JSON.stringify([e.id, e.time, e.type, e.amount, e.bank, e.ref, e.status])); }
 
+  var NAMES = ['Somsak P.', 'Malai K.', 'Anan S.', 'Pimchai R.', 'Niran T.', 'Kanya W.', 'Boonmee L.', 'Siriporn C.', 'Chai M.', 'Ploy N.', 'Wichai D.', 'Aree J.', 'Prasert B.', 'Lek H.', 'Napat S.', 'Duangjai P.', 'Somchai K.', 'Ratree A.', 'Thanin W.', 'Nok V.',
+    'Kritsana T.', 'Mayuree S.', 'Pongsak R.', 'Orn C.', 'Surat L.', 'Jintana M.', 'Arthit N.', 'Busaba K.', 'Weerasak P.', 'Tida B.', 'Manit S.', 'Rungnapa D.', 'Chaiyan T.', 'Suda H.', 'Narong W.', 'Pranee J.', 'Kittisak A.', 'Wanida L.', 'Samran C.', 'Ladda R.',
+    'Anucha M.', 'Sunisa K.', 'Direk P.', 'Nittaya S.', 'Tawan B.', 'Chalerm N.', 'Patcharee T.', 'Uthai V.', 'Supranee D.', 'Kamol H.', 'Yaowaluk S.', 'Banchong W.', 'Saowanee L.', 'Preecha R.', 'Amporn K.', 'Vichit M.', 'Nuch P.', 'Teerapong J.', 'Orapin C.', 'Sakda T.'];
+  var DISHES = [['Pad krapow', 60], ['Khao soi', 70], ['Som tam', 45], ['Mango sticky rice', 80], ['Moo ping skewer', 15], ['Thai iced tea', 35]];
+  var DWEIGHT = [28, 20, 16, 12, 14, 10];
+  var HOURS = [[7, 10], [8, 12], [9, 8], [10, 7], [11, 22], [12, 30], [13, 18], [14, 8], [15, 5], [16, 6], [17, 12], [18, 14], [19, 6]];
+  var HW = HOURS.map(function (h) { return h[1]; });
+  var MERCH = { market: 'Baan Suan Fresh Market', gas: 'Ban Mai Gas Supply', ice: 'Somchai Ice Depot', pack: 'Krabi Pack Supplies' };
+
+  function pickW(rnd, w) { var p = rnd() * w.reduce(function (a, b) { return a + b; }, 0), i = 0; while (i < w.length - 1 && p >= w[i]) { p -= w[i]; i++; } return i; }
+
+  // A stall mid-trade: `days` days ending today, times in the phone's own zone, today running up to a few minutes ago.
   function build(days, end) {
-    var now = Date.now(), seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {};
-    // Dish and price match the default menu in menu.js, so amount = price x quantity.
-    var dishes = [['Pad krapow', 60], ['Khao soi', 70], ['Som tam', 45], ['Mango sticky rice', 80], ['Moo ping skewer', 15], ['Thai iced tea', 35]];
-    var weight = [28, 20, 16, 12, 14, 10];
+    var now = end.getTime(), seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0, side = {}, merchants = {}, ev = [], orders = [];
+    var payW = NAMES.map(function (x, i) { return 1 / (i + 3); });
     function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-    function add(t, type, amount, bank, ref, status) {
-      var e = { id: 'e' + (++n), time: t.toISOString(), type: type, amount: amount, bank: bank, ref: ref, status: status, prevHash: prev };
-      var h = link(prev, e);
-      e.hash = h; out.push(e);
-      prev = h;
+    function at(day, h, m) { return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, Math.floor(rnd() * 60)).getTime(); }
+    function items(list) { return list.map(function (x) { return { name: DISHES[x[0]][0], price: DISHES[x[0]][1], qty: x[1] }; }); }
+    function basket() {
+      var d = pickW(rnd, DWEIGHT), q = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3, l = [[d, q]];
+      if (rnd() < 0.22) { var d2 = pickW(rnd, DWEIGHT); if (d2 !== d) l.push([d2, 1]); }
+      return items(l);
     }
-    var day0 = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) - (days - 1) * 864e5;
+    function total(it) { return it.reduce(function (s, i) { return s + i.price * i.qty; }, 0); }
+    function label(it) { return it.map(function (i) { return i.name + (i.qty > 1 ? ' x' + i.qty : ''); }).join(', '); }
+    function sale(t, it, status, cash, extra) {
+      var one = it.length === 1, bank = cash ? null : banks[Math.floor(rnd() * 4)];
+      ev.push({ t: t, type: 'income', amount: total(it), bank: bank, status: status, cash: cash,
+        side: Object.assign({ itemName: one ? it[0].name : label(it), qty: one ? it[0].qty : 1, items: it, menuPrice: one ? it[0].price : undefined, mismatch: false, source: 'demo' }, extra) });
+      return ev[ev.length - 1];
+    }
+    function cost(t, amount, who) { ev.push({ t: t, type: 'cost', amount: amount, status: 'manual', merchant: MERCH[who] }); }
+
+    var today = new Date(now), lastGas = -9, lastPack = -7, todayRows = [];
     for (var d = 0; d < days; d++) {
-      var base = day0 + d * 864e5, dow = new Date(base).getUTCDay();
-      if (dow === 1 && rnd() < 0.8) continue;
-      if (rnd() < 0.06) continue;
-      var sales = 6 + Math.floor(rnd() * 9) + (dow === 5 || dow === 6 ? 5 : 0);
-      add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, null, null, 'manual');
-      for (var k = 0; k < sales; k++) {
-        var t = new Date(base + (4 + Math.floor(rnd() * 10) + rnd() * 0.9) * 36e5);
-        if (t.getTime() > now) t = new Date(now - Math.floor(rnd() * 5 * 36e5) - 6e4);
-        var pick = rnd() * 100, di = 0;
-        while (di < weight.length - 1 && pick >= weight[di]) { pick -= weight[di]; di++; }
-        var qty = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3, unlisted = rnd() < 0.07, amt = dishes[di][1] * qty;
-        add(t, 'income', amt, banks[Math.floor(rnd() * 4)], 'PP' + (100000 + n * 37), rnd() < 0.04 ? 'rejected' : rnd() < 0.12 ? 'unconfirmed' : 'confirmed');
-        if (!unlisted) side[out[out.length - 1].id] = { itemName: dishes[di][0], qty: qty, menuPrice: dishes[di][1], mismatch: false, source: 'demo' };
+      var back = days - 1 - d, day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - back), dow = day.getDay(), isToday = back === 0;
+      if (!isToday && ((dow === 1 && rnd() < 0.8) || rnd() < 0.06)) continue;
+      var count = 9 + Math.floor(rnd() * 8) + (dow === 5 || dow === 6 ? 6 : 0);
+      cost(at(day, 8, 40 + Math.floor(rnd() * 3) * 5), 240 + Math.floor(rnd() * 8) * 20, 'market');
+      if (isToday || rnd() < 0.55) cost(at(day, 8, 55), rnd() < 0.5 ? 60 : 90, 'ice');
+      if (d - lastGas >= 8 && rnd() < 0.5) { cost(at(day, 9, 5), 380, 'gas'); lastGas = d; }
+      if (d - lastPack >= 6 && rnd() < 0.5) { cost(at(day, 9, 15), 180 + Math.floor(rnd() * 3) * 40, 'pack'); lastPack = d; }
+      for (var k = 0; k < count; k++) {
+        var hr = HOURS[pickW(rnd, HW)][0], t = at(day, hr, Math.floor(rnd() * 60)), it = basket(), r = rnd(), cashy = rnd() < (isToday ? 0.16 : 0.09), who = NAMES[pickW(rnd, payW)];
+        if (cashy) { var c = sale(t, it, 'unconfirmed', true, { cash: true, reviewed: true }); if (isToday) todayRows.push(c); }
+        else { var x = sale(t, it, r < 0.02 ? 'rejected' : r < 0.07 ? 'unconfirmed' : 'confirmed', false, { senderName: who }); if (isToday) todayRows.push(x); }
       }
     }
-    out.side = side;
+    // Today: only sales up to a few minutes ago. The last transfers are not checked yet; the Till kept them.
+    var gone = ev.filter(function (e) { return e.type === 'income' && e.t > now - 24e4; });
+    ev = ev.filter(function (e) { return gone.indexOf(e) < 0 && e.t <= now; });
+    var xfer = todayRows.filter(function (e) { return !e.cash && ev.indexOf(e) >= 0; }).sort(function (a, b) { return a.t - b.t; });
+    xfer.forEach(function (e) { e.status = 'confirmed'; });
+    xfer.slice(-3).forEach(function (e) { e.status = 'unconfirmed'; e.side.reviewed = true; });
+    var dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 7, 30).getTime();
+    if (now - 41 * 6e4 > dayStart) ev.push({ t: now - 41 * 6e4, type: 'income', amount: 120, bank: '014', status: 'unconfirmed', side: { itemName: '', senderName: 'Ratana K.', source: 'demo' } });
+    if (now - 26 * 6e4 > dayStart) ev.push({ t: now - 26 * 6e4, type: 'income', amount: 60, bank: '004', status: 'rejected', ref: 'PP999001', side: { itemName: 'Pad krapow', qty: 1, items: items([[0, 1]]), senderName: 'Boonmee L.', source: 'demo' } });
+
+    ev.forEach(function (e, i) { e.q = i; });
+    ev.sort(function (a, b) { return a.t - b.t || a.q - b.q; });
+    var todayStr = today.toDateString(), on = 0;
+    ev.forEach(function (x) {
+      var e = { id: x.t.toString(36) + ('000000' + (++n).toString(36)).slice(-6), time: new Date(x.t).toISOString(), type: x.type, amount: x.amount, bank: x.bank || null,
+        ref: x.type === 'income' && !x.cash ? (x.ref || 'PP' + (100000 + n * 37)) : null, status: x.status, prevHash: prev };
+      e.hash = link(prev, e); out.push(e); prev = e.hash;
+      if (x.merchant) merchants[e.id] = x.merchant;
+      if (!x.side) return;
+      side[e.id] = x.side;
+      if (new Date(x.t).toDateString() === todayStr && x.status !== 'rejected' && x.side.items && x.side.itemName) {
+        var o = { id: 'o' + x.t.toString(36), n: ++on, time: new Date(x.t - 9e4).toISOString(), items: x.side.items, total: x.amount, status: 'done', entryId: e.id };
+        orders.push(o); x.side.order = o.id; x.side.orderChecked = true; x.side.till = true;
+        if (x.cash) { var tend = x.amount < 100 ? Math.ceil((x.amount + 1) / 20) * 20 : Math.ceil(x.amount / 100) * 100; x.side.tendered = tend; x.side.change = tend - x.amount; }
+      }
+    });
+    orders.push({ id: 'o' + (now - 3e5).toString(36), n: ++on, time: new Date(now - 3e5).toISOString(), items: items([[0, 2], [5, 1]]), total: 155, status: 'open' });
+    orders.push({ id: 'o' + (now - 4e4).toString(36), n: ++on, time: new Date(now - 4e4).toISOString(), items: items([[2, 1], [4, 4]]), total: 105, status: 'open' });
+    out.side = side; out.merchants = merchants; out.orders = orders;
+    out.debts = [
+      { id: 'notenoi', name: 'Auntie Noi (daily loan)', short: 'IN', hue: 28, kind: 'Informal', loan: 9500, pay: 260, n: 45, ppy: 365, left: 17, next: 'Tomorrow', day: 1 },
+      { id: 'notelek', name: 'Khun Lek (neighbour)', short: 'IN', hue: 28, kind: 'Informal', loan: 1500, pay: 400, n: 4, ppy: 52, left: 2, next: 'In 3 days', day: 3 }
+    ];
     return out;
   }
 
   function load(days) {
-    var rows = build(days || 90, new Date());
-    root.localStorage.setItem(root.Ledger ? root.Ledger.KEY : 'ledger.v1', JSON.stringify(rows));
-    root.localStorage.setItem('sales.v1', JSON.stringify(rows.side));
+    var rows = build(days || 90, new Date()), ls = root.localStorage;
+    ls.setItem(root.Ledger ? root.Ledger.KEY : 'ledger.v1', JSON.stringify(rows));
+    ls.setItem('sales.v1', JSON.stringify(rows.side));
+    ls.setItem('ledger.merchants', JSON.stringify(rows.merchants));
+    ls.setItem('orders', JSON.stringify(rows.orders));
+    ls.setItem('debts.notes', JSON.stringify(rows.debts));
+    ls.setItem('vendor.name.v1', 'Malee Demo');
+    ls.setItem('vendor.promptpay', '0812345678');
+    ls.removeItem('demo.empty');
     return rows.length;
   }
 
