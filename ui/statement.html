@@ -64,6 +64,7 @@
   </div>
 </main>
 <script src="vendor/qrcode.js"></script>
+<script src="ledger.js"></script>
 <script src="demo/seed.js"></script>
 <script src="statement.js"></script>
 <script>
@@ -75,7 +76,7 @@
     $('empty').hidden=!!c; $('body').hidden=!c;
     $('who').textContent='Nong Mali Grilled Corn';
     if(!c) return;
-    var v=Statement.verify(rows), fp=Statement.fingerprint(c);
+    var fp=Statement.fingerprint(c);
     $('conf').textContent=baht(c.confirmed);
     $('period').textContent=c.from+' to '+c.to;
     $('costs').textContent=baht(c.costs);
@@ -89,11 +90,13 @@
     var max=Math.max.apply(null,c.series.map(function(s){return s.v}))||1, n=c.series.length, w=1000, h=90, bw=w/n, out='';
     c.series.forEach(function(s,i){var bh=s.v?Math.max(2,s.v/max*h):0;out+='<rect x="'+(i*bw+bw*.12).toFixed(2)+'" y="'+(h-bh).toFixed(2)+'" width="'+(bw*.76).toFixed(2)+'" height="'+bh.toFixed(2)+'"/>';});
     $('chart').setAttribute('viewBox','0 0 '+w+' '+h); $('chart').setAttribute('preserveAspectRatio','none'); $('chart').innerHTML=out;
+    Statement.verify(rows).then(function(v){
     $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
     $('intact').textContent=v.ok?'Record intact: '+v.n+' entries, chain verified':'Chain broken at entry '+((v.at||0)+1)+(v.id?' ('+v.id+')':'');
+    });
     $('fp').textContent=fp.slice(0,16);
-    var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag(3,0);
-    var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
+    var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag({cellSize:3,margin:0,scalable:true});
+    var sv=$('qr').querySelector('svg'); if(sv){sv.style.cssText='width:96px;height:96px;background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
   }
   $('sample').onclick=function(){LedgerSeed.load(90);render()};
   $('print').onclick=function(){window.print()};

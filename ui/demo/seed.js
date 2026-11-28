@@ -1,4 +1,4 @@
-/* Fictional sample data only. Chain: hash = SHA-256(prevHash + JSON of the other fields). */
+/* Fictional sample data only. Chain matches ledger.js: hash = SHA-256(prevHash + JSON [id, time, type, amount, bank, ref, status]). */
 (function (root) {
   function sha256(s) {
     var K = [], i, j;
@@ -36,15 +36,15 @@
     return H.map(function (h) { return ('00000000' + (h >>> 0).toString(16)).slice(-8); }).join('');
   }
 
-  function link(prev, e) { return sha256(prev + JSON.stringify(e)); }
+  function link(prev, e) { return sha256(prev + JSON.stringify([e.id, e.time, e.type, e.amount, e.bank, e.ref, e.status])); }
 
   function build(days, end) {
-    var seed = 7, banks = ['KBank', 'SCB', 'Krungthai', 'Bangkok Bank'], out = [], prev = '0'.repeat(64), n = 0;
+    var seed = 7, banks = ['004', '014', '006', '002'], out = [], prev = '0', n = 0;
     function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
     function add(t, type, amount, bank, ref, status) {
-      var e = { id: 'e' + (++n), time: t.toISOString(), type: type, amount: amount, bank: bank, ref: ref, status: status };
+      var e = { id: 'e' + (++n), time: t.toISOString(), type: type, amount: amount, bank: bank, ref: ref, status: status, prevHash: prev };
       var h = link(prev, e);
-      out.push(Object.assign({}, e, { prevHash: prev, hash: h }));
+      e.hash = h; out.push(e);
       prev = h;
     }
     var day0 = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) - (days - 1) * 864e5;
@@ -53,11 +53,11 @@
       if (dow === 1 && rnd() < 0.8) continue;
       if (rnd() < 0.06) continue;
       var sales = 6 + Math.floor(rnd() * 9) + (dow === 5 || dow === 6 ? 5 : 0);
-      add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, 'Cash', 'MKT' + (1000 + n), 'confirmed');
+      add(new Date(base + 2 * 36e5), 'cost', 150 + Math.floor(rnd() * 5) * 50, null, null, 'manual');
       for (var k = 0; k < sales; k++) {
         var t = new Date(base + (4 + Math.floor(rnd() * 10) + rnd() * 0.9) * 36e5);
         var amt = [40, 50, 60, 80, 100, 120, 150][Math.floor(rnd() * 7)] + (rnd() < 0.1 ? 100 : 0);
-        add(t, 'income', amt, banks[Math.floor(rnd() * 4)], 'PP' + (100000 + n * 37), rnd() < 0.12 ? 'unconfirmed' : 'confirmed');
+        add(t, 'income', amt, banks[Math.floor(rnd() * 4)], 'PP' + (100000 + n * 37), rnd() < 0.04 ? 'rejected' : rnd() < 0.12 ? 'unconfirmed' : 'confirmed');
       }
     }
     return out;
@@ -65,7 +65,7 @@
 
   function load(days) {
     var rows = build(days || 90, new Date());
-    root.localStorage.setItem('ledger', JSON.stringify(rows));
+    root.localStorage.setItem(root.Ledger ? root.Ledger.KEY : 'ledger.v1', JSON.stringify(rows));
     return rows.length;
   }
 

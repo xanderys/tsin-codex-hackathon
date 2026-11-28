@@ -27,12 +27,49 @@
     ["3. One character changed", "120.00", bad],
     ["4. Same as 1, duplicate", "250.00", ok]
   ];
-  document.getElementById("slips").innerHTML = list.map(function (s) {
+  var named = { "004": "Somchai Demo", "014": "Malee Demo", "006": "Somchai Demo" };
+  function slipPng(slip, bank, ref, amount, tweak) {
+    var W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#000";
+    x.font = "700 34px Satoshi, sans-serif"; x.fillText("Transfer slip", 40, 70);
+    x.font = "500 24px Satoshi, sans-serif"; x.fillText(Slip.BANKS[bank] || bank, 40, 110);
+    var q = qrcode(0, "M"); q.addData(slip); q.make();
+    var n = q.getModuleCount(), cell = Math.floor(400 / n), size = cell * n, ox = Math.round((W - size) / 2), oy = 150;
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
+    x.font = "700 56px Satoshi, sans-serif"; x.fillText("฿" + amount, 40, oy + size + 80);
+    x.font = "500 24px Satoshi, sans-serif";
+    x.fillText("To " + (named[bank] || "Malee Demo"), 40, oy + size + 125);
+    x.fillText("Ref " + ref, 40, oy + size + 160);
+    if (tweak) { x.fillStyle = "rgb(250,250,250)"; x.fillRect(3, 3, 1, 1); }
+    return c;
+  }
+  function save(c, name) {
+    c.toBlob(function (b) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }, "image/png");
+  }
+
+  var list = [
+    ["1. Confirmed by demo bank", "250.00", ok, "004", "2026112800000000001", false],
+    ["2. Valid, unknown to the bank", "120.00", Slip.build("014", "2026112800000000002"), "014", "2026112800000000002", false],
+    ["3. One character changed", "120.00", bad, "014", "2026112800000000003", false],
+    ["4. Same as 1, duplicate", "250.00", ok, "004", "2026112800000000001", false],
+    ["5. Same as 1, one pixel changed", "250.00", ok, "004", "2026112800000000001", true]
+  ];
+  document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
     return '<div class="panel glass" style="text-align:center"><div class="panel-head"><h2>' + s[0] + '</h2><span>฿' + s[1] + '</span></div>' +
       '<div style="background:#fff;padding:16px;border-radius:var(--rs);width:100%;max-width:340px;box-sizing:border-box;margin:0 auto">' +
-      q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div></div>';
+      q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' +
+      '<button class="primary" type="button" data-i="' + i + '" style="margin-top:14px">Download PNG</button></div>';
   }).join("");
+  document.getElementById("slips").addEventListener("click", function (e) {
+    var i = e.target.getAttribute("data-i"); if (i === null) return;
+    var s = list[i];
+    save(slipPng(s[2], s[3], s[4], s[1], s[5]), "slip-" + (+i + 1) + ".png");
+  });
 })();
 </script>
 </body>

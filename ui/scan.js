@@ -7,6 +7,15 @@
 
   if (confirmSlip.demo) $("demo-badge").hidden = false;
 
+  // Fingerprints: SHA-256 of the photo file against its reference. Only compares with images this shop recorded.
+  var FPKEY = "slipprints.v1";
+  function prints() { try { return JSON.parse(localStorage.getItem(FPKEY)) || {}; } catch (e) { return {}; } }
+  function hashFile(f) {
+    return f.arrayBuffer().then(function (b) { return crypto.subtle.digest("SHA-256", b); }).then(function (d) {
+      return Array.from(new Uint8Array(d)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    });
+  }
+
   // Camera
   var stream = null, raf = 0, busy = false;
   var video = $("video"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -54,22 +63,24 @@
       canvas.width = Math.round(img.width * k); canvas.height = Math.round(img.height * k);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height); URL.revokeObjectURL(url);
       var q = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-      handle(q && q.data ? q.data : "");
+      hashFile(f).catch(function () { return null; }).then(function (fp) { handle(q && q.data ? q.data : "", fp); });
     };
     img.onerror = function () { URL.revokeObjectURL(url); note("Could not read that photo."); };
     img.src = url;
   });
 
   // Decide and record
-  function handle(text) {
+  function handle(text, fp) {
     busy = true;
     var amt = amount(), r = Slip.parse(text), rec = function (status) {
+      if (fp && r.ref && status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
       return Ledger.add({ type: "income", amount: amt, bank: r.bank || null, ref: r.ref || null, status: status }).then(renderLedger);
     };
     if (!r.slip) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Not a slip QR"); });
     if (!r.crcPass) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Checksum fails"); });
     if (!r.ok) return rec("rejected").then(function () { result("bad", "Do not hand over goods", r.errors.join(". ")); });
-    var used = Ledger.hasRef(r.ref);
+    var used = Ledger.hasRef(r.ref), seen = prints()[r.ref];
+    if (fp && seen && seen !== fp) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Same payment reference, different image. This slip has been edited."); });
     if (used) return rec("rejected").then(function () { result("bad", "Do not hand over goods", "Already used at " + hhmm(used.time)); });
     confirmSlip({ bank: r.bank, ref: r.ref, amount: amt }).then(function (b) {
       if (b.confirmed) return rec("confirmed").then(function () { result("good", "Bank confirmed", baht(amt)); });
@@ -101,10 +112,12 @@
     var list = Ledger.all(), today = new Date().toDateString();
     var counts = function (e) { return e.status !== "rejected"; };
     var td = list.filter(function (e) { return new Date(e.time).toDateString() === today && counts(e); });
-    var inc = td.filter(function (e) { return e.type === "income"; }).reduce(function (s, e) { return s + e.amount; }, 0);
+    var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
+    var inc = sum(td.filter(function (e) { return e.type === "income" && e.status === "confirmed"; }));
+    var unc = sum(td.filter(function (e) { return e.type === "income" && e.status === "unconfirmed"; }));
     var out = td.filter(function (e) { return e.type === "cost"; }).reduce(function (s, e) { return s + e.amount; }, 0);
     $("l-net").textContent = baht(inc - out); $("l-net").className = "headline " + (inc - out < 0 ? "bad" : "");
-    $("l-in").textContent = baht(inc) + " income"; $("l-out").textContent = baht(out) + " costs";
+    $("l-in").textContent = baht(inc) + " confirmed" + (unc ? ", " + baht(unc) + " not confirmed" : ""); $("l-out").textContent = baht(out) + " costs";
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No payments checked yet</p>'; return; }
     var days = {}, order = [];
     list.slice().reverse().forEach(function (e) {
