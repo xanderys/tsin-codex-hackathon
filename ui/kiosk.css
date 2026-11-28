@@ -1,0 +1,112 @@
+/* Customer screen. Loads after glass.css. Read from a metre away: large type, tiles of 120 px and up. */
+[hidden]{display:none!important}
+body.ks{min-height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body.ks::after{display:none}
+.ks-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 20px 10px;border-radius:0 0 var(--r) var(--r)}
+.ks-stall{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:28px;font-weight:700;letter-spacing:-.02em;text-align:left;padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+.ks-no{font-size:18px;color:var(--mute);white-space:nowrap}
+.ks-top .pill-act{min-height:48px;padding:0 18px;font-size:16px}
+.ks-main{padding:16px 20px calc(20px + env(safe-area-inset-bottom))}
+.ks-view{animation:ks-in .28s cubic-bezier(.32,.72,0,1) both}
+@keyframes ks-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ks-view{animation:ks-fade .2s linear both}@keyframes ks-fade{from{opacity:0}to{opacity:1}}}
+
+/* State 1: order */
+.ks-order{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+.ks-cat{font-size:20px;font-weight:700;color:var(--mute);margin:10px 0 10px}
+.ks-cat:first-child{margin-top:0}
+.ks-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ks-tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:132px;padding:16px;border:0;border-radius:var(--r);background:var(--card-hi);box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink);font:inherit;text-align:left;transition:transform .2s cubic-bezier(.32,.72,0,1),background-color .2s}
+.ks-tile:active{transform:scale(.97)}
+.ks-tile.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.ks-tile-name{padding-right:36px;font-size:22px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.ks-tile-name small{display:block;font-size:15px;font-weight:500;color:var(--mute);margin-top:4px}
+.ks-tile-price{font-size:22px;font-weight:700;color:var(--mute)}
+.ks-tile-n{position:absolute;top:12px;right:12px;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.ks-tile.out{background:var(--card)}
+.ks-tile.out .ks-tile-name{color:var(--mute);text-decoration:line-through}
+.ks-tile.out .ks-tile-price{color:var(--bad)}
+.ks-cart{position:sticky;top:96px;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--hair)}
+.ks-lines{display:flex;flex-direction:column;gap:6px;max-height:calc(100dvh - 300px);overflow:auto}
+.ks-line{display:flex;align-items:center;gap:10px;min-height:60px}
+.ks-line-name{flex:1;min-width:0;font-size:19px;font-weight:700}
+.ks-line-name small{display:block;font-size:16px;font-weight:500;color:var(--mute)}
+.ks-step{display:flex;align-items:center;gap:6px}
+.ks-step b{min-width:28px;text-align:center;font-size:20px}
+.ks-step button{width:52px;height:52px;border:0;border-radius:999px;background:var(--pressed);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.ks-empty{font-size:18px;color:var(--mute);margin:12px 0;text-align:center}
+.ks-pay{min-height:72px;font-size:26px;border-radius:999px}
+.ks-pay:disabled{opacity:.4}
+
+/* State 2: pay and show */
+.ks-paynow{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.ks-qrside,.ks-camside{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.ks-qrbox{background:#fff;padding:14px;border-radius:var(--r);line-height:0}
+.ks-qrbox canvas{width:min(40vw,calc(100dvh - 300px));height:auto;aspect-ratio:1;image-rendering:pixelated}
+.ks-total{font-size:56px;font-weight:700;letter-spacing:-.03em;margin:4px 0 0;line-height:1}
+.ks-meta{font-size:19px;color:var(--mute);margin:0;max-width:44ch}
+.ks-cam{position:relative;width:100%;aspect-ratio:4/3;max-height:calc(100dvh - 330px);border-radius:var(--r);overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px var(--hair)}
+.ks-cam video,.ks-cam .ks-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ks-video.mirror{transform:scaleX(-1)}
+.ks-hint{font-size:24px;font-weight:700;line-height:1.25;margin:4px 0 0;max-width:24ch}
+.ks-state{font-size:18px;color:var(--mute);margin:0;min-height:24px}
+.ks-back{min-height:48px;padding:0 18px;font-size:16px}
+body.ks-nocam .ks-cam{display:none}
+body.ks-nocam .ks-paynow{grid-template-columns:1fr}
+body.ks-nocam .ks-hint{font-size:30px}
+
+/* State 3: result */
+.ks-result{display:flex;align-items:center;justify-content:center;min-height:calc(100dvh - 140px);border-radius:var(--r);background:var(--card);cursor:default}
+.ks-result[data-kind="good"]{background:#123d22}
+.ks-result[data-kind="warn"]{background:#3d2f10}
+.ks-result[data-kind="bad"]{background:#421613}
+.ks-res-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px;max-width:640px}
+.ks-res-mark{line-height:0}
+.ks-result[data-kind="good"] .ks-res-mark{color:var(--good)}
+.ks-result[data-kind="warn"] .ks-res-mark{color:#ffc233}
+.ks-result[data-kind="bad"] .ks-res-mark{color:var(--bad)}
+.ks-res-mark .glyph,.ks-res-mark svg{width:120px;height:120px}
+.ks-res-title{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:0}
+.ks-res-sub{font-size:24px;margin:0;line-height:1.3}
+.ks-res-sub:empty{display:none}
+.ks-res-items{font-size:20px;color:var(--mute);margin:0}
+.ks-res-acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.ks-res-acts button{min-height:64px;padding:0 28px;font-size:20px}
+
+/* Idle countdown */
+.ks-idle{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 22px;border-radius:999px;font-size:19px;white-space:nowrap}
+.ks-idle p{margin:0}
+.ks-idle-n{color:var(--mute)}
+.ks-idle .primary{min-height:52px;padding:0 22px}
+
+/* Staff PIN */
+.ks-pin{align-items:center}
+.ks-pin .sheet-body{max-width:340px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;border-radius:var(--rf)}
+.ks-pin-t{font-size:22px;font-weight:700;margin:0}
+.ks-dots{font-size:26px;letter-spacing:10px;margin:0}
+.ks-keys{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
+.ks-keys button{height:76px;border:0;border-radius:999px;background:var(--pressed);color:var(--ink);font:inherit;font-size:28px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+
+/* Portrait and phones: QR above the camera, order list under the menu */
+@media (max-aspect-ratio:1/1),(max-width:760px){
+  .ks-order{grid-template-columns:1fr}
+  .ks-cart{position:sticky;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10}
+  .ks-lines{max-height:26dvh}
+  .ks-paynow{grid-template-columns:1fr;gap:16px}
+  .ks-qrbox canvas{width:min(64vw,36dvh)}
+  .ks-cam{width:min(100%,640px);max-height:none;aspect-ratio:4/3}
+}
+@media (max-width:500px){
+  .ks-top{padding-left:14px;padding-right:14px;gap:8px}
+  .ks-stall{font-size:22px}
+  .ks-no{font-size:15px}
+  .ks-main{padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+  .ks-tiles{grid-template-columns:repeat(2,1fr);gap:10px}
+  .ks-tile{min-height:120px;padding:14px}
+  .ks-tile-name,.ks-tile-price{font-size:19px}
+  .ks-pay{min-height:64px;font-size:22px}
+  .ks-total{font-size:44px}
+  .ks-hint{font-size:20px}
+  .ks-res-title{font-size:36px}
+  .ks-idle{left:14px;right:14px;transform:none;white-space:normal;border-radius:var(--r)}
+}
