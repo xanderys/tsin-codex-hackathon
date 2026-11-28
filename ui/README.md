@@ -21,7 +21,7 @@ Core loop:
 
 Files:
 
-- `fin.css`, `glass.css`, `till.css`, `fonts/`: design system (Host Grotesk, calm dark ground after getlibrum.com) and Till styles.
+- `fin.css`, `glass.css`, `till.css`, `fonts/`: design system (Host Grotesk, calm light ground after getlibrum.com) and Till styles.
 - `vendor/`: `jsQR.js` (slip QR reading) and `qrcode.js` (QR drawing).
 - `index.html`: phone shell with four tabs (Till, Verify, Ledger, More) and a Debts page under More.
 - `app.js`: tabs, detail sheet, debts, Reset demo and Start empty.
