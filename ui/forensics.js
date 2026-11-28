@@ -6,7 +6,7 @@
 
   // Every threshold in one place. cam = camera frame (moire, glare, skew), file = chosen photo or screenshot.
   var T = {
-    totalMs: 5800, modelMs: 5000,       // whole check, model call
+    totalMs: 5900, modelMs: 5500, modelSide: 1024, // whole check, model call, image sent
     side: 900, block: 12,               // pixel work size, block size in px
     lowGrad: 12, edgeGrad: 60,          // gradient below = background, above = text stroke
     flat: 1.5, pct: 0.12,               // block gradient (12th percentile) at or below this = smooth
@@ -20,14 +20,17 @@
     brand: { file: [0.15, 0.05], cam: [0.06, -1] },  // share of tint in the bank's hues: amber below [0], red below [1]
     photo: { amber: 0.3, red: 0.15 },   // share of the 3 commonest colours: a slip is mostly its background
     tall: 0.9,                          // file height / width below this = not slip-shaped
-    model: { lowTemplate: 0.3, redTemplate: 0.15 },
-    verdict: { anyRed: "fake", sameTopicBothLayers: "fake", ambersBothLayers: "suspect", ambers: 3 },
+    // Model: template and data judgements flagged real slips in tests, so only a near-zero template match counts.
+    model: { redTemplate: 0.15, ignore: ["template_mismatch", "data_inconsistent"] },
+    refDate: { days: 1, minutes: 10 },  // reference date or time this far from the printed one = red
+    verdict: { anyRed: "fake", sameTopicBothLayers: "fake", ambersBothLayers: "suspect", ambers: 3, sameFieldModel: "suspect" },
     weight: { red: 0.6, amber: 0.25 }
   };
   // Brand hues (degrees) of each bank's slip, keyed by the slip code's sending bank.
   var BANK = {
     "002": { app: "Bangkok Bank", hue: [[195, 240]] },
-    "004": { app: "K PLUS", hue: [[120, 190]], qr: "bottom-right" },
+    // K PLUS: digits 4-6 of the transaction ID are the day of the year and 7-10 the time (HHMM), checked on a real slip.
+    "004": { app: "K PLUS", hue: [[120, 190]], qr: "bottom-right", dateBox: [0, 0.03, 0.6, 0.14], ref: /^\d{3}(\d{3})(\d{2})(\d{2})\d{2}[A-Z]{3}\d{4,6}$/ },
     "006": { app: "Krungthai NEXT", hue: [[180, 215]] },
     "011": { app: "ttb touch", hue: [[200, 240], [15, 40]] },
     "014": { app: "SCB EASY", hue: [[250, 300]] },
@@ -41,11 +44,12 @@
     qr: function (b) { return "The slip code is not where " + b + " puts it"; },
     not_a_slip: "This is not a payment slip", garbled_text: "The writing is garbled", ai_generated: "This looks made by AI",
     data_inconsistent: "The details do not add up", template_mismatch: function (b) { return b ? "This does not look like a " + b + " slip" : "This does not look like a bank slip"; },
-    pasted_text: { amount: "The amount looks pasted in", name: "The name looks retyped", date: "The date looks edited", reference: "The reference looks edited", _: "Some writing looks pasted in" },
-    font_mismatch: { amount: "The amount is in a different font", name: "The name is in a different font", _: "The lettering does not match" }
+    pasted_text: { amount: "The amount looks pasted in", name: "The name looks retyped", date: "The date looks changed", reference: "The reference looks edited", _: "Some writing looks pasted in" },
+    font_mismatch: { amount: "The amount is in a different font", name: "The name is in a different font", date: "The date looks changed", _: "The lettering does not match" },
+    datepatch: "The date looks changed", refdate: "The date on the slip does not match its reference", reftime: "The time on the slip does not match its reference"
   };
   var TOPIC = { patch: "paste", tint: "paste", pasted_text: "paste", font_mismatch: "paste", brand: "template", qr: "template", shape: "template",
-    template_mismatch: "template", photo: "notslip", not_a_slip: "notslip", ai_generated: "ai", garbled_text: "ai", data_inconsistent: "data" };
+    template_mismatch: "template", photo: "notslip", not_a_slip: "notslip", datepatch: "date", refdate: "date", reftime: "date", ai_generated: "ai", garbled_text: "ai", data_inconsistent: "data" };
 
   function draw(src, w, h, side) {
     var k = Math.min(1, side / Math.max(w, h)), c = document.createElement("canvas");
@@ -186,10 +190,14 @@
       var oddB = new Uint8Array(nb); for (k = 0; k < nb; k++) oddB[k] = hasCol[k] && dist(k) >= T.tint.amber ? 1 : 0;
       best = patches(oddB, function (cells) { return mean(cells, dist); }); kind = "tint";
     }
+    if (best && bank && bank.dateBox && !ctx.demo) {
+      var db2 = bank.dateBox, bb = best.box;
+      if (bb[0] < db2[2] && bb[2] > db2[0] && bb[1] < db2[3] && bb[3] > db2[1]) kind = kind === "patch" ? "datepatch" : "datetint";
+    }
     if (best) {
-      var red = kind === "patch" ? best.score >= T.patchRed[mode] : best.score >= T.tint.red;
-      flags.push({ id: kind, layer: "pixel", severity: red ? "red" : "amber", box: best.box,
-        detail: kind === "patch" ? "A smooth patch sits in the printed pattern (" + best.score.toFixed(1) + "x smoother)" : "Background colour changes behind some text" });
+      var red = /patch/.test(kind) ? best.score >= T.patchRed[mode] : best.score >= T.tint.red;
+      flags.push({ id: kind === "datetint" ? "datepatch" : kind, layer: "pixel", severity: red ? "red" : "amber", box: best.box,
+        detail: /patch/.test(kind) ? "A smooth patch sits in the printed pattern (" + best.score.toFixed(1) + "x smoother)" : "Background colour changes behind some text" });
     }
     checked.push({ label: "No pasted patches", pass: !best });
     return { flags: flags, checked: checked, stats: { top3: top3, flatShare: flatShare, tinted: tinted / n, qr: !!qr, grid: ctx.debug ? { bw: bw, bh: bh, noise: Array.from(noise), edge: Array.from(edge) } : undefined } };
@@ -207,16 +215,35 @@
         clearTimeout(timer);
         var app = ctx.bank && BANK[ctx.bank] ? BANK[ctx.bank].app : null, flags = [], tm = typeof j.templateMatch === "number" ? j.templateMatch : null;
         (j.flags || []).forEach(function (f) {
-          if (ctx.demo && /template_mismatch|ai_generated|data_inconsistent|font_mismatch/.test(f.id)) return;
-          var sev = f.id === "not_a_slip" || f.id === "garbled_text" ? "red"
-            : f.id === "ai_generated" && tm != null && tm < T.model.lowTemplate ? "red"
-            : f.id === "template_mismatch" && app && tm != null && tm < T.model.redTemplate ? "red" : "amber";
+          if (T.model.ignore.indexOf(f.id) >= 0 || (ctx.demo && /ai_generated|font_mismatch/.test(f.id))) return;
+          var sev = f.id === "not_a_slip" || f.id === "garbled_text" ? "red" : "amber";
           flags.push({ id: f.id, layer: "model", severity: sev, field: f.field || null, detail: f.detail || "", app: app });
         });
-        if (!ctx.demo && app && tm != null && tm < T.model.lowTemplate && !flags.some(function (f) { return f.id === "template_mismatch"; }))
-          flags.push({ id: "template_mismatch", layer: "model", severity: tm < T.model.redTemplate ? "red" : "amber", detail: "Template match " + Math.round(tm * 100) + "%", app: app });
-        return { flags: flags, checked: [{ label: "Model: looks like a real slip", pass: !flags.length }], templateMatch: tm };
+        if (!ctx.demo && app && tm != null && tm < T.model.redTemplate)
+          flags.push({ id: "template_mismatch", layer: "model", severity: "red", detail: "Template match " + Math.round(tm * 100) + "%", app: app });
+        return { flags: flags, checked: [{ label: "Model: looks like a real slip", pass: !flags.length }], templateMatch: tm, date: j.date || null, time: j.time || null };
       }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  // Where the bank's reference carries the date and time, they must agree with the printed ones.
+  function refCheck(ctx, slip, mm, payload) {
+    var bank = ctx.bank && BANK[ctx.bank];
+    if (!bank || !bank.ref || ctx.demo) return null;
+    var ref = [payload && payload.ref, slip && slip.reference].map(function (r) { return String(r || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); })
+      .filter(function (r) { return bank.ref.test(r); })[0];
+    var date = (slip && /^\d{4}-\d{2}-\d{2}$/.test(slip.date || "") && slip.date) || mm.date, time = (slip && /^\d{2}:\d{2}$/.test(slip.time || "") && slip.time) || mm.time;
+    if (!ref || !date) return null;
+    var m = bank.ref.exec(ref), doy = +m[1], hh = +m[2], mi = +m[3];
+    if (doy < 1 || doy > 366 || hh > 23 || mi > 59) return null;
+    var dd = date.split("-").map(Number), printed = Math.round((Date.UTC(dd[0], dd[1] - 1, dd[2]) - Date.UTC(dd[0], 0, 0)) / 864e5);
+    var gap = Math.abs(printed - doy); gap = Math.min(gap, 365 - gap);
+    var flags = [];
+    if (gap > T.refDate.days) flags.push({ id: "refdate", layer: "reference", severity: "red", detail: "Printed " + date + ", reference says day " + doy + " of the year" });
+    else if (time && gap === 0) {
+      var tp = time.split(":").map(Number), dm = Math.abs(tp[0] * 60 + tp[1] - (hh * 60 + mi));
+      if (Math.min(dm, 1440 - dm) > T.refDate.minutes) flags.push({ id: "reftime", layer: "reference", severity: "red", detail: "Printed " + time + ", reference says " + m[2] + ":" + m[3] });
+    }
+    return { flags: flags, checked: [{ label: "Date agrees with the " + bank.app + " reference", pass: !flags.length }] };
   }
 
   function label(f) {
@@ -232,9 +259,11 @@
     var reds = flags.filter(function (f) { return f.severity === "red"; }), ambers = flags.filter(function (f) { return f.severity === "amber"; });
     var layers = {}, topics = {}, both = false;
     flags.forEach(function (f) { layers[f.layer] = 1; var t = TOPIC[f.id] || f.id; topics[t] = topics[t] || {}; topics[t][f.layer] = 1; if (topics[t].pixel && topics[t].model) both = true; });
-    var ambLayers = {}; ambers.forEach(function (f) { ambLayers[f.layer] = 1; });
+    var ambLayers = {}, fields = {}, sameField = false;
+    ambers.forEach(function (f) { ambLayers[f.layer] = 1; if (f.layer === "model" && f.field) { if (fields[f.field] && fields[f.field] !== f.id) sameField = true; fields[f.field] = f.id; } });
     var verdict = reds.length ? T.verdict.anyRed : both ? T.verdict.sameTopicBothLayers
-      : Object.keys(ambLayers).length >= 2 ? T.verdict.ambersBothLayers : ambers.length >= T.verdict.ambers ? "suspect" : "ok";
+      : Object.keys(ambLayers).length >= 2 ? T.verdict.ambersBothLayers : sameField ? T.verdict.sameFieldModel
+      : ambers.length >= T.verdict.ambers ? "suspect" : "ok";
     var score = flags.reduce(function (s, f) { return s * (1 - T.weight[f.severity]); }, 1);
     // One flag per reason, red first.
     var out = [], have = {};
@@ -252,11 +281,11 @@
     var bank = payload && payload.bank ? payload.bank : slip && slip.bankName && root.Slip ? root.Slip.bankCode(slip.bankName) : null;
     var ctx = { source: src, bank: bank, bankName: slip && slip.bankName, demo: !!(payload && DEMO_REF.test(payload.ref || "")), debug: !!opts.debug };
     return load(input).then(function (im) {
-      var small = draw(im.img, im.w, im.h, T.side), big = draw(im.img, im.w, im.h, 1280);
+      var small = draw(im.img, im.w, im.h, T.side), big = draw(im.img, im.w, im.h, T.modelSide);
       var m = model(big, ctx).catch(function () { return { flags: [], checked: [{ label: "Model look check", pass: false }], unavailable: true }; });
       var p; try { p = pixels(small, ctx); } catch (e) { p = null; }
       return m.then(function (mm) {
-        var res = combine([p, mm]);
+        var res = combine([p, mm, refCheck(ctx, slip, mm, payload)]);
         if (!p && mm.unavailable) throw new Error("both layers failed");
         if (opts.debug) res.debug = { pixel: p && p.stats, templateMatch: mm.templateMatch, raw: [].concat(p ? p.flags : [], mm.flags) };
         return res;

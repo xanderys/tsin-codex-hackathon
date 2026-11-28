@@ -183,7 +183,8 @@ def read_image(kind, image, media, menu=None):
 
 
 FORENSIC = ("This image should be a Thai mobile banking transfer slip%s. Judge only how it looks. Return only a JSON object: "
-            "{\"templateMatch\": 0 to 1, how closely it matches that bank app's real slip (logo, colours, fonts, field order, "
+            "{\"date\": the transfer date as printed, converted to Gregorian YYYY-MM-DD, or null; \"time\": HH:MM 24-hour as printed, or null; "
+            "\"templateMatch\": 0 to 1, how closely it matches that bank app's real slip (logo, colours, fonts, field order, "
             "Thai and English labels), 0.5 if you cannot tell; \"flags\": [{\"id\", \"field\", \"detail\", \"severity\"}]}. "
             "id is one of: not_a_slip (not a transfer slip at all), template_mismatch (unlike that bank's slip), font_mismatch "
             "(fonts, weights or digit shapes differ between fields), pasted_text (a patch, halo, different background, blur or "
@@ -214,7 +215,10 @@ def forensic(image, media, bank=None):
             flags.append({"id": f["id"], "field": f.get("field") if f.get("field") in FORENSIC_FIELDS else None,
                           "detail": f.get("detail")[:120] if isinstance(f.get("detail"), str) else "",
                           "severity": "red" if f.get("severity") == "red" else "amber"})
-    return {"templateMatch": tm, "flags": flags[:8]}
+    dt, hm = out.get("date"), out.get("time")
+    return {"templateMatch": tm, "flags": flags[:8],
+            "date": dt if isinstance(dt, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", dt) else None,
+            "time": hm if isinstance(hm, str) and re.match(r"^\d{2}:\d{2}$", hm) else None}
 
 
 # EasySlip v2 (https://document.easyslip.com/en/v2/verify/bank/payload), fields relied on:
