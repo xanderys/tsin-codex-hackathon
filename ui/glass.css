@@ -9,7 +9,7 @@
   --lg-blur:blur(22px) saturate(185%) brightness(1.06);
   --lg-blur-strong:blur(34px) saturate(170%);
   --card:#141518;--card-hi:#1b1c20;--hair:rgba(255,255,255,.07);
-  --wash-g:rgba(50,160,96,.32);--wash-a:rgba(196,138,48,.26);--wash-b:rgba(40,110,200,.30);
+  --wash-g:rgba(46,150,90,.46);--wash-a:rgba(190,132,44,.36);--wash-b:rgba(36,104,196,.44);
   --spring:cubic-bezier(.32,.72,0,1);
   --rf:30px;
 }

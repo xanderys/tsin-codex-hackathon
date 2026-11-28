@@ -36,7 +36,7 @@
   function render() {
     var owed = DEBTS.reduce(function (s, d) { return s + d.balance; }, 0), days = {};
     DEBTS.slice().sort(function (a, b) { return a.day - b.day; }).forEach(function (d) { (days[d.day] = days[d.day] || { label: d.next, items: [] }).items.push(d); });
-    $("upcoming").innerHTML = DEBTS.length ? '<div class="day"><span>Debts</span><span class="day-net">' + baht(owed) + " owed</span></div>" + Object.keys(days).map(function (k) {
+    $("upcoming").innerHTML = DEBTS.length ? '<div class="day"><span data-glyph="calendar">Upcoming</span><span class="day-net">' + baht(owed) + " owed</span></div>" + Object.keys(days).map(function (k) {
       var g = days[k], sum = g.items.reduce(function (s, d) { return s + d.pay; }, 0);
       return '<div class="day"><span class="day-net">' + g.label + '</span><span class="day-net">' + baht(sum) + " due</span></div>" +
         '<div class="group glass">' + g.items.map(function (d) { return row(d, baht(d.pay), "payment"); }).join("") + "</div>";

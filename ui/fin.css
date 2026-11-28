@@ -842,3 +842,56 @@ body[data-page="till"] .screen{padding-bottom:calc(var(--tabh) + 110px)}
 .order-card .step{position:absolute;top:4px;right:4px}
 #open-orders{margin-top:4px;padding-bottom:4px}
 #more .group .row{color:var(--ink);font-size:15.5px;font-weight:500;min-height:52px;cursor:pointer;text-decoration:none}
+
+/* Till, Ledger and More under the glass layer */
+.till-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tile{min-height:108px;padding:16px 16px 14px;border-radius:24px;gap:14px}
+.tile-name{font-size:17px;letter-spacing:-.01em;padding-right:36px}
+.tile-price{font-size:16px;font-weight:700;color:var(--mute)}
+.tile.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.tile.on .tile-price{color:var(--ink)}
+.tile-n{top:12px;right:12px;min-width:30px;height:30px}
+.tile .step{width:44px;height:44px;right:6px;bottom:6px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--ink)}
+.tile.out .tile-price{color:var(--bad)}
+.till-hint{display:flex;align-items:center;justify-content:center;gap:8px}
+.till-bar{gap:8px;padding:8px 8px 8px 18px;bottom:calc(86px + env(safe-area-inset-bottom))}
+.till-sum span{font-size:13px}
+.till-sum strong{font-size:26px;line-height:1.1}
+.till-bar .pill-act:not(.till-act){width:44px;height:44px;min-height:44px;padding:0;flex:none}
+.till-act{min-height:52px;height:52px;padding:0 20px;font-size:17px}
+#till-qr{min-width:96px}
+.order-card{flex:0 0 136px;border-radius:20px;padding:12px 14px;gap:2px}
+.order-card .card-name{font-size:13px}
+.order-card .card-amt{font-size:22px}
+.order-card .step{width:44px;height:44px;top:0;right:0;display:grid;place-items:center;color:var(--mute)}
+#pay .sheet-body{gap:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.till-amt{font-size:52px;letter-spacing:-.04em;margin:2px 0 0}
+.pay-no{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--ink)}
+#pay-qr-box{background:#fff;border-radius:26px;padding:14px;max-width:300px;width:100%;margin:2px auto 0}
+#pay-qr-box .chg-qr{border-radius:0;max-width:100%}
+#pay-payee{color:#3a3a3f!important;font-weight:700;margin:6px 0 2px!important}
+#pay-qr-acts .till-act{flex:1}
+.till-tender{gap:10px}
+.till-tender .pill-act{height:64px;font-size:20px;border-radius:22px}
+#l-list .mark{color:var(--ink);background:rgba(255,255,255,.07)}
+#l-list .mark .glyph{width:20px;height:20px}
+#ledger .hero{padding:36px 0 4px}
+#ledger .hero-label{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}
+#ledger .headline{font-size:60px;margin:8px 0 16px}
+#ledger .pill{height:auto;min-height:38px;padding:8px 14px;font-size:14.5px}
+.ledger-acts{gap:8px;margin:18px 0 8px}
+.ledger-acts .primary{min-height:52px}
+.ledger-acts .pill-act{min-height:48px;font-size:14px;padding:0 10px;gap:6px}
+.ledger-acts .pill-act .glyph{width:18px!important;height:18px!important}
+#close-day .row .a{display:flex;gap:6px}
+#close-day .row .a .pill-act{padding:0 12px;min-height:44px;font-size:14px;gap:5px}
+#more .group .row{grid-template-columns:1fr auto;min-height:56px;padding:8px 16px}
+#more .group .row .m{display:flex;align-items:center}
+#more .group .row .m .glyph{color:var(--accent)}
+#more .group .row .a{color:var(--faint)}
+.panel-head h2{display:inline-flex;align-items:center}
+.panel-head h2 .glyph{color:var(--mute)}
+h1[data-glyph]{display:flex;align-items:center}
+h1[data-glyph] .glyph{color:var(--mute)}
+.day [data-glyph]{display:inline-flex;align-items:center;gap:8px}
+.ghost[data-glyph]{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px}

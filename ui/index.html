@@ -9,12 +9,13 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="fonts/satoshi-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fin.css">
+<link rel="stylesheet" href="glass.css">
 <style>
 [hidden]{display:none!important}
 .pill-act{min-height:44px}
 .pill{white-space:normal;text-align:center;line-height:1.3;height:auto;min-height:36px;padding-top:8px;padding-bottom:8px}
 #l-list .row .m small .tag{margin-right:8px}
-#more .group .row .a::after{content:"";display:block;width:8px;height:8px;border:solid var(--faint);border-width:2px 2px 0 0;transform:rotate(45deg)}
+
 .tile .step{width:44px;height:44px;right:6px;bottom:6px}
 .ledger-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
 .ledger-acts .primary{flex:1 1 100%}
@@ -23,7 +24,7 @@
 .px{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;width:96px;flex:0 0 auto;padding-left:14px;border-radius:var(--rs);background:var(--pressed);color:var(--mute)}
 .px input{flex:1;min-width:0;width:100%!important;background:none;padding-left:0}
 .till-hint{text-align:center;color:var(--mute);margin:18px 0 0}
-.toast{position:fixed;z-index:40;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:14px 20px;border-radius:999px;background:var(--solid);color:var(--ink);font-size:16px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s linear}
+.toast{position:fixed;z-index:40;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:14px 20px;border-radius:999px;color:var(--ink);font-size:16px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s linear}
 .toast.in{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -40,25 +41,25 @@
   </section>
   <div class="till-bar glass" id="till-bar" hidden>
     <div class="till-sum"><span id="till-count"></span><strong id="till-total">฿0</strong></div>
-    <button class="pill-act" id="till-clear" type="button" aria-label="Clear order"><svg class="till-ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <button class="pill-act till-act" id="till-cash" type="button">Cash</button>
-    <button class="primary till-act" id="till-qr" type="button">QR</button>
+    <button class="pill-act" id="till-clear" type="button" aria-label="Clear order" data-glyph="close"></button>
+    <button class="pill-act till-act" id="till-cash" type="button" data-glyph="cash">Cash</button>
+    <button class="primary till-act" id="till-qr" type="button" data-glyph="qr">QR</button>
   </div>
 
   <!-- DEBTS: every debt as a row, tap for the sheet -->
   <section class="page" id="debts" data-page="debts" hidden>
-    <p style="margin:6px 0 0"><a class="pill-act" href="#more">More</a></p>
-    <h1>Debts</h1>
+    <p style="margin:6px 0 0"><a class="pill-act" href="#more" data-glyph="back">More</a></p>
+    <h1 data-glyph="debts" data-glyph-size="28">Debts</h1>
     <div id="upcoming" class="list"></div>
     <p class="empty" id="debt-empty">No debts yet</p>
     <div class="group glass" id="debt-list"></div>
     <div class="detail-acts" style="margin-top:10px">
-      <label class="pill-act" for="n-photo" style="flex:1;text-align:center">Read a loan note</label>
+      <label class="pill-act" for="n-photo" style="flex:1;text-align:center" data-glyph="camera">Read a loan note</label>
       <input id="n-photo" type="file" accept="image/*" hidden>
     </div>
     <p class="bar-note bad" id="n-note"></p>
     <div class="panel glass" id="n-form" hidden>
-      <div class="panel-head"><h2>Loan note</h2></div>
+      <div class="panel-head"><h2 data-glyph="notes">Loan note</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <label>Lender<input id="n-lender" type="text" autocomplete="off"></label>
         <label>Borrowed<input id="n-principal" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -66,7 +67,7 @@
         <label>Paid every<select id="n-every"><option value=""></option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label>
         <label>Number of payments<input id="n-periods" type="text" inputmode="numeric" autocomplete="off"></label>
         <label>Fee taken at the start<input id="n-fee" type="text" inputmode="decimal" autocomplete="off"></label>
-        <div class="detail-acts"><button class="primary" id="n-calc" type="button" style="flex:1">Work it out</button><button class="pill-act" id="n-cancel" type="button">Cancel</button></div>
+        <div class="detail-acts"><button class="primary" id="n-calc" type="button" data-glyph="loan" style="flex:1">Work it out</button><button class="pill-act" id="n-cancel" type="button" data-glyph="close">Cancel</button></div>
       </div>
     </div>
     <div id="n-result" hidden>
@@ -76,7 +77,7 @@
       </header>
       <p class="sub" id="n-cap" style="text-align:center"></p>
       <p class="sub" id="n-share"></p>
-      <div class="detail-acts"><button class="primary" id="n-add" type="button" style="flex:1">Add to my debts</button></div>
+      <div class="detail-acts"><button class="primary" id="n-add" type="button" data-glyph="add" style="flex:1">Add to my debts</button></div>
     </div>
   </section>
 
@@ -89,15 +90,15 @@
       <p class="vf-note" id="scan-note"></p>
       <div class="vf-tools">
         <div class="panel glass" id="slip-only" hidden>
-          <div class="panel-head"><h2>Check a slip only</h2></div>
+          <div class="panel-head"><h2 data-glyph="receipt">Check a slip only</h2></div>
           <label class="qa-amt"><span>฿</span><input id="expect" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Expected amount" style="font-size:44px;min-height:76px"></label>
-          <div class="detail-acts" style="margin-top:10px"><label class="pill-act" for="scan-photo" style="flex:1;text-align:center">Choose a photo</label></div>
-          <div class="panel-head" style="margin-top:14px"><h2>Your PromptPay name</h2></div>
+          <div class="detail-acts" style="margin-top:10px"><label class="pill-act" for="scan-photo" style="flex:1;text-align:center" data-glyph="photo">Choose a photo</label></div>
+          <div class="panel-head" style="margin-top:14px"><h2 data-glyph="person">Your PromptPay name</h2></div>
           <input id="me-name" type="text" autocomplete="off" placeholder="As shown on slips" aria-label="Your PromptPay name" style="width:100%">
         </div>
         <div class="detail-acts">
-          <button class="pill-act" id="slip-only-toggle" type="button" style="flex:1">Check a slip only</button>
-          <label class="pill-act" for="sale-photo" style="flex:1;text-align:center">Choose a photo</label>
+          <button class="pill-act" id="slip-only-toggle" type="button" data-glyph="receipt" style="flex:1">Check a slip only</button>
+          <label class="pill-act" for="sale-photo" style="flex:1;text-align:center" data-glyph="photo">Choose a photo</label>
         </div>
         <input id="sale-photo" type="file" accept="image/*" hidden>
         <input id="scan-photo" type="file" accept="image/*" hidden>
@@ -117,71 +118,71 @@
   <!-- LEDGER: standing record of every checked payment -->
   <section class="page" id="ledger" data-page="ledger" hidden>
     <header class="hero">
-      <p class="hero-label">Net today <span class="tag later">demo bank</span></p>
+      <p class="hero-label" data-glyph="ledger" data-glyph-size="18">Net today <span class="tag later">demo bank</span></p>
       <h1 class="headline" id="l-net">฿0</h1>
-      <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-unc" hidden></span><span class="pill glass" id="l-out"></span></div>
+      <div class="pill-row"><span class="pill glass" id="l-in" data-glyph="paid" data-glyph-size="18"></span><span class="pill glass" id="l-unc" data-glyph="clock" data-glyph-size="18" hidden></span><span class="pill glass" id="l-out" data-glyph="cost" data-glyph-size="18"></span></div>
     </header>
     <div class="ledger-acts">
-      <button class="primary" id="l-close" type="button">Close day</button>
-      <button class="pill-act" id="l-check" type="button">Check record</button>
-      <label class="pill-act" for="l-photo">Add a cost</label>
-      <a class="pill-act" href="statement.html">Statement</a>
+      <button class="primary" id="l-close" type="button" data-glyph="close-day">Close day</button>
+      <button class="pill-act" id="l-check" type="button" data-glyph="shield">Check record</button>
+      <label class="pill-act" for="l-photo" data-glyph="receipt">Add a cost</label>
+      <a class="pill-act" href="statement.html" data-glyph="statement">Statement</a>
       <input id="l-photo" type="file" accept="image/*" hidden>
     </div>
     <p class="bar-note" id="l-result"></p>
     <div class="panel glass" id="close-day" hidden></div>
     <div class="panel glass" id="cost-form" hidden>
-      <div class="panel-head"><h2>Cost</h2></div>
+      <div class="panel-head"><h2 data-glyph="receipt">Cost</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <label>Merchant<input id="c-merchant" type="text" autocomplete="off"></label>
         <label>Date<input id="c-date" type="date"></label>
         <label>Total<input id="c-total" type="text" inputmode="decimal" autocomplete="off"></label>
-        <div class="detail-acts"><button class="primary" id="c-save" type="button" style="flex:1">Save</button><button class="pill-act" id="c-cancel" type="button">Cancel</button></div>
+        <div class="detail-acts"><button class="primary" id="c-save" type="button" data-glyph="check" style="flex:1">Save</button><button class="pill-act" id="c-cancel" type="button" data-glyph="close">Cancel</button></div>
       </div>
     </div>
     <div id="l-list" class="list"></div>
   </section>
   <!-- MORE: settings, records and tools -->
   <section class="page" id="more" data-page="more" hidden>
-    <h1>More</h1>
+    <h1 data-glyph="more" data-glyph-size="28">More</h1>
     <div class="group glass">
-      <a class="row" href="statement.html"><div class="m">Income statement</div><div class="a"></div></a>
-      <a class="row" href="record.html"><div class="m">Income record</div><div class="a"></div></a>
-      <a class="row" href="statement.html#share"><div class="m">Share with a lender</div><div class="a"></div></a>
-      <a class="row" href="explain.html"><div class="m">Explain my account</div><div class="a"></div></a>
-      <label class="row" for="n-photo" id="more-note"><div class="m">Read a loan note</div><div class="a"></div></label>
-      <a class="row" href="demo/notes.html"><div class="m">Sample loan notes</div><div class="a"></div></a>
-      <a class="row" href="#debts"><div class="m">My debts</div><div class="a"></div></a>
-      <a class="row" href="demo/slips.html"><div class="m">Sample slips</div><div class="a"></div></a>
+      <a class="row" href="statement.html"><div class="m" data-glyph="statement" data-glyph-size="22">Income statement</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="record.html"><div class="m" data-glyph="record" data-glyph-size="22">Income record</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="statement.html#share"><div class="m" data-glyph="share" data-glyph-size="22">Share with a lender</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="explain.html"><div class="m" data-glyph="explain" data-glyph-size="22">Explain my account</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <label class="row" for="n-photo" id="more-note"><div class="m" data-glyph="loan" data-glyph-size="22">Read a loan note</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></label>
+      <a class="row" href="demo/notes.html"><div class="m" data-glyph="notes" data-glyph-size="22">Sample loan notes</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="#debts"><div class="m" data-glyph="debts" data-glyph-size="22">My debts</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
+      <a class="row" href="demo/slips.html"><div class="m" data-glyph="slips" data-glyph-size="22">Sample slips</div><div class="a" data-glyph="chevron" data-glyph-size="16"></div></a>
     </div>
     <div class="panel glass">
-      <div class="panel-head"><h2>Menu</h2></div>
+      <div class="panel-head"><h2 data-glyph="menu">Menu</h2></div>
       <div id="menu-rows"></div>
-      <button class="pill-act" id="menu-add" type="button">Add item</button>
+      <button class="pill-act" id="menu-add" type="button" data-glyph="add">Add item</button>
     </div>
     <div class="panel glass">
-      <div class="panel-head"><h2>PromptPay</h2></div>
+      <div class="panel-head"><h2 data-glyph="phone">PromptPay</h2></div>
       <div class="detail-acts" style="flex-direction:column;align-items:stretch">
         <input id="pp-num" type="text" inputmode="tel" placeholder="Mobile number" aria-label="PromptPay mobile number" autocomplete="off">
         <input id="pp-name" type="text" placeholder="Name as shown on slips" aria-label="PromptPay name" autocomplete="off">
       </div>
     </div>
-    <p style="text-align:center;margin-top:24px"><button class="ghost" id="reset" type="button">Reset demo</button></p>
+    <p style="text-align:center;margin-top:24px"><button class="ghost" id="reset" type="button" data-glyph="reset">Reset demo</button></p>
   </section>
 </main>
 
 <nav class="tabs glass" aria-label="Sections">
-  <a href="#till" data-tab="till" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Till</span></a>
-  <a href="#verify" data-tab="verify"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verify</span></a>
-  <a href="#ledger" data-tab="ledger"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg><span>Ledger</span></a>
-  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.4"/></svg><span>More</span></a>
+  <a href="#till" data-tab="till" aria-current="page" data-glyph="till" data-glyph-size="24"><span>Till</span></a>
+  <a href="#verify" data-tab="verify" data-glyph="verify" data-glyph-size="24"><span>Verify</span></a>
+  <a href="#ledger" data-tab="ledger" data-glyph="ledger" data-glyph-size="24"><span>Ledger</span></a>
+  <a href="#more" data-tab="more" data-glyph="more" data-glyph-size="24"><span>More</span></a>
 </nav>
 
 <!-- Detail sheet: opened from any row, filled by openSheet() in app.js -->
 <div class="sheet detail" id="sheet" hidden>
   <div class="sheet-body glass" role="dialog" aria-modal="true">
     <div class="grabber"></div>
-    <div class="detail-top"><span class="mark" id="sheet-mark"></span><button class="icon-btn" id="sheet-close" type="button" aria-label="Close" style="display:inline-flex"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="detail-top"><span class="mark" id="sheet-mark"></span><button class="icon-btn" id="sheet-close" type="button" aria-label="Close" style="display:inline-flex" data-glyph="close"></button></div>
     <div class="detail-head"><p class="detail-amt" id="sheet-amt"></p><p class="detail-name" id="sheet-name"></p><p class="detail-when" id="sheet-when"></p></div>
     <div class="detail-card"><dl class="detail-rows" id="sheet-rows"></dl></div>
   </div>
@@ -191,7 +192,7 @@
 <div class="sheet detail" id="pay" hidden>
   <div class="sheet-body glass" role="dialog" aria-modal="true" aria-labelledby="pay-amt">
     <div class="grabber"></div>
-    <div class="detail-top"><span class="pay-no" id="pay-no"></span><button class="icon-btn" id="pay-close" type="button" aria-label="Close" style="display:inline-flex"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="detail-top"><span class="pay-no" id="pay-no"></span><button class="icon-btn" id="pay-close" type="button" aria-label="Close" style="display:inline-flex" data-glyph="close"></button></div>
     <p class="detail-amt till-amt" id="pay-amt"></p>
     <p class="sub" id="pay-items" style="text-align:center;margin:0"></p>
     <div id="pay-qr-box">
@@ -199,20 +200,21 @@
       <p class="sub" id="pay-payee" style="text-align:center;margin:8px 0 0"></p>
     </div>
     <div id="pay-qr-acts" class="detail-acts">
-      <button class="pill-act till-act" id="pay-check" type="button" style="flex:1">Check slip</button>
-      <button class="primary till-act" id="pay-paid" type="button" style="flex:1">Paid</button>
+      <button class="pill-act till-act" id="pay-check" type="button" data-glyph="verify" style="flex:1">Check slip</button>
+      <button class="primary till-act" id="pay-paid" type="button" data-glyph="paid" style="flex:1">Paid</button>
     </div>
     <div id="pay-cash" hidden>
       <div class="till-tender" id="pay-tender"></div>
     </div>
     <div id="pay-change" hidden>
-      <p class="hero-label" style="text-align:center">Change</p>
+      <p class="hero-label" style="text-align:center" data-glyph="cash" data-glyph-size="18">Change</p>
       <p class="headline" id="pay-change-amt" style="text-align:center;margin:4px 0 14px"></p>
-      <div class="detail-acts"><button class="primary" id="pay-next" type="button" style="flex:1">Next order</button></div>
+      <div class="detail-acts"><button class="primary" id="pay-next" type="button" data-glyph="till" style="flex:1">Next order</button></div>
     </div>
   </div>
 </div>
 
+<script src="glyphs.js"></script>
 <script src="menu.js"></script>
 <script src="qr.js"></script>
 <script src="note.js"></script>
