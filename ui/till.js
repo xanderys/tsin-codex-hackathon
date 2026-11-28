@@ -207,7 +207,7 @@
     $("l-out").textContent = baht(out) + " costs";
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No sales yet</p>'; return; }
     var days = {}, order = [];
-    list.slice().reverse().forEach(function (e) {
+    list.slice().sort(function (a, b) { return Date.parse(b.time) - Date.parse(a.time); }).forEach(function (e) {
       var d = new Date(e.time).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
       if (!days[d]) { days[d] = []; order.push(d); }
       days[d].push(e);

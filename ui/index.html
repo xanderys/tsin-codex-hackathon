@@ -6,8 +6,20 @@
 <meta name="theme-color" content="#000000">
 <title>Snap Ledger</title>
 <meta name="apple-mobile-web-app-title" content="Snap Ledger">
-<link rel="preload" href="fonts/satoshi-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/satoshi-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fin.css">
+<style>
+[hidden]{display:none!important}
+.pill-act{min-height:44px}
+.pill{white-space:normal;text-align:center;line-height:1.3;height:auto;min-height:36px;padding-top:8px;padding-bottom:8px}
+#l-list .row .m small .tag{margin-right:8px}
+#more .group .row .a::after{content:"";display:block;width:8px;height:8px;border:solid var(--faint);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.tile .step{width:44px;height:44px;right:6px;bottom:6px}
+.ledger-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.ledger-acts .primary{flex:1 1 100%}
+.ledger-acts .pill-act{flex:1 1 0;padding:0 8px}
+</style>
 </head>
 <body>
 <!-- All figures and names below are fictional sample data. -->
@@ -30,6 +42,7 @@
     <p style="margin:6px 0 0"><a class="pill-act" href="#more">More</a></p>
     <h1>Debts</h1>
     <div id="upcoming" class="list"></div>
+    <p class="empty" id="debt-empty">No debts yet</p>
     <div class="group glass" id="debt-list"></div>
     <div class="detail-acts" style="margin-top:10px">
       <label class="pill-act" for="n-photo" style="flex:1;text-align:center">Read a loan note</label>
@@ -100,9 +113,8 @@
       <h1 class="headline" id="l-net">฿0</h1>
       <div class="pill-row"><span class="pill glass" id="l-in"></span><span class="pill glass" id="l-out"></span></div>
     </header>
-    <div id="l-list" class="list"></div>
-    <div class="detail-acts" style="margin-top:10px">
-      <button class="primary" id="l-close" type="button" style="flex:1">Close day</button>
+    <div class="ledger-acts">
+      <button class="primary" id="l-close" type="button">Close day</button>
       <button class="pill-act" id="l-check" type="button">Check record</button>
       <label class="pill-act" for="l-photo">Add a cost</label>
       <a class="pill-act" href="statement.html">Statement</a>
@@ -119,12 +131,14 @@
         <div class="detail-acts"><button class="primary" id="c-save" type="button" style="flex:1">Save</button><button class="pill-act" id="c-cancel" type="button">Cancel</button></div>
       </div>
     </div>
+    <div id="l-list" class="list"></div>
   </section>
   <!-- MORE: settings, records and tools -->
   <section class="page" id="more" data-page="more" hidden>
     <h1>More</h1>
     <div class="group glass">
       <a class="row" href="statement.html"><div class="m">Income statement</div><div class="a"></div></a>
+      <a class="row" href="record.html"><div class="m">Income record</div><div class="a"></div></a>
       <a class="row" href="statement.html#share"><div class="m">Share with a lender</div><div class="a"></div></a>
       <a class="row" href="explain.html"><div class="m">Explain my account</div><div class="a"></div></a>
       <label class="row" for="n-photo" id="more-note"><div class="m">Read a loan note</div><div class="a"></div></label>
