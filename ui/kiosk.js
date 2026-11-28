@@ -101,7 +101,7 @@
   function setState(s) {
     var t = s.phase === "checking" ? "Checking your slip" : s.phase === "tracking" || s.phase === "locked" ? "Hold still" : "";
     $("ks-state").textContent = t;
-    if (/denied|blocked|NotAllowed|no.camera/i.test(s.reason || "")) noCam();
+    if (/denied|blocked|NotAllowed|no.camera/i.test((s.reason || "") + " " + (s.hint || ""))) noCam();
   }
   function noCam() {
     stopCam(); document.body.classList.add("ks-nocam");
@@ -113,11 +113,19 @@
     document.body.classList.remove("ks-nocam");
     $("ks-hint").textContent = "Pay with your bank app, then hold your slip up to the camera";
     $("ks-state").textContent = "";
+    if (camPerm === "denied") { noCam(); return; }
     var S = window.SlipScanner || StandIn;
     try { scanner = S.mount($("ks-cam"), { facing: "user", compact: true, expected: { orderId: order.id, amount: order.total }, onState: setState, onResult: onResult }); }
     catch (e) { noCam(); }
   }
   function stopCam() { if (scanner) { try { scanner.stop(); } catch (e) {} scanner = null; } $("ks-cam").innerHTML = ""; }
+
+  // Camera refused: the QR stays, and the customer shows the slip to the seller.
+  var camPerm = "", md = navigator.mediaDevices;
+  if (md && md.getUserMedia) { var gum = md.getUserMedia.bind(md); md.getUserMedia = function (c) { return gum(c).catch(function (e) { if (document.body.dataset.state === "paynow") noCam(); throw e; }); }; }
+  if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "camera" }).then(function (p) {
+    camPerm = p.state; p.onchange = function () { camPerm = p.state; if (camPerm === "denied" && document.body.dataset.state === "paynow") noCam(); };
+  }, function () {});
 
   // State 3: result in place.
   var backT = 0;
@@ -142,6 +150,7 @@
     }
     // Amber and red keep the order open for the vendor; an unconfirmed entry the scanner saved is set aside so accepting it is not counted twice.
     if (r.entry && r.entry.id) { Sales.put(r.entry.id, { removed: true, replacedBy: "kiosk" }); Orders.patch(o.id, { status: "open", entryId: null }); }
+    if (r.verdict === "amber" && (!r.reason || /^not confirmed$/i.test(r.reason))) r.reason = navigator.onLine === false ? "No connection. The bank was not reached." : "The slip reads correctly. The bank has not confirmed it yet.";
     if (r.verdict === "amber") {
       Orders.patch(o.id, { kiosk: { state: "needs", reason: r.reason || "slip not confirmed", imageId: proof.imageId, rows: proof.rows, ref: proof.ref } });
       stopCam();
