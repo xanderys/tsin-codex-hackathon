@@ -69,7 +69,7 @@
 
   function render() {
     var rows = Ledger.all(), tok = ++token;
-    $("who").textContent = "Nong Mali Grilled Corn";
+    $("who").textContent = "Nong Mali Kitchen";
     Array.prototype.forEach.call(document.querySelectorAll("#per [data-p]"), function (b) { b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-p")) === days)); });
     $("empty").hidden = !!rows.length; $("per").hidden = !rows.length;
     $("none").hidden = true; $("body").hidden = true;
