@@ -2,6 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var OK = "orders", OUT = "till.soldout", NUM = "vendor.promptpay", NAME = "vendor.name.v1", DEFAULT_NUM = "0812345678";
+  if (localStorage.getItem("vendor.name.v1") === null) localStorage.setItem("vendor.name.v1", "Malee Demo");
   var baht = function (n) { return "฿" + Number(n).toLocaleString("en-GB", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var load = function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };

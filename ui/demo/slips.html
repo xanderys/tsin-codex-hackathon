@@ -26,8 +26,8 @@
   var ok = Slip.build("004", "2026112800000000001");
   var bad = Slip.build("014", "2026112800000000003");
   bad = bad.slice(0, 20) + (bad[20] === "0" ? "1" : "0") + bad.slice(21);
-  var named = { "004": "Somchai Demo", "014": "Malee Demo", "006": "Somchai Demo" };
-  function slipPng(slip, bank, ref, amount, tweak, late, nocode, old) {
+  var VENDOR = "Malee Demo";
+  function slipPng(slip, bank, ref, amount, tweak, late, nocode, old, receiver) {
     var W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#000";
@@ -39,14 +39,12 @@
     else for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
     x.font = "700 56px Satoshi, sans-serif"; x.fillText("฿" + amount, 40, oy + size + 80);
     x.font = "500 24px Satoshi, sans-serif";
-    x.fillText("To " + (named[bank] || "Malee Demo"), 40, oy + size + 125);
+    x.fillText("To " + (receiver || VENDOR), 40, oy + size + 125);
     x.fillText("Ref " + ref, 40, oy + size + 160);
-    if (late) { x.fillText("From Somchai Demo", 40, oy + size + 195); x.fillText("03:04", 40, oy + size + 230); }
-    if (old) {
-      var d = new Date(Date.now() - 3 * 864e5), p2 = function (n) { return String(n).padStart(2, "0"); };
-      x.fillText("From Somchai Demo", 40, oy + size + 195);
-      x.fillText(d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + "  12:00", 40, oy + size + 230);
-    }
+    var p2 = function (n) { return String(n).padStart(2, "0"); };
+    var when = old ? new Date(Date.now() - 3 * 864e5) : new Date();
+    x.fillText("From Somchai Demo", 40, oy + size + 195);
+    x.fillText(when.getFullYear() + "-" + p2(when.getMonth() + 1) + "-" + p2(when.getDate()) + "  " + (late ? "03:04" : old ? "12:00" : p2(when.getHours()) + ":" + p2(when.getMinutes())), 40, oy + size + 230);
     if (tweak) { x.fillStyle = "rgb(250,250,250)"; x.fillRect(3, 3, 1, 1); }
     return c;
   }
@@ -66,7 +64,8 @@
     ["6. Same as 1, amount edited", "5,000", ok, "004", "2026112800000000001", false],
     ["7. Large transfer at 03:04", "10,000.00", Slip.build("004", "2026112800000000021"), "004", "2026112800000000021", false, true],
     ["8. Slip fields, no slip code", "80.00", Slip.build("004", "2026112800000000005"), "004", "2026112800000000005", false, false, true],
-    ["9. Old slip, dated 3 days ago", "60.00", Slip.build("004", "2026112800000000031"), "004", "2026112800000000031", false, false, false, true]
+    ["9. Old slip, dated 3 days ago", "60.00", Slip.build("004", "2026112800000000031"), "004", "2026112800000000031", false, false, false, true],
+    ["10. Wrong receiver", "60.00", Slip.build("004", "2026112800000000041"), "004", "2026112800000000041", false, false, false, false, "Preecha Demo"]
   ];
   document.getElementById("slips").innerHTML = list.map(function (s, i) {
     var q = qrcode(0, "M"); q.addData(s[2]); q.make();
@@ -78,7 +77,7 @@
   document.getElementById("slips").addEventListener("click", function (e) {
     var i = e.target.getAttribute("data-i"); if (i === null) return;
     var s = list[i];
-    save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7], s[8]), "slip-" + (+i + 1) + ".png");
+    save(slipPng(s[2], s[3], s[4], s[1], s[5], s[6], s[7], s[8], s[9]), "slip-" + (+i + 1) + ".png");
   });
 
   // Sale photos: a phone with the slip beside a labelled dish. The slip time is the moment of drawing.

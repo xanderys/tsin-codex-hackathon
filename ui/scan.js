@@ -20,6 +20,7 @@
 
   // The vendor's own PromptPay name, set once. The receiver read off the slip is checked against it.
   var MEKEY = "vendor.name.v1";
+  if (localStorage.getItem(MEKEY) === null) localStorage.setItem(MEKEY, "Malee Demo");
   $("me-name").value = localStorage.getItem(MEKEY) || "";
   $("me-name").addEventListener("change", function () { localStorage.setItem(MEKEY, $("me-name").value.trim()); });
   // Case and spacing insensitive; a masked token such as "Som***" or an initial such as "P." matches by prefix.
@@ -259,11 +260,14 @@
     $("lv-read").innerHTML = readRows.length ? '<p class="lv-label">Read from slip</p><dl class="detail-rows lv-rows">' +
       list(readRows) + "</dl>" : "";
     var it = $("lv-item");
-    if (s.sale && !s.order && v.kind !== "bad") {
+    if (s.sale && !s.order && v.final && v.kind !== "bad") {
       it.hidden = false;
-      it.innerHTML = '<option value="">Item: not on the menu</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">Item: ' + esc(n) + "</option>"; }).join("");
+      it.innerHTML = '<option value="">Add a dish (optional)</option>' + Menu.names().map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
       it.value = s.sale.itemName || "";
     } else it.hidden = true;
+    var od = $("lv-order");
+    od.hidden = !(s.order && v.kind !== "bad");
+    if (!od.hidden) od.textContent = "Order #" + s.order.n + ": " + s.order.items.map(function (i) { return (i.qty > 1 ? i.qty + " " : "") + i.name; }).join(", ");
     $("lv-demo").textContent = v.extra; $("lv-demo").hidden = !v.extra;
     document.body.classList.add("verdict-on");
     if (el.hidden) { el.hidden = false; requestAnimationFrame(function () { el.classList.add("in"); }); window.verdictAt = performance.now(); }
@@ -297,7 +301,7 @@
     if (s.fp && r.ref && v.status !== "rejected") { var m = prints(); if (!m[r.ref]) { m[r.ref] = s.fp; localStorage.setItem(FPKEY, JSON.stringify(m)); } }
     var order = null;
     if (v.kind !== "bad" && window.Orders && typeof Orders.matchPaid === "function") { try { order = Orders.matchPaid(v.amount) || null; } catch (e) { order = null; } }
-    if (order && order.items) { s.order = order; $("lv-item").hidden = true; }
+    if (order && order.items) { s.order = order; $("lv-item").hidden = true; draw(s); }
     var when = slipTime(read.date, read.time) || (s.facts && s.facts.time ? recent(s.facts.time) : undefined);
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
