@@ -1,0 +1,39 @@
+import json, os, sys, urllib.error
+from http.server import BaseHTTPRequestHandler
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import server
+
+MAX = 6 * 1024 * 1024
+
+
+class handler(BaseHTTPRequestHandler):
+    def send_json(self, code, obj):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        if not server.api_key():
+            return self.send_json(503, {"error": "No ANTHROPIC_API_KEY set."})
+        try:
+            n = int(self.headers.get("content-length", 0))
+            if n > MAX:
+                return self.send_json(413, {"error": "Body over 6 MB."})
+            d = json.loads(self.rfile.read(n))
+            kind = d.get("kind")
+            if kind not in ("slip", "receipt") or not d.get("image"):
+                return self.send_json(400, {"error": "Need kind (slip or receipt) and image."})
+            media = d.get("mediaType") or "image/jpeg"
+            self.send_json(200, server.read_image(kind, d["image"], media))
+        except urllib.error.HTTPError as e:
+            try:
+                err = json.load(e).get("error", {})
+            except Exception:
+                err = {}
+            self.send_json(502, {"error": err.get("message", "Upstream error"), "type": err.get("type"), "status": e.code})
+        except Exception as e:
+            self.send_json(500, {"error": str(e)})
