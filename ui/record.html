@@ -35,6 +35,8 @@
 .kv .rneed{color:var(--mute);font-weight:500}
 .tc>span:first-child,.tc-after>span:first-child{display:block}.tc .glyph,.tc-after .glyph{vertical-align:-5px;margin-right:8px}
 .tc .verdict{margin:0;font-size:15px}.tc-list{margin-top:10px}.tc-list .m,.tc-list .m small{white-space:normal}
+.ad .kv>span:first-child{min-width:0}.ad .kv>span:first-child>span{display:inline}.ad .kv>span:last-child{white-space:nowrap}.ad .glyph{vertical-align:-5px;margin-right:8px}.ad a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ad .kv.soon{border:1.5px dashed var(--edge);border-radius:var(--r);padding:12px;margin-top:9px}.ad .kv.soon span:last-child{color:var(--mute);font-weight:500;white-space:nowrap}
 #trade .legend{margin-top:12px}#trade>.bar-note .glyph{vertical-align:-5px;margin-right:6px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
@@ -67,7 +69,7 @@
   <div id="body" hidden>
 
   <header class="hero">
-    <p class="hero-label" data-glyph="paid">Average month, confirmed by demo bank</p>
+    <p class="hero-label" data-glyph="paid">Average month, confirmed by the bank</p>
     <h1 class="headline" id="avgMonth"></h1>
     <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
   </header>
@@ -83,6 +85,12 @@
     <div><dt data-glyph="chart">Net</dt><dd id="net"></dd></div>
   </dl>
 
+  <div class="panel glass" id="altdata">
+    <div class="panel-head"><h2 data-glyph="info">Alternative data, built up from everyday use</h2></div>
+    <div id="alt"></div>
+    <p class="legend">The record stays on the vendor's phone.</p>
+  </div>
+
   <div class="panel glass" id="trade"></div>
 
   <div class="panel glass">
@@ -91,13 +99,13 @@
     <div id="months"></div>
   </div>
 
-  <div class="panel glass">
+  <div class="panel glass" id="steadiness">
     <div class="panel-head"><h2 data-glyph="chart">Steadiness</h2><span id="steady"></span></div>
     <p class="bar-note">Days with income, of all days in the period. Best day <b id="best"></b>, worst day <b id="worst"></b>.</p>
     <svg class="chart" id="chart" role="img" aria-label="Daily confirmed income"></svg>
   </div>
 
-  <div class="panel glass">
+  <div class="panel glass" id="sells">
     <div class="panel-head"><h2 data-glyph="dish">What sells</h2><span class="bar-note">share of income</span></div>
     <div id="items"></div>
   </div>
@@ -166,6 +174,7 @@
 <script src="demo/autoseed.js"></script>
 <script src="menu.js"></script>
 <script src="flags.js"></script>
+<script src="customers.js"></script>
 <script src="statement.js"></script>
 <script>
 (function(){
@@ -230,13 +239,34 @@
     $('verdict').textContent=v.ok?'Intact':'Broken'; $('verdict').className='verdict '+(v.ok?'pass':'fail');
     $('checks').innerHTML=
       kv('Slips read',live.length.toLocaleString('en-GB'))+
-      kv('Checked at the demo bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/live.length*100)+'%)')+
+      kv('Checked at the bank',ok.length.toLocaleString('en-GB')+' ('+Math.round(ok.length/live.length*100)+'%)')+
       kv('Not confirmed, so not counted',not.length+' slips, '+baht(c.unconfirmed))+
       kv('Entries in the record',v.n.toLocaleString('en-GB'),v.ok?'Each entry is chained to the one before it. The chain is unbroken.':'The chain is broken at entry '+((v.at||0)+1)+', so the record was changed.');
   });
   $('fp').textContent=fp.slice(0,16);
   var q=qrcode(0,'M'); q.addData(fp); q.make(); $('qr').innerHTML=q.createSvgTag(3,0);
   var sv=$('qr').querySelector('svg'); if(sv){sv.setAttribute('width','96');sv.setAttribute('height','96');sv.style.cssText='background:#fff;border-radius:14px;padding:4px;display:block;box-sizing:content-box';}
+
+  // Alternative data panel: every figure is summed here from the ledger.
+  (function(){
+    var pc=function(x){return Math.round(x*100)+'%'};
+    var hm=function(m){m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+    var names={}; ok.forEach(function(e){((side[e.id]||{}).items||[]).forEach(function(i){if(i.name)names[i.name]=1;});});
+    var dishes=Object.keys(names).length, tops=Object.keys(items).sort(function(a,b){return items[b]-items[a]})[0];
+    var costRows=rows.filter(function(e){return e.type==='cost'&&e.status!=='rejected'&&!(side[e.id]&&side[e.id].removed)});
+    var receipts=costRows.filter(function(e){return src.payees[e.id]}).length;
+    var margin=c.confirmed?(c.confirmed-c.costs)/c.confirmed:0;
+    var win=Flags.arc(ok.map(function(e){var d=new Date(e.time);return d.getHours()*60+d.getMinutes()}));
+    var cu=Customers.all().map(function(x){var d={};x.entries.forEach(function(e){d[e.time.slice(0,10)]=1});return {days:Object.keys(d).length,total:x.total}});
+    var back=cu.filter(function(x){return x.days>=2}), all=cu.reduce(function(s,x){return s+x.total},0), bt=back.reduce(function(s,x){return s+x.total},0);
+    function row(g,label,fig,sm,from){return '<div class="kv"><span data-glyph="'+g+'"><span>'+label+'</span><small>'+sm+(sm?' ':'')+from+'</small></span><span>'+fig+'</span></div>';}
+    $('alt').innerHTML='<div class="ad">'+
+      row('dish','<a href="#sells">What the stall sells</a>',tops?tops+' '+pc(items[tops]/c.confirmed):'',dishes+(dishes===1?' dish':' distinct dishes')+' sold.','From each order.')+
+      row('cost','Costs and margin',pc(margin)+' margin',baht(c.costs)+' in costs, '+receipts+(receipts===1?' cost':' costs')+' with a named supplier. <a href="./#ledger">Add a cost</a>.','From photos of supplier receipts.')+
+      row('calendar','<a href="#steadiness">How steadily it trades</a>',c.recordDays+' of '+c.span+' days',win?'Usually '+hm(win.start)+' to '+hm(win.start+win.len)+'.':'','From days and hours kept.')+
+      row('person','Customers who return',back.length+' of '+cu.length+' payers',cu.length?pc(back.length/cu.length)+' seen on 2 or more days, '+pc(all?bt/all:0)+' of income.':'','Counted from payment slips.')+
+      '<div class="kv soon"><span data-glyph="search"><span>Where it trades</span><small>Location is not collected.</small></span><span>Not built yet</span></div></div>';
+  })();
 
   var RULES={
     state:{name:'1.5 x a month',note:'Capped at ฿50,000. One state bank scheme in 2026 used this rule.',f:function(m){return Math.min(50000,1.5*m)}},

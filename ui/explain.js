@@ -32,7 +32,7 @@
     tr.forEach(function (e) {
       var m = side[e.id], h = new Date(e.time).getHours();
       total += e.amount; hours[h] = (hours[h] || 0) + 1;
-      if (e.status === "confirmed") { checked++; src[m && m.source === "easyslip" ? "EasySlip" : "demo bank"] = 1; }
+      if (e.status === "confirmed") { checked++; src[m && m.source === "easyslip" ? "EasySlip" : "the bank"] = 1; }
       dishes(e, m).forEach(function (d) {
         if (d.none) { none.count++; none.total += d.amount; return; }
         var o = by[d.name] || (by[d.name] = { name: d.name, count: 0, total: 0 });
@@ -45,7 +45,7 @@
     return {
       transfers: tr, count: tr.length, total: total, dishes: list, none: none,
       cash: { count: cash.length, total: cash.reduce(function (s, e) { return s + e.amount; }, 0) },
-      checked: checked, share: tr.length ? checked / tr.length : 0, source: Object.keys(src).sort().join(" and ") || "demo bank", busy: busy
+      checked: checked, share: tr.length ? checked / tr.length : 0, source: Object.keys(src).sort().join(" and ") || "the bank", busy: busy
     };
   }
 

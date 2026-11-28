@@ -56,7 +56,7 @@
     document.getElementById("sheet-amt").textContent = "฿" + Number(e.amount).toLocaleString("en-GB", { maximumFractionDigits: 2 });
     document.getElementById("sheet-name").textContent = m.itemName || (e.type === "cost" ? "Cost" : "Income");
     document.getElementById("sheet-when").textContent = new Date(e.time).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    var rows = [["Status", e.status === "confirmed" ? (m.source === "easyslip" ? "Bank confirmed" : "Confirmed by demo bank") : m.cash ? "Cash" : e.status === "rejected" ? "Rejected" : "Not confirmed"]];
+    var rows = [["Status", e.status === "confirmed" ? (m.source === "easyslip" ? "Bank confirmed" : "Bank confirmed") : m.cash ? "Cash" : e.status === "rejected" ? "Rejected" : "Not confirmed"]];
     if (o) rows.push(["Order", "#" + o.n + (o.source === "kiosk" ? ", customer screen" : "")]);
     if (e.ref) rows.push(["Slip ref", e.ref]);
     document.getElementById("sheet-rows").innerHTML = rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");

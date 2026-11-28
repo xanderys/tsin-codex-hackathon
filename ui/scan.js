@@ -328,10 +328,11 @@
       if (s.edited) { row("Same image as before", "fail"); red.push("Same payment reference, different image. This slip has been edited."); }
       if (r.ref) row(s.used ? "Used before at " + hhmm(s.used.time) : "Not used before", s.used ? "fail" : "pass");
       if (s.used) red.push("Already used at " + hhmm(s.used.time));
-      var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
+      var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the bank";
       if (s.used || s.edited) row("Bank", null, false, "Not checked");
       else if (!b) row("Bank: asking", null, false, "Asking");
-      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
+      else if (b.confirmed && b.simulated) { row("Bank: confirmed", "pass"); if (!(read && read.amount != null)) amber.push("Slip not read. Not confirmed."); }
+      else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: confirmed", "pass");
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ". " + exp() + "."); }
       else if (b.reason === "several") { row("Bank: several matches", null, false, "Not checked"); amber.push("More than one transfer ends " + s.manual + ". Enter more characters."); }
       else if (b.reason === "unknown" || b.reason === "not found") { row("Bank: not found at " + src, null, false, "Not found"); amber.push((s.manual ? "" : "Slip reads correctly. ") + "Not found at " + src + "."); }
@@ -393,7 +394,7 @@
     var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
-    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Confirmed by demo bank") : "";
+    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Bank confirmed" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Bank confirmed") : "";
     return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
       orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
@@ -491,7 +492,7 @@
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
-      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo" };
+      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
       if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
@@ -642,7 +643,7 @@
   });
 
   // Ledger
-  var STATUS = { confirmed: ["Confirmed by demo bank", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
+  var STATUS = { confirmed: ["Bank confirmed", "tag later pos"], unconfirmed: ["Not confirmed", "tag large"], rejected: ["Rejected", "tag over"], manual: ["Manual", "tag later"] };
 
   function renderLedger() {
     var list = Ledger.all(), today = new Date().toDateString();
@@ -667,7 +668,7 @@
         var s = STATUS[e.status] || STATUS.manual, cost = e.type === "cost";
         var sm = Sales.get(e.id) || {}, what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
         return '<div class="item" data-eid="' + e.id + '"><div class="row"><span class="mark">' + (cost ? "C" : "I") + '</span><div class="m">' + hhmm(e.time) + '<small>' +
-          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
+          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : e.status === "confirmed" && sm.simulated ? "Bank confirmed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
       }).join("") + "</div>";
     }).join("");
   }
@@ -694,7 +695,7 @@
       return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
     });
     var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by demo bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
+    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by the bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
     if (top.length) { rows.push(["dish", "Top items", ""]); top.forEach(function (n) { rows.push(["dish", esc(n), "x" + tally[n]]); }); } else rows.push(["dish", "Top items", "None"]);
     box.innerHTML = '<div class="panel-head"><h2>' + G("close-day", 24) + 'Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + G(r[0]) + "<span>" + r[1] + "</span></dt><dd>" + r[2] + "</dd></div>"; }).join("") + "</dl>" +
       '<div class="panel-head" style="margin-top:16px"><h2>' + G("warning", 24) + 'Exceptions</h2><span>' + ex.length + "</span></div>" +

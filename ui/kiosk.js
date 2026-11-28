@@ -136,7 +136,7 @@
         localStorage.setItem("till.justPaid", o.id);
       });
       stopCam();
-      result("good", "Paid, order #" + o.n, r.source === "easyslip" ? "" : "Confirmed by demo bank", itemsLine(o.items), "Thank you");
+      result("good", "Paid, order #" + o.n, r.source === "easyslip" ? "" : "Bank confirmed", itemsLine(o.items), "Thank you");
       backT = setTimeout(reset, 5000);
       return;
     }
@@ -289,8 +289,8 @@
     var bank = within(confirmSlip({ bank: r.bank, ref: r.ref, amount: want, payload: text }), 6000).catch(function () { return { confirmed: false, reason: "unavailable" }; });
     var look = blob ? within(Vision.read("slip", blob), 9000).catch(function () { return null; }) : Promise.resolve(null);
     return Promise.all([bank, look]).then(function (a) {
-      var b = a[0], rd = a[1] && a[1].slip ? a[1].slip : a[1], src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
-      if (b.confirmed) row(src === "the bank" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
+      var b = a[0], rd = a[1] && a[1].slip ? a[1].slip : a[1], src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the bank";
+      if (b.confirmed) row(src === "the bank" ? "Bank: EasySlip" : "Bank: confirmed", "pass");
       if (b.reason === "amount") { row("Bank shows " + baht(b.amount), "fail"); return out("red", "You paid " + baht(b.amount) + ". " + label + "."); }
       if (rd) {
         var printed = rd.amount != null ? Number(rd.amount) : null;

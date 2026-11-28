@@ -106,6 +106,15 @@
   var Det = function () { return window.SlipDetect || StandIn; };
 
   // ---- Perspective flattening: homography from the unit square to the quad, drawn as a triangle mesh.
+  // Maps a point in video pixels back to the unit square of the slip (inverse of homography).
+  function unmap(q) {
+    var x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[1].y, x2 = q[2].x, y2 = q[2].y, x3 = q[3].x, y3 = q[3].y;
+    var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    var den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
+    var a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, c = x0, f = y0;
+    var A = e - f * h, B = c * h - b, C = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, Gg = d * h - e * g, Hh = b * g - a * h, I = a * e - b * d;
+    return function (x, y) { var w = Gg * x + Hh * y + I; return { u: (A * x + B * y + C) / w, v: (D * x + E * y + F) / w }; };
+  }
   function homography(q) {
     var x0 = q[0].x, y0 = q[0].y, x1 = q[1].x, y1 = q[1].y, x2 = q[2].x, y2 = q[2].y, x3 = q[3].x, y3 = q[3].y;
     var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
@@ -217,6 +226,7 @@
   // ---- Hint: each line holds at least 0.6 s, then crossfades.
   var HINT = { "no-camera": "No camera found", searching: "Point at the customer's slip", "no-code": "Point at the customer's slip", "too-far": "Move closer", "too-blurred": "Hold steady", tracking: "Hold steady",
     glare: "Too much glare", "pay-qr": "That is a payment code, not a slip", "not-a-slip": "Not a bank slip", "cut-off": "Keep the whole slip in view", locked: "" };
+  if (mirror) HINT.searching = HINT["no-code"] = "Show your payment slip to the camera";
   var HG = { "pay-qr": "qr", "not-a-slip": "warning", glare: "warning", "cut-off": "verify", "too-far": "search" };
   var hintNow = null, hintAt = 0, hintWant = HINT.searching, hintKey = "searching";
   function setHint(key) { hintKey = key; hintWant = HINT[key] != null ? HINT[key] : HINT.searching; }
@@ -349,7 +359,7 @@
   var sweepDone = setInterval(function () { Object.keys(done).forEach(function (p) { if (left(p)) delete done[p]; }); }, 500);
 
   // ---- Lock, flatten, check
-  var endAt = 0, s = null, v = null, sweepT0 = 0, sweepOn = false, revealed = false, flyTimer = 0;
+  var qrOnCard = null, endAt = 0, s = null, v = null, sweepT0 = 0, sweepOn = false, revealed = false, flyTimer = 0;
   function lock(st, manual) {
     mode = "locked"; cam.classList.add("sc-locked"); setHint("locked"); hintWant = ""; shutter.hidden = true; bar.classList.add("hide");
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
@@ -361,6 +371,7 @@
     var t0 = performance.now();
     (function fade() { dim = Math.min(1, (performance.now() - t0) / 250); if (dim < 1 && mode !== "live") requestAnimationFrame(fade); })();
     cardImg = flatten(fr, q, 700);
+    var un = unmap(q); qrOnCard = st.qr ? st.qr.map(function (p) { var r = un(p.x, p.y); return { x: r.u * cardImg.width, y: r.v * cardImg.height }; }) : null;
     cardc.width = cardImg.width; cardc.height = cardImg.height; cardc.getContext("2d").drawImage(cardImg, 0, 0);
     // Card: from the slip's place in the frozen frame to its own place, lifted.
     var bx = Math.min.apply(null, lockQuad.map(function (p) { return p.x; })), by = Math.min.apply(null, lockQuad.map(function (p) { return p.y; }));
@@ -412,13 +423,14 @@
   }
   function onDraw(nv, ns) {
     if (ns !== s && s) return;
-    v = nv; el("sc-rows").innerHTML = rowsHtml(v.rows);
+    v = nv; if (!(revealed && v.kind === "bad")) el("sc-rows").innerHTML = rowsHtml(v.rows);
     if (revealed) paintVerdict();
   }
   var savedEntry = null;
   function onSaved(entry) {
     savedEntry = entry;
     if (s && s.logId) imgPatch(s.logId, { entryId: entry.id });
+    if (s && s.logId && window.Sales) Sales.put(entry.id, { imageId: s.logId });
     if (compact && revealed) result();
     if (wantFly) fly();
   }
@@ -427,12 +439,44 @@
     revealed = true;
     if (s && s.logId) imgPut({ id: s.logId, entryId: s.entryId || null, time: new Date().toISOString(), url: s.cardUrl, kind: v.kind, title: v.title, rows: v.rows.map(function (r) { return { label: r.label, state: r.state, text: r.text || null }; }) });
     paintVerdict(); emit("verdict", null);
-    if (compact) { if (v.kind === "bad" || v.amount == null || savedEntry) result(); return; }
-    if (v.kind === "bad" && !RM.matches) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); }
+    if (compact) { if (v.kind === "bad" && navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {} if (v.kind === "bad" || v.amount == null || savedEntry) result(); return; }
+    if (v.kind === "bad") { if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {} if (!RM.matches) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); } }
     if (v.kind === "good" && !core.offers(v, s).length) { clearTimeout(flyTimer); flyTimer = setTimeout(function () { wantFly = true; if (savedEntry) fly(); }, 1200); }
+  }
+  // One headline and one sentence of evidence per red reason.
+  function redWhy() {
+    var t = (v.sub || "") + " " + v.rows.filter(function (r) { return r.state === "fail"; }).map(function (r) { return r.label; }).join(" ");
+    var old = v.rows.filter(function (r) { return /^Old slip/.test(r.label); })[0];
+    if (/Already used|Used before/.test(t)) return ["Already used", v.sub, true];
+    if (/different image|Same image/.test(t)) return ["Edited image", v.sub, true];
+    if (/Slip says .* Bank says/.test(v.sub || "")) return ["Edited image", v.sub, false];
+    if (/^Paid to /.test(v.sub || "")) return ["Paid to someone else", v.sub, false];
+    if (/^Not a completed transfer/.test(v.sub || "")) return ["Not a completed transfer", v.sub, false];
+    if (/^Old slip/.test(v.sub || "")) return ["Old slip", old ? old.label.replace(/^Old slip, /, "Paid ") + ". Too old to accept." : "Too old to accept.", false];
+    if (/Bank shows|Slip says|^Order|expected/.test(v.sub || "")) return ["Wrong amount", v.sub, false];
+    if (/Printed (reference|bank|time)/.test(t)) return ["Edited image", v.sub, true];
+    if (/^Not a slip/.test(v.sub || "")) return ["Fake slip", "No slip code on this image.", false];
+    return ["Fake slip", /checksum|broken|Checksum/i.test(v.sub || "") ? "The slip code has been changed." : v.sub, true];
+  }
+  function markCard(on) {
+    var x = cardc.getContext("2d"); x.drawImage(cardImg, 0, 0);
+    if (!on || !qrOnCard) return;
+    var pad = cardImg.width * 0.025, xs = qrOnCard.map(function (p) { return p.x; }), ys = qrOnCard.map(function (p) { return p.y; });
+    var l = Math.min.apply(null, xs) - pad, t = Math.min.apply(null, ys) - pad, r = Math.max.apply(null, xs) + pad, b = Math.max.apply(null, ys) + pad;
+    x.lineWidth = Math.max(4, cardImg.width * 0.012); x.strokeStyle = "#ff4a3d"; x.lineJoin = "round";
+    x.beginPath(); if (x.roundRect) x.roundRect(l, t, r - l, b - t, 12); else x.rect(l, t, r - l, b - t); x.stroke();
   }
   function paintVerdict() {
     var k = v.kind;
+    if (k === "bad") {
+      var why = redWhy(); stage.className = "sc-stage bad";
+      el("sc-vg").innerHTML = G("stop", 64); el("sc-vt").textContent = why[0]; el("sc-va").textContent = v.amount != null ? baht(v.amount) : "";
+      el("sc-verdict").classList.add("in"); el("sc-sub").textContent = why[1] || ""; el("sc-line").textContent = "Do not hand over goods";
+      el("sc-rows").innerHTML = rowsHtml(v.rows.filter(function (r) { return r.state === "fail"; }));
+      markCard(why[2]);
+      el("sc-acts").innerHTML = compact ? "" : '<button class="sc-act light" type="button" data-a="again">' + G("verify") + "Scan another</button>";
+      return;
+    }
     stage.className = "sc-stage " + k;
     el("sc-vg").innerHTML = G(k === "good" ? "tick" : k === "warn" ? "pause" : "stop", 44);
     el("sc-vt").textContent = k === "bad" ? "Stop" : v.title;
@@ -447,13 +491,13 @@
     else if (k === "bad") acts += '<button class="sc-act pri" type="button" data-a="again">' + G("verify") + "Scan another</button>";
     el("sc-acts").innerHTML = compact ? "" : acts;
   }
-  var wantFly = false, told = null;
+  var wantFly = false, told = null, productId = null;
   function result() {
     if (!o.onResult || !v || !s || told === s) return;
     told = s;
     var f = v.rows.filter(function (r) { return r.state === "fail"; })[0];
-    o.onResult({ verdict: v.kind === "good" ? "green" : v.kind === "warn" ? "amber" : "red", entry: savedEntry || null, reason: v.kind === "good" ? v.extra : v.sub || (f ? f.label : ""),
-      rows: v.rows.map(function (r) { return { label: r.label, state: r.state }; }), imageId: s.logId || null });
+    o.onResult({ verdict: v.kind === "good" ? "green" : v.kind === "warn" ? "amber" : "red", entry: savedEntry || null, reason: v.kind === "good" ? v.extra : v.kind === "bad" ? redWhy()[0] : "Not confirmed",
+      rows: v.rows.map(function (r) { return { label: r.label, state: r.state }; }), imageId: s.logId || null, productImageId: productId || null });
   }
   el("sc-acts").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b || !s) return;
