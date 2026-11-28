@@ -112,6 +112,7 @@
     $("open-orders").innerHTML = open.map(function (o) {
       return '<div class="card order-card" data-order="' + o.id + '" role="button" tabindex="0" aria-label="Open order ' + o.n + '"><span class="card-name">#' + o.n + ", " + age(o.time) + '</span><span class="card-amt">' + baht(o.total) + "</span>" +
         '<span class="oc-items">' + esc(itemsLine(o.items)) + (o.note ? ", " + esc(o.note) : "") + "</span>" +
+        (o.source === "kiosk" ? '<span class="oc-items"><span class="tag ' + (o.kiosk && o.kiosk.state === "needs" ? "large" : "later") + '">Customer screen</span>' + (o.kiosk && o.kiosk.state === "needs" ? "Needs you" + (o.kiosk.reason ? ": " + esc(o.kiosk.reason) : "") : "Waiting for payment") + "</span>" : "") +
         '<button class="step" type="button" data-cancel="' + o.id + '" aria-label="Cancel order ' + o.n + '" data-glyph="close"></button></div>';
     }).join("");
     if (!$("pos-ticket").hidden) drawTicket();
@@ -439,7 +440,7 @@
         if (e.status === "confirmed" && sm.source === "easyslip" && !sm.cash) s = ["Bank confirmed", s[1]];
         if (sm.removed) s = [sm.replacedBy ? "Replaced by slip" : "Removed", "tag later"];
         var what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && window.Slip && Slip.BANKS[e.bank]) || (cost ? merchantOf(e.id) || "Cost" : "Income");
-        return '<div class="item"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : sm.cash ? "cash" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
+        return '<div class="item" data-entry="' + e.id + '" role="button" tabindex="0"><div class="row"><span class="mark" data-glyph="' + (cost ? "cost" : sm.cash ? "cash" : "qr") + '"></span><div class="m">' + esc(what) + '<small><span class="' + s[1] + '">' + s[0] + "</span>" + hhmm(e.time) +
           '</small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + "</div></div></div>";
       }).join("") + "</div>";
     }).join("");
@@ -482,6 +483,13 @@
     Orders.set(l); draw();
   });
   window.addEventListener("menu-change", function () { draw(); });
+  // Customer screen in another tab or window: redraw, and a newly paid kiosk order raises the toast.
+  var kioskSeen = {}; Orders.all().forEach(function (o) { if (o.status === "done") kioskSeen[o.id] = 1; });
+  window.addEventListener("storage", function (e) {
+    if (e.key !== OK) return;
+    Orders.all().forEach(function (o) { if (o.status === "done" && !kioskSeen[o.id]) { kioskSeen[o.id] = 1; if (o.source === "kiosk") say("Order #" + o.n + " paid on the customer screen"); } });
+    draw(); refreshLedger();
+  });
   window.addEventListener("hashchange", function () { draw(); onTill(); });
   setInterval(function () { if (document.body.dataset.page === "till" && Orders.open().length) draw(); }, 30000);
   draw(); refreshLedger(); onTill();
