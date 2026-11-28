@@ -67,8 +67,32 @@
         if (!unlisted) side[out[out.length - 1].id] = { itemName: dishes[di][0], qty: qty, menuPrice: dishes[di][1], mismatch: false, source: 'demo' };
       }
     }
+    // Payer names from their own generator, so the entries and the chain stay as they were.
+    var s2 = 99, first = ['Anong', 'Boonmee', 'Chanida', 'Daeng', 'Kanya', 'Kittisak', 'Lamai', 'Manee', 'Nattapong', 'Niran', 'Orathai', 'Pakorn', 'Pim', 'Ratana', 'Sakda', 'Siriporn', 'Sunee', 'Thana', 'Wanida', 'Yupin'];
+    function r2() { s2 = (s2 * 1664525 + 1013904223) % 4294967296; return s2 / 4294967296; }
+    function payer(i) { return first[i % first.length] + ' ' + String.fromCharCode(65 + Math.floor(i / first.length) % 26) + '. Demo'; }
+    out.forEach(function (e) {
+      if (e.type !== 'income') return;
+      var who = r2() < 0.4 ? payer(Math.floor(r2() * 30)) : payer(30 + Math.floor(r2() * 490));
+      side[e.id] = Object.assign(side[e.id] || {}, { senderName: who });
+    });
     out.side = side;
     return out;
+  }
+
+  // Ring demo (decision 26): two transfers from one name and a cost paid back to it two days later. In memory only.
+  function ring(rows, side, payees) {
+    if (!rows.length) return { rows: rows, side: side, payees: payees };
+    var last = rows[rows.length - 1], day = Date.parse(last.time.slice(0, 10)) - 6 * 864e5, s = Object.assign({}, side), p = Object.assign({}, payees);
+    var add = [
+      { id: 'ring1', time: new Date(day + 4.2 * 36e5).toISOString(), type: 'income', amount: 10000, bank: '014', ref: 'PPRING1', status: 'confirmed', hash: '' },
+      { id: 'ring2', time: new Date(day + 8.7 * 36e5).toISOString(), type: 'income', amount: 10000, bank: '014', ref: 'PPRING2', status: 'confirmed', hash: '' },
+      { id: 'ring3', time: new Date(day + 2 * 864e5 + 2 * 36e5).toISOString(), type: 'cost', amount: 10000, bank: null, ref: null, status: 'manual', hash: '' }
+    ];
+    s.ring1 = { senderName: 'Preecha Demo', source: 'demo' }; s.ring2 = { senderName: 'Preecha Demo', source: 'demo' };
+    p.ring3 = 'Preecha Demo';
+    // Before the last entry, so the record head and fingerprint stay those of the saved chain.
+    return { rows: rows.slice(0, -1).concat(add, [last]), side: s, payees: p };
   }
 
   function load(days) {
@@ -78,7 +102,7 @@
     return rows.length;
   }
 
-  var api = { sha256: sha256, link: link, build: build, load: load };
+  var api = { sha256: sha256, link: link, build: build, load: load, ring: ring };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LedgerSeed = api;
 })(typeof window !== 'undefined' ? window : globalThis);

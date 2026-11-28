@@ -20,6 +20,13 @@
 #flaglist .m,#flaglist .m small{white-space:normal}
 #flagbox .bar-note{margin-top:10px}
 #flagn{white-space:nowrap;margin-left:12px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--edge);font-size:15px}
+.kv:first-of-type{border-top:0}
+.kv>span:last-child,.kv>b:last-child{font-weight:700;text-align:right}
+.kv small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.tc>span:first-child,.tc-after>span:first-child{display:block}.tc .glyph,.tc-after .glyph{vertical-align:-5px;margin-right:8px}
+.tc .verdict{margin:0;font-size:15px}.tc-list{margin-top:10px}.tc-list .m,.tc-list .m small{white-space:normal}
+#trade .legend{margin-top:12px}#trade>.bar-note .glyph{vertical-align:-5px;margin-right:6px}
 @media print{
   :root{--bg:#fff;--ink:#000;--mute:#444;--pressed:#eee;--edge:#ccc;--glass:#fff;--solid:#fff}
   html,body{background:#fff}
@@ -54,6 +61,7 @@
       <h1 class="headline" id="conf"></h1>
       <div class="pill-row"><span class="pill glass" data-glyph="calendar"><span id="period"></span></span></div>
     </header>
+    <div class="panel glass" id="trade"></div>
     <div class="panel glass" id="flagbox" hidden>
       <div class="panel-head"><h2 data-glyph="warning"><span id="flaghead"></span></h2><span id="flagn"></span></div>
       <div class="group glass" id="flaglist"></div>
@@ -109,8 +117,8 @@
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var dl=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
   var asked=0;
-  function flagPanel(rows){
-    var f=Flags.run(rows,Sales.all(),null,{menu:Menu.get().map(function(m){return m.price})}), box=$('flagbox'), tok=++asked;
+  function flagPanel(rows,side){
+    var f=Flags.run(rows,side,null,{menu:Menu.get().map(function(m){return m.price})}), box=$('flagbox'), tok=++asked;
     box.hidden=!(f.flags.length||f.notes.length);
     if(box.hidden) return;
     var by={}; rows.forEach(function(e){by[e.id]=e});
@@ -129,7 +137,7 @@
       .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.text&&tok===asked){$('flagwhy').textContent=j.text;$('flagwhy').hidden=false}}).catch(function(){});
   }
   function render(){
-    var rows=Statement.readAll(), c=rows.length&&Statement.compute(rows);
+    var src=Statement.source(), rows=src.rows, c=rows.length&&Statement.compute(rows,src.side);
     $('empty').hidden=!!c; $('body').hidden=!c;
     $('who').textContent='Nong Mali Kitchen';
     if(!c) return;
@@ -142,7 +150,8 @@
     $('avg').textContent=baht(c.avg);
     $('best').textContent=baht(c.best.v); $('best').title=c.best.d;
     $('worst').textContent=baht(c.worst.v); $('worst').title=c.worst.d;
-    flagPanel(rows);
+    $('trade').innerHTML=Flags.tradePanel(Flags.trade(rows,src.side,src.payees,{menu:Menu.get().map(function(m){return m.price})}),src.ring);
+    flagPanel(rows,src.side);
     $('steady').textContent=Math.round(c.steadiness*100)+'%';
     $('unconf').textContent=baht(c.unconfirmed);
     $('cashbox').hidden=!c.cashCount; $('cash').textContent=baht(c.cash); $('cashn').textContent=c.cashCount+(c.cashCount===1?' sale':' sales')+', not counted above';
