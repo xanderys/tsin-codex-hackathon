@@ -331,6 +331,7 @@
       var b = s.bank, src = window.Bank && Bank.source() === "easyslip" ? "the bank" : "the demo bank";
       if (s.used || s.edited) row("Bank", null, false, "Not checked");
       else if (!b) row("Bank: asking", null, false, "Asking");
+      else if (b.confirmed && b.simulated) { row("Bank: demo bank (simulated)", "pass"); if (!(read && read.amount != null)) amber.push("Slip not read. Not confirmed."); }
       else if (b.confirmed) row(window.Bank && Bank.source() === "easyslip" ? "Bank: EasySlip" : "Bank: demo bank", "pass");
       else if (b.reason === "amount") { row("Bank: shows " + baht(b.amount), "fail"); red.push("Bank shows " + baht(b.amount) + ". " + exp() + "."); }
       else if (b.reason === "several") { row("Bank: several matches", null, false, "Not checked"); amber.push("More than one transfer ends " + s.manual + ". Enter more characters."); }
@@ -393,7 +394,7 @@
     var kind = red.length ? "bad" : amber.length ? "warn" : s.bank && s.bank.confirmed && (s.read || !s.file) ? "good" : "wait";
     var title = kind === "bad" ? "Stop" : kind === "warn" ? "Not confirmed" : kind === "wait" ? "Checking" : "Confirmed";
     var sub = kind === "bad" ? red[0] : kind === "warn" ? amber.join(" ") : "";
-    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Confirmed by demo bank") : "";
+    var extra = kind === "bad" ? "Do not hand over goods" : kind === "good" ? (s.bank && s.bank.simulated ? "Confirmed by demo bank (simulated)" : window.Bank && Bank.source() === "easyslip" && !s.manual ? "Bank confirmed" : "Confirmed by demo bank") : "";
     return { kind: kind, title: title, sub: sub, extra: extra, rows: rows, amount: total, printed: printed, final: !!s.read && kind !== "wait", status: kind === "bad" ? "rejected" : kind === "good" ? "confirmed" : "unconfirmed",
       orderLine: o ? "Order #" + o.n + ", " + baht(o.total) : null };
   }
@@ -491,7 +492,7 @@
     var sender = read.senderName || (s.facts && s.facts.sender) || null;
     Ledger.add({ type: "income", amount: v.amount, bank: r.bank || null, ref: r.ref || null, status: v.status, time: when }).then(function (entry) {
       s.entryId = entry.id;
-      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo" };
+      var meta = { senderName: sender, receiver: read.receiverName || null, source: window.Bank ? Bank.source() : "demo", simulated: !!(s.bank && s.bank.simulated) };
       if (!s.order && !s.ctx && s.sale) Object.assign(meta, { itemName: s.sale.itemName, qty: s.sale.qty, mismatch: s.sale.mismatch, menuPrice: s.sale.menuPrice, paidAt: read.time || "unknown" });
       Sales.put(entry.id, meta);
       var o = s.order || s.attachTo || (v.kind === "warn" ? s.ctx : null);
@@ -667,7 +668,7 @@
         var s = STATUS[e.status] || STATUS.manual, cost = e.type === "cost";
         var sm = Sales.get(e.id) || {}, what = sm.items && sm.items.length ? sm.items.map(function (i) { return i.name + (i.qty > 1 ? " x" + i.qty : ""); }).join(", ") : sm.itemName ? sm.itemName + (sm.qty > 1 ? " x" + sm.qty : "") : (e.bank && Slip.BANKS[e.bank]) || (cost ? "Cost" : "Income");
         return '<div class="item" data-eid="' + e.id + '"><div class="row"><span class="mark">' + (cost ? "C" : "I") + '</span><div class="m">' + hhmm(e.time) + '<small>' +
-          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
+          esc(what) + '<span class="' + s[1] + '">' + (sm.removed ? "Removed" : e.status === "confirmed" && sm.source === "easyslip" ? "Bank confirmed" : e.status === "confirmed" && sm.simulated ? "Confirmed by demo bank (simulated)" : s[0]) + '</span></small></div><div class="a">' + (cost ? "-" : "") + baht(e.amount) + '</div></div></div>';
       }).join("") + "</div>";
     }).join("");
   }

@@ -12,7 +12,9 @@
     }).then(function (list) {
       source = "demo";
       var hit = list.filter(function (x) { return x.bank === q.bank && x.ref === q.ref; })[0];
-      if (!hit) return { source: "demo", confirmed: false, reason: "unknown" };
+      if (hit && hit.notFound) return { source: "demo", confirmed: false, reason: "unknown" };
+      // Any other slip is confirmed by simulation after a believable wait. The verdict still needs every local check to pass.
+      if (!hit) return new Promise(function (ok) { setTimeout(ok, 400 + Math.random() * 500); }).then(function () { return { source: "demo", confirmed: true, simulated: true, amount: null, duplicate: false, pending: false }; });
       if (q.amount != null && Math.abs(hit.amount - q.amount) > 0.004) return { source: "demo", confirmed: false, reason: "amount", amount: hit.amount };
       return { source: "demo", confirmed: true, amount: hit.amount, senderName: hit.sender || null, date: hit.time || null, duplicate: false, pending: false };
     });
@@ -52,7 +54,7 @@
   function byTail(tail, amount) {
     tail = String(tail || "").toUpperCase();
     return fetch("demo-bank.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("Bank lookup unavailable"); return r.json(); }).then(function (list) {
-      var hits = list.filter(function (x) { return String(x.ref).toUpperCase().slice(-tail.length) === tail; });
+      var hits = list.filter(function (x) { return !x.notFound && String(x.ref).toUpperCase().slice(-tail.length) === tail; });
       if (!hits.length) return { source: "demo", confirmed: false, reason: "unknown" };
       if (hits.length > 1) return { source: "demo", confirmed: false, reason: "several" };
       var h = hits[0], out = { source: "demo", bank: h.bank, ref: h.ref, amount: h.amount, senderName: h.sender || null, date: h.time || null };
