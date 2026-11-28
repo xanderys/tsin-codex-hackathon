@@ -1,7 +1,7 @@
 // Payments camera checks (live scan, or a chosen photo) and Transactions tab wiring. Fictional data only.
 (function () {
   // demo slip, always passes
-  var DEMO_SLIP = "__DEMO__".split(",");
+  var DEMO_SLIP = ["6fa16f55d1bd014d6bc38f82b5ec5e50ea28f59a2073e284e127529154aa0374"];
   // SHA-256 of a short string, synchronous, so the demo slip is known before the first verdict is drawn.
   function sha256(m) {
     var K = [], H = [], i, j, isP = function (n) { for (var d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }, fr = function (x) { return (x - Math.floor(x)) * 4294967296 | 0; };
@@ -170,7 +170,7 @@
   var LIGHTG = "background:rgba(255,255,255,.62);color:#000;" + GLASS + "box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(0,0,0,.12);";
   var REDG = "background:rgba(0,0,0,.34);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.18);";
 
-  // Styles for this file's own screens: camera controls, errors, verdict, Close day.
+  // Styles for this file's own screens: camera controls, errors, verdict.
   var css = document.createElement("style");
   css.textContent =
     ".vf-frame{mix-blend-mode:difference}.vf-frame i{width:36px;height:36px;border-width:4px}" +
@@ -204,10 +204,7 @@
     ".lv-offers{display:flex;flex-direction:column;gap:8px}.lv-offers:empty{display:none}.lv-offer{min-height:52px;border:1px solid currentColor;border-radius:var(--rs);background:transparent;color:inherit;font:inherit;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;padding:0 14px;text-align:left}.lv-offer span{flex:1}.lv-offer em{font-style:normal;font-size:15px}" +
     ".vf-pend{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ffc233;color:#000;font-size:12px;font-weight:700;line-height:20px;text-align:center}.vf-pend[hidden]{display:none}nav.tabs a[data-tab=payments]{position:relative}" +
     ".sg-man{display:flex;gap:10px}.sg-man input{flex:1 1 0;min-width:0;min-height:48px}.sg-man-err{margin:8px 0 0;color:var(--bad);font-weight:600}.sg-man-err[hidden]{display:none}#man-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}" +
-    "#l-close{display:inline-flex;align-items:center;justify-content:center;gap:8px}" +
-    "#close-day .panel-head h2{display:flex;align-items:center;gap:10px;font-size:20px}#close-day .detail-rows{padding:0}#close-day .detail-rows div{min-height:48px;gap:12px}#close-day dt{display:flex;align-items:center;gap:10px;color:var(--ink)}#close-day dd{font-weight:700;font-size:17px}" +
-    ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small .tag{margin:0 0 0 8px}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}" +
-    "#close-day .pill-act{height:48px;min-width:48px;padding:0 18px;gap:8px;font-size:15px;flex:1}#close-day .pill-act[data-drop]{color:var(--bad)}";
+    ".cd-ex{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.cd-ex + .cd-ex{border-top:1px solid var(--edge)}.cd-ex-top{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.cd-ex-top small .tag{margin:0 0 0 8px}.cd-ex-top small{display:block;font-size:13px;color:var(--mute);font-weight:500}";
   document.head.appendChild(css);
 
   // Verdict markup, built here so the shared page stays untouched. The ids are the ones the code below fills in.
@@ -220,7 +217,7 @@
     '<div class="vf-note" id="lv-pill" style="position:static;transform:none;top:auto"><span>Checking</span><i class="sg-prog"></i></div>';
 
   // Camera controls: a glyph on each, a torch when the camera has one, one card for every error.
-  withGlyph($("slip-only-toggle"), "receipt"); withGlyph($("l-close"), "close-day");
+  withGlyph($("slip-only-toggle"), "receipt");
   document.querySelectorAll(".vf-tools label.pill-act[for=sale-photo],.vf-tools label.pill-act[for=scan-photo]").forEach(function (l) { withGlyph(l, "photo"); });
   var torchBtn = document.createElement("button"), torchOn = false;
   torchBtn.id = "sg-torch"; torchBtn.className = "sg-btn"; torchBtn.type = "button"; torchBtn.hidden = true; torchBtn.setAttribute("aria-label", "Torch"); torchBtn.setAttribute("aria-pressed", "false");
@@ -699,7 +696,6 @@
     var out = td.filter(function (e) { return e.type === "cost"; }).reduce(function (s, e) { return s + e.amount; }, 0);
     $("l-net").textContent = baht(inc - out); $("l-net").className = "headline " + (inc - out < 0 ? "bad" : "");
     $("l-in").textContent = baht(inc) + " confirmed"; $("l-out").textContent = baht(out) + " costs";
-    if (!$("close-day").hidden) renderClose();
     if (!list.length) { $("l-list").innerHTML = '<p class="empty">No payments checked yet</p>'; return; }
     var days = {}, order = [];
     list.filter(counts).reverse().forEach(function (e) {
@@ -716,53 +712,6 @@
       }).join("") + "</div>";
     }).join("");
   }
-
-  // Close day: totals for today and only the exceptions. Remove sets a flag in the side map, the hash chain is never touched.
-  function renderClose() {
-    var today = new Date().toDateString(), box = $("close-day");
-    var td = Ledger.all().filter(function (e) { return new Date(e.time).toDateString() === today; });
-    var meta = function (e) { return Sales.get(e.id) || {}; };
-    var live = td.filter(function (e) { return e.status !== "rejected" && !meta(e).removed; });
-    var sales = live.filter(function (e) { return e.type === "income"; });
-    var sum = function (a) { return a.reduce(function (s, e) { return s + e.amount; }, 0); };
-    var inc = sum(sales.filter(function (e) { return e.status === "confirmed"; })), unc = sum(sales.filter(function (e) { return e.status === "unconfirmed"; }));
-    var out = sum(live.filter(function (e) { return e.type === "cost"; }));
-    var tally = {};
-    // Each dish counts by its own quantity, so a multi-dish order adds to every dish in it.
-    sales.forEach(function (e) {
-      var m = meta(e), list = m.items && m.items.length ? m.items : m.itemName ? [{ name: m.itemName, qty: m.qty || 1 }] : [];
-      list.forEach(function (i) { if (i.name) tally[i.name] = (tally[i.name] || 0) + (Number(i.qty) || 1); });
-    });
-    var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).slice(0, 3);
-    var ex = td.filter(function (e) {
-      var m = meta(e); if (e.type !== "income" || m.reviewed || m.removed) return false;
-      return e.status === "rejected" || e.status === "unconfirmed" || m.mismatch;
-    });
-    var why = function (e) { return e.status === "rejected" ? "Rejected" : e.status === "unconfirmed" ? "Not confirmed" : "Price mismatch"; };
-    var rows = [["receipt", "Sales", String(sales.length)], ["bank", "Checked by the bank", baht(inc)], ["pause", "Income not confirmed", baht(unc)], ["cost", "Costs", baht(out)], ["chart", "Net", baht(inc - out)]];
-    if (top.length) { rows.push(["dish", "Top items", ""]); top.forEach(function (n) { rows.push(["dish", esc(n), "x" + tally[n]]); }); } else rows.push(["dish", "Top items", "None"]);
-    box.innerHTML = '<div class="panel-head"><h2>' + G("close-day", 24) + 'Today</h2></div><dl class="detail-rows">' + rows.map(function (r) { return "<div><dt>" + G(r[0]) + "<span>" + r[1] + "</span></dt><dd>" + r[2] + "</dd></div>"; }).join("") + "</dl>" +
-      '<div class="panel-head" style="margin-top:16px"><h2>' + G("warning", 24) + 'Exceptions</h2><span>' + ex.length + "</span></div>" +
-      (ex.length ? '<div class="group glass">' + ex.map(function (e) {
-        var m = meta(e);
-        return '<div class="cd-ex"><div class="cd-ex-top">' + G("receipt", 24) + "<div>" + baht(e.amount) + " " + esc(m.itemName || "") + "<small>" + hhmm(e.time) + '<span class="tag over">' + why(e) + '</span></small></div></div>' +
-          '<div class="detail-acts"><button class="pill-act" data-keep="' + e.id + '" type="button">' + G("check") + 'Keep</button><button class="pill-act" data-drop="' + e.id + '" type="button">' + G("trash") + 'Remove</button></div></div>';
-      }).join("") + "</div>" : '<p class="empty">' + G("check", 24) + ' None</p>');
-  }
-  // Rows other files add to Close day get a glyph too.
-  new MutationObserver(function () {
-    $("close-day").querySelectorAll("dt").forEach(function (dt) {
-      if (dt.querySelector(".glyph") || !G("info")) return;
-      dt.innerHTML = G("info") + "<span>" + dt.innerHTML + "</span>";
-    });
-  }).observe($("close-day"), { childList: true, subtree: true });
-  $("l-close").addEventListener("click", function () { var b = $("close-day"); b.hidden = !b.hidden; if (!b.hidden) { renderClose(); b.scrollIntoView({ block: "start" }); } });
-  $("close-day").addEventListener("click", function (e) {
-    var bt = e.target.closest("[data-keep],[data-drop]"); if (!bt) return;
-    var k = bt.getAttribute("data-keep"), d = bt.getAttribute("data-drop");
-    if (k) Sales.put(k, { reviewed: true }); else if (d) Sales.put(d, { removed: true }); else return;
-    renderLedger();
-  });
 
   $("l-check").addEventListener("click", function () {
     Ledger.verify().then(function (v) {

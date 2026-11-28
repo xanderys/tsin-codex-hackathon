@@ -218,7 +218,9 @@
     paneH = Math.round(Math.max(PEEK, Math.min(fullH(), h)));
     pane.style.setProperty("--pane-h", paneH + "px"); camEl.style.setProperty("--pane-h", paneH + "px");
   }
-  function snap(k) { snapTo = k || snapTo; pane.dataset.snap = snapTo; setH(snapTo === "peek" ? PEEK : fullH()); }
+  function snap(k) { snapTo = k || snapTo; pane.dataset.snap = snapTo; if (snapTo === "full" && pane.dataset.view === "done") return doneH(); setH(snapTo === "peek" ? PEEK : fullH()); }
+  // The result needs less room than the menu, so the camera keeps space for the product.
+  function doneH() { snapTo = "full"; pane.dataset.snap = "full"; setH(Math.min(fullH(), 316)); }
   function view(name) {
     if (pane.dataset.view === name) return;
     pane.dataset.view = name;
@@ -375,7 +377,7 @@
     $("rs-title").textContent = "Paid " + baht(r.amount);
     $("rs-bank").textContent = bankLine(e, r.kind);
     pane.classList.remove("away", "checking");
-    view("done"); snap("full"); draw();
+    view("done"); doneH(); draw();
   }
   // Red, or nothing to save: the warning screen covers the camera with its own two buttons; the pane steps aside.
   function onState(st) {
@@ -536,22 +538,10 @@
   }
   $("l-list").addEventListener("click", function (e) { if (e.target.closest("[data-aside]")) { aside = !aside; refreshLedger(); window.scrollTo(0, 0); } });
 
-  // Close day (drawn by scan.js): glyphs on its headings and buttons.
-  function patchClose() {
-    var box = $("close-day"); if (box.hidden || box.dataset.g === box.innerHTML.length + "") return;
-    var hs = box.querySelectorAll(".panel-head h2");
-    if (hs[0]) hs[0].setAttribute("data-glyph", "calendar");
-    if (hs[1]) hs[1].setAttribute("data-glyph", "warning");
-    box.querySelectorAll("[data-keep]").forEach(function (b) { b.setAttribute("data-glyph", "check"); b.setAttribute("data-glyph-size", "18"); });
-    box.querySelectorAll("[data-drop]").forEach(function (b) { b.setAttribute("data-glyph", "trash"); b.setAttribute("data-glyph-size", "18"); });
-    box.dataset.g = box.innerHTML.length + "";
-  }
-
   // Observers see our own writes too (callbacks are async), so drop those records after each pass.
-  var listObs = new MutationObserver(function () { refreshLedger(); }), closeObs = new MutationObserver(function () { patchClose(); closeObs.takeRecords(); });
-  function refreshLedger() { renderLedger(); patchClose(); listObs.takeRecords(); closeObs.takeRecords(); }
+  var listObs = new MutationObserver(function () { refreshLedger(); });
+  function refreshLedger() { renderLedger(); listObs.takeRecords(); }
   listObs.observe($("l-list"), { childList: true });
-  closeObs.observe($("close-day"), { childList: true });
 
 
   // A renamed dish keeps its place in the order being built and in unpaid orders.

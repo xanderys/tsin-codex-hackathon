@@ -179,3 +179,4 @@ nav.tabs a.sc-pulse .glyph{animation:sc-pulse .45s linear both}
 .sc-pay .sc-hint{display:none}
 .sc-pay #sg-torch{top:calc(72px + env(safe-area-inset-top))}
 .sc-pay .sc-chip{top:auto;bottom:calc(var(--pane-h,420px) + 96px)}
+.sc-pay .sc-skip{display:none!important}
